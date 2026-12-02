@@ -4,11 +4,7 @@ import {
   CircleAlertIcon,
   CircleCheckIcon,
   CircleIcon,
-  ClockIcon,
-  FileTextIcon,
   LoaderCircleIcon,
-  TerminalIcon,
-  WrenchIcon,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { CodeBlock, CodeBlockContent } from "@/components/ui/code-block";
@@ -35,12 +31,10 @@ export type AnyToolPart = {
 
 type StepStatus = "running" | "error" | "pending" | undefined;
 
-type Step = {
+type Action = {
   id: string;
-  name: string;
-  input: Record<string, unknown>;
+  text: string;
   status: StepStatus;
-  detail?: string;
   body?: { label: string; text: string };
 };
 
@@ -78,6 +72,10 @@ function str(value: unknown, fallback = "") {
   return typeof value === "string" && value.length > 0 ? value : fallback;
 }
 
+function clip(text: string, max = 60) {
+  return text.length > max ? `${text.slice(0, max - 1)}…` : text;
+}
+
 // 90 -> "1m 30s", 300 -> "5m", 45 -> "45s"
 export function formatDelay(seconds: number) {
   const minutes = Math.floor(seconds / 60);
@@ -88,18 +86,54 @@ export function formatDelay(seconds: number) {
   return rest === 0 ? `${minutes}m` : `${minutes}m ${rest}s`;
 }
 
+// The first word of a shell command that is not a flag, e.g. the pattern in
+// `grep -rn "cacheKey" src` is cacheKey.
+function searchPattern(command: string) {
+  const tokens = command.trim().split(/\s+/).slice(1);
+  const pattern = tokens.find((token) => !token.startsWith("-"));
+  return pattern ? pattern.replace(/^["']|["']$/g, "") : "";
+}
+
 type Copy = { running: string; done: string };
 
 function copyFor(name: string, input: Record<string, unknown>): Copy {
   const path = str(input.path, "a file");
   const command = str(input.command, "a command");
+
+  if (name === "sandboxRun" && /^\s*(grep|rg)\b/.test(command)) {
+    const pattern = searchPattern(command);
+    const target = pattern ? ` for ${clip(pattern, 40)}` : "";
+    return {
+      done: `Searched the code${target}`,
+      running: `Searching the code${target}`,
+    };
+  }
+
+  if (/web/i.test(name) && /search|fetch/i.test(name)) {
+    const query = str(input.query, str(input.url, ""));
+    const target = query ? ` for ${clip(query, 50)}` : "";
+    return {
+      done: `Searched the web${target}`,
+      running: `Searching the web${target}`,
+    };
+  }
+
+  if (/email|mail/i.test(name)) {
+    const to = str(input.to, str(input.recipient, ""));
+    const target = to ? ` to ${clip(to, 40)}` : "";
+    return {
+      done: `Sent email${target}`,
+      running: `Sending email${target}`,
+    };
+  }
+
   switch (name) {
     case "sandboxCreate":
       return { done: "Created a sandbox", running: "Creating a sandbox" };
     case "sandboxRun":
       return {
-        done: `Ran ${command}`,
-        running: `Running ${command}`,
+        done: `Ran ${clip(command)}`,
+        running: `Running ${clip(command)}`,
       };
     case "sandboxWriteFile":
       return { done: `Wrote ${path}`, running: `Writing ${path}` };
@@ -115,13 +149,13 @@ function copyFor(name: string, input: Record<string, unknown>): Copy {
       return { done: `Deleted ${path}`, running: `Deleting ${path}` };
     case "sandboxFileLink":
       return {
-        done: `Link ready for ${path}`,
+        done: `Created a link for ${path}`,
         running: `Creating a link for ${path}`,
       };
     case "sandboxPreviewLink": {
       const port = typeof input.port === "number" ? input.port : "?";
       return {
-        done: `Preview ready on port ${port}`,
+        done: `Opened a preview on port ${port}`,
         running: `Opening a preview on port ${port}`,
       };
     }
@@ -137,23 +171,23 @@ function copyFor(name: string, input: Record<string, unknown>): Copy {
       const delay = Number(input.delaySeconds);
       const when = Number.isFinite(delay) ? ` in ${formatDelay(delay)}` : "";
       return {
-        done: `Check-back set${when}`,
+        done: `Set a check-back${when}`,
         running: `Setting a check-back${when}`,
       };
     }
     case "timerRecurring":
       return {
-        done: "Recurring check scheduled",
+        done: "Scheduled a recurring check",
         running: "Scheduling a recurring check",
       };
     case "timerCancel":
-      return { done: "Timer cancelled", running: "Cancelling a timer" };
+      return { done: "Cancelled a timer", running: "Cancelling a timer" };
     case "timerList":
       return { done: "Checked timers", running: "Checking timers" };
     case "createTask":
       return {
-        done: `Created task "${str(input.title, "task")}"`,
-        running: `Creating task "${str(input.title, "task")}"`,
+        done: `Created task "${clip(str(input.title, "task"), 40)}"`,
+        running: `Creating task "${clip(str(input.title, "task"), 40)}"`,
       };
     case "updateTask":
       return { done: "Updated a task", running: "Updating a task" };
@@ -169,15 +203,15 @@ function copyFor(name: string, input: Record<string, unknown>): Copy {
       return { done: "Re-planned", running: "Re-planning" };
     case "saveMemory":
       return {
-        done: `Saved "${str(input.key, "a fact")}"`,
-        running: `Saving "${str(input.key, "a fact")}"`,
+        done: `Saved "${clip(str(input.key, "a fact"), 40)}"`,
+        running: `Saving "${clip(str(input.key, "a fact"), 40)}"`,
       };
     case "listMemory":
       return { done: "Read saved facts", running: "Reading saved facts" };
     case "forgetMemory":
       return {
-        done: `Forgot "${str(input.key, "a fact")}"`,
-        running: `Forgetting "${str(input.key, "a fact")}"`,
+        done: `Forgot "${clip(str(input.key, "a fact"), 40)}"`,
+        running: `Forgetting "${clip(str(input.key, "a fact"), 40)}"`,
       };
     case "getTime":
       return { done: "Checked the time", running: "Checking the time" };
@@ -186,47 +220,44 @@ function copyFor(name: string, input: Record<string, unknown>): Copy {
     case "dateMath":
       return { done: "Calculated a date", running: "Calculating a date" };
     default: {
+      // Unknown tools: name the action from the tool, and the target from the
+      // first short text input, so the row still says what is happening.
       const label = name
         .replace(/([a-z])([A-Z])/g, "$1 $2")
         .replace(/[_-]/g, " ")
         .toLowerCase();
+      const firstText = Object.values(input).find(
+        (value): value is string =>
+          typeof value === "string" && value.length > 0
+      );
+      const target = firstText ? `: ${clip(firstText, 50)}` : "";
       const title = label.charAt(0).toUpperCase() + label.slice(1);
-      return { done: title, running: title };
+      return {
+        done: `${title}${target}`,
+        running: `${title}${target}`,
+      };
     }
   }
 }
 
-function iconFor(name: string) {
-  if (name.startsWith("sandbox")) {
-    return TerminalIcon;
-  }
-  if (name.startsWith("timer")) {
-    return ClockIcon;
-  }
-  if (name.includes("File") || name.includes("Memory")) {
-    return FileTextIcon;
-  }
-  return WrenchIcon;
-}
-
-// Reads one tool part into a step: its status, a short message on failure,
-// and any output worth showing (command output, file contents).
-function toStep(part: AnyToolPart): Step {
+// Reads one tool part into one action row: its text, status, and any output
+// worth showing on demand (command output, file contents, errors).
+function toAction(part: AnyToolPart): Action {
   const name = getToolName(part);
   const input = asRecord(part.input);
   const output = asRecord(part.output);
   const copy = copyFor(name, input);
-  const base = { id: part.toolCallId, input, name };
+  const id = part.toolCallId;
 
   if (part.state === "output-error") {
     return {
-      ...base,
       body: part.errorText
         ? { label: "Error", text: part.errorText }
         : undefined,
-      detail: copy.done,
+      id,
       status: "error",
-    } as Step;
+      text: copy.done,
+    };
   }
 
   if (part.state === "output-available") {
@@ -236,13 +267,13 @@ function toStep(part: AnyToolPart): Step {
       const message = error || `Exited with code ${exitCode}`;
       const stdout = str(output.output);
       return {
-        ...base,
         body: {
           label: "Error",
           text: stdout ? `${message}\n\n${stdout}` : message,
         },
-        detail: copy.done,
+        id,
         status: "error",
+        text: copy.done,
       };
     }
 
@@ -253,23 +284,18 @@ function toStep(part: AnyToolPart): Step {
           ? { label: "Contents", text: str(output.content) }
           : undefined;
 
-    return {
-      ...base,
-      body,
-      detail: copy.done,
-      status: undefined,
-    };
+    return { body, id, status: undefined, text: copy.done };
   }
 
   if (part.state === "input-streaming" || part.state === "input-available") {
-    return { ...base, detail: copy.running, status: "running" };
+    return { id, status: "running", text: copy.running };
   }
 
   // approval-requested and similar states: waiting, not running.
-  return { ...base, detail: copy.running, status: "pending" };
+  return { id, status: "pending", text: copy.running };
 }
 
-function StepIcon({ name, status }: { name: string; status: StepStatus }) {
+function ActionIcon({ status }: { status: StepStatus }) {
   if (status === "running") {
     return <LoaderCircleIcon className="animate-spin" />;
   }
@@ -279,26 +305,27 @@ function StepIcon({ name, status }: { name: string; status: StepStatus }) {
   if (status === "pending") {
     return <CircleIcon />;
   }
-  const Icon = iconFor(name);
-  return <Icon />;
+  return <CircleCheckIcon />;
 }
 
-function StepRow({ step }: { step: Step }) {
+// One action: the check mark and the action text sit on the same line. Only
+// rows with output or an error can expand, so the list stays short by default.
+function ActionRow({ action }: { action: Action }) {
   const [open, setOpen] = useState<boolean>();
-  const expanded = open ?? step.status === "error";
+  const expanded = open ?? action.status === "error";
   const line = (
-    <TraceLine status={step.status}>
+    <TraceLine status={action.status}>
       <TraceIcon>
-        <StepIcon name={step.name} status={step.status} />
+        <ActionIcon status={action.status} />
       </TraceIcon>
-      <TraceTitle>{step.detail}</TraceTitle>
-      {step.status === "error" ? (
+      <TraceTitle>{action.text}</TraceTitle>
+      {action.status === "error" ? (
         <TraceDescription className="text-destructive">Failed</TraceDescription>
       ) : null}
     </TraceLine>
   );
 
-  if (!step.body) {
+  if (!action.body) {
     return line;
   }
 
@@ -308,7 +335,7 @@ function StepRow({ step }: { step: Step }) {
       <TraceCollapsibleContent>
         <CodeBlock className="my-1 ml-1" size="sm">
           <CodeBlockContent className="max-h-64" wrap>
-            {step.body.text}
+            {action.body.text}
           </CodeBlockContent>
         </CodeBlock>
       </TraceCollapsibleContent>
@@ -316,67 +343,16 @@ function StepRow({ step }: { step: Step }) {
   );
 }
 
-function summarize(steps: Step[]) {
-  const running = steps.filter((step) => step.status === "running").length;
-  const failed = steps.filter((step) => step.status === "error").length;
-  const total = steps.length;
-  if (running > 0) {
-    return {
-      label: `Working · ${total - running} of ${total} done`,
-      status: "running" as const,
-    };
-  }
-  if (failed > 0) {
-    return {
-      label: `${total} ${total === 1 ? "step" : "steps"} · ${failed} failed`,
-      status: "error" as const,
-    };
-  }
-  return {
-    label: `${total} ${total === 1 ? "step" : "steps"} completed`,
-    status: undefined,
-  };
-}
-
-// One grouped trace for a run of consecutive tool calls, instead of one card
-// per call.
-export function ActivityTrace({
-  parts,
-  streaming,
-}: {
-  parts: AnyToolPart[];
-  streaming: boolean;
-}) {
-  const steps = useMemo(() => parts.map(toStep), [parts]);
-  const summary = summarize(steps);
-  const [open, setOpen] = useState<boolean>();
-  const expanded = open ?? (streaming || summary.status === "error");
+// A run of consecutive tool calls, shown as a plain list of actions. No step
+// counts or summary header: each row says what the agent did.
+export function ActivityTrace({ parts }: { parts: AnyToolPart[] }) {
+  const actions = useMemo(() => parts.map(toAction), [parts]);
 
   return (
     <Trace>
-      <TraceCollapsible onOpenChange={setOpen} open={expanded}>
-        <TraceCollapsibleTrigger>
-          <TraceLine status={summary.status}>
-            <TraceIcon>
-              {summary.status === "running" ? (
-                <LoaderCircleIcon className="animate-spin" />
-              ) : summary.status === "error" ? (
-                <CircleAlertIcon />
-              ) : (
-                <CircleCheckIcon />
-              )}
-            </TraceIcon>
-            <TraceTitle>{summary.label}</TraceTitle>
-          </TraceLine>
-        </TraceCollapsibleTrigger>
-        <TraceCollapsibleContent>
-          <Trace>
-            {steps.map((step) => (
-              <StepRow key={step.id} step={step} />
-            ))}
-          </Trace>
-        </TraceCollapsibleContent>
-      </TraceCollapsible>
+      {actions.map((action) => (
+        <ActionRow action={action} key={action.id} />
+      ))}
     </Trace>
   );
 }

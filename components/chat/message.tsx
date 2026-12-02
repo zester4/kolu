@@ -399,7 +399,7 @@ const PurePreviewMessage = ({
 
       return (
         <div className="flex w-full flex-col gap-2" key={key}>
-          <ActivityTrace parts={run} streaming={isLoading} />
+          <ActivityTrace parts={run} />
           {connectionUrls.map((url) => (
             <a
               className="inline-flex min-h-10 w-fit items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"

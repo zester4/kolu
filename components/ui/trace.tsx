@@ -24,7 +24,7 @@ function Trace({ className, ...props }: React.ComponentProps<"div">) {
 }
 
 const traceLineVariants = cva(
-  "flex min-w-0 items-center gap-2 rounded-md px-1.5 py-1 text-sm text-muted-foreground",
+  "flex min-w-0 items-start gap-2 rounded-md px-1.5 py-1 text-sm text-muted-foreground",
   {
     variants: {
       status: {
@@ -55,7 +55,7 @@ function TraceIcon({ className, ...props }: React.ComponentProps<"span">) {
     <span
       data-slot="trace-icon"
       className={cn(
-        "flex size-4 shrink-0 items-center justify-center [&_svg]:size-3.5",
+        "mt-0.5 flex size-4 shrink-0 items-center justify-center [&_svg]:size-3.5",
         className
       )}
       {...props}
@@ -67,7 +67,7 @@ function TraceTitle({ className, ...props }: React.ComponentProps<"span">) {
   return (
     <span
       data-slot="trace-title"
-      className={cn("min-w-0 truncate", className)}
+      className={cn("min-w-0 flex-1 break-words leading-5", className)}
       {...props}
     />
   );
