@@ -29,6 +29,7 @@ function signaturesMatch(secret: string, message: string, signatures: string) {
 export async function POST(request: Request) {
   const secret = process.env.COMPOSIO_WEBHOOK_SECRET;
   if (!secret) {
+    console.error("[composio-webhook] COMPOSIO_WEBHOOK_SECRET is not set");
     return Response.json(
       { error: "Composio webhook verification is not configured." },
       { status: 503 }
@@ -78,12 +79,21 @@ export async function POST(request: Request) {
     );
   }
   const event = parseComposioTriggerMessage(body);
+  console.info("[composio-webhook] received", {
+    parsed: Boolean(event),
+    type: (body as { type?: unknown })?.type,
+  });
   if (!event) {
     // Not a trigger for a user we know about. Acknowledge so Composio stops.
     return Response.json({ received: true, skipped: true }, { status: 202 });
   }
   try {
     const { duplicate } = await queueTriggerEvent(event);
+    console.info("[composio-webhook] queued", {
+      duplicate,
+      eventId: event.id,
+      triggerSlug: event.triggerSlug,
+    });
     return Response.json({ duplicate, received: true }, { status: 202 });
   } catch (error) {
     console.error("[composio-webhook] could not queue event", {

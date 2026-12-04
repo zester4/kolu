@@ -117,6 +117,7 @@ async function handler(request: Request) {
     return Response.json({ skipped: "invalid body" });
   }
   const { eventId } = parsed.data;
+  console.info("[agent-event] worker started", { eventId });
 
   // Claim the event so two deliveries cannot run it twice. A run that stalled
   // (no update for five minutes) can be claimed again.
@@ -155,6 +156,7 @@ async function handler(request: Request) {
       userId: claimed.userId,
     });
     await postToChat(chatId, claimed.triggerSlug, reply);
+    console.info("[agent-event] posted to chat", { chatId, eventId });
     await db
       .update(composioTriggerEvent)
       .set({
