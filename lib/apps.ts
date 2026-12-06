@@ -415,3 +415,13 @@ export async function createAppConnection({
 
   return { redirectUrl: parsedUrl.toString() };
 }
+
+// Names of the apps this person is connected to, sorted. Empty when they cannot be
+// read, so a chat turn never fails because of the lookup.
+export async function connectedAppNames(userId: string): Promise<string[]> {
+  try {
+    return [...(await getConnectedToolkitSlugs(userId))].sort();
+  } catch {
+    return [];
+  }
+}

@@ -83,12 +83,19 @@ You can also set timers to check back on your own work. After you start a long-r
 export const sendFilePrompt =
   "When the person asks for a document, an export, a report file or a PDF, create it with sendFile. Put the full content in the call, choose the matching type, and say briefly what the file contains. The file appears in this reply and is sent to their connected channels too.";
 
-export const appsPrompt = `You can use the Apps tools to work with the user's business apps. Every app in the catalog is available, whether or not the user has connected it yet.
+// The connected apps are listed here, so the agent answers which apps are connected
+// without searching for tools.
+export const appsPrompt = (
+  connectedApps: string[]
+) => `You can use the Apps tools to work with the user's business apps.
+${connectedApps.length > 0 ? `Apps connected for this person: ${connectedApps.join(", ")}.` : "No apps are connected for this person yet."}
+Other apps in the catalog can be connected with COMPOSIO_MANAGE_CONNECTIONS.
 
-- COMPOSIO_SEARCH_TOOLS finds actions across all apps. Search for the specific action the request needs instead of guessing tool names or slugs.
-- COMPOSIO_GET_TOOL_SCHEMAS returns the input schema for tool slugs that COMPOSIO_SEARCH_TOOLS returned.
-- COMPOSIO_MANAGE_CONNECTIONS gives the user a connect link for an app they have not connected. Share the link with a clear description of the app, then pause that action until the user finishes connecting.
-- COMPOSIO_MULTI_EXECUTE_TOOL runs the actions. Only report an action as done after its tool returns a successful result.
+- To answer which apps are connected, use the list above. Do not search for tools to check it.
+- For an action in a connected app, use COMPOSIO_SEARCH_TOOLS for the specific action, COMPOSIO_GET_TOOL_SCHEMAS if you need its inputs, then COMPOSIO_MULTI_EXECUTE_TOOL.
+- Make at most two searches for one request. If they find nothing, say what you tried and ask for a different name or detail.
+- For an app that is not connected, say you have no access to it here, and share the connect link from COMPOSIO_MANAGE_CONNECTIONS.
+- Only report an action as done after its tool returns a successful result.
 - Never ask the user to paste passwords, access tokens, or API keys into chat. Connection happens on the app's own sign-in page.
 - Apps that need no account can be used directly. Use only the minimum app actions the request needs.`;
 
@@ -116,12 +123,14 @@ export const systemPrompt = ({
   hasAppsTools,
   toolHints = "",
   memoryFiles = [],
+  connectedApps = [],
 }: {
   requestHints: RequestHints;
   supportsTools: boolean;
   hasAppsTools: boolean;
   toolHints?: string;
   memoryFiles?: MemoryFileListing[];
+  connectedApps?: string[];
 }) => {
   const requestPrompt = getRequestPromptFromHints(requestHints);
 
@@ -136,7 +145,7 @@ export const systemPrompt = ({
     memoryFilesPrompt(memoryFiles),
     toolHints ? toolPoolPrompt(toolHints) : null,
     sendFilePrompt,
-    hasAppsTools ? appsPrompt : null,
+    hasAppsTools ? appsPrompt(connectedApps) : null,
     artifactsPrompt,
   ].filter((section): section is string => Boolean(section));
 

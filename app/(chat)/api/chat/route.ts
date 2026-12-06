@@ -40,6 +40,7 @@ import {
   CHUSKY_GUIDE,
   chuskyApprovalRules,
 } from "@/lib/ai/tools/chuskybrowser/for-user";
+import { connectedAppNames } from "@/lib/apps";
 import {
   ensureDefaultMemoryFiles,
   listMemoryFiles,
@@ -327,6 +328,7 @@ export async function POST(request: Request) {
         userType,
       };
       const appsForPrompt = await getAppsAgentTools(session.user.id);
+      const connectedApps = await connectedAppNames(session.user.id);
       await ensureDefaultMemoryFiles(session.user.id);
       const memoryFiles = await listMemoryFiles(session.user.id);
       const manifest = await resolveToolManifestStep(durableContext);
@@ -335,6 +337,7 @@ export async function POST(request: Request) {
         throw new Error("Hint-only tools cannot run.");
       });
       const instructions = systemPrompt({
+        connectedApps,
         hasAppsTools: Object.keys(appsForPrompt).length > 0,
         memoryFiles,
         requestHints,
@@ -496,6 +499,9 @@ export async function POST(request: Request) {
         const appsTools = supportsTools
           ? await getAppsAgentTools(session.user.id)
           : {};
+        const connectedApps = supportsTools
+          ? await connectedAppNames(session.user.id)
+          : [];
         let memoryFiles: Awaited<ReturnType<typeof listMemoryFiles>> = [];
         if (supportsTools) {
           await ensureDefaultMemoryFiles(session.user.id);
@@ -533,6 +539,7 @@ export async function POST(request: Request) {
           // (see prepareStep). Sending them to a model without tool support
           // makes the provider reject the whole request.
           instructions: systemPrompt({
+            connectedApps,
             hasAppsTools: Object.keys(appsTools).length > 0,
             memoryFiles,
             requestHints,
