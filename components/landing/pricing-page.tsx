@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { LandingNav } from "./landing-nav";
 
 const plans = [
   {
@@ -42,32 +43,8 @@ const included = [
 export function PricingPage() {
   return (
     <main className="kolu-pricing" id="top">
+      <LandingNav current="pricing" />
       <div className="landing-container">
-        <header className="landing-header">
-          <Link aria-label="Kolu home" className="landing-brand" href="/">
-            <Image alt="" height={34} src="/kolu-logo.png" width={34} />
-            <span>Kolu</span>
-          </Link>
-          <nav aria-label="Main navigation" className="landing-nav">
-            <Link className="landing-nav-link" href="/#capabilities">
-              Capabilities
-            </Link>
-            <Link
-              aria-current="page"
-              className="landing-nav-link"
-              href="/pricing"
-            >
-              Pricing
-            </Link>
-            <Link className="landing-nav-link" href="/login">
-              Sign in
-            </Link>
-            <Link className="landing-nav-cta" href="/register">
-              Get started <ArrowUpRightIcon aria-hidden="true" size={15} />
-            </Link>
-          </nav>
-        </header>
-
         <section aria-labelledby="pricing-title" className="pricing-intro">
           <Link className="pricing-back-link" href="/">
             <ArrowLeftIcon aria-hidden="true" size={14} /> Back to Kolu

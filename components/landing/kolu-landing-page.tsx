@@ -1,120 +1,32 @@
-import {
-  ArrowUpRightIcon,
-  CheckIcon,
-  Clock3Icon,
-  Globe2Icon,
-  ListChecksIcon,
-  Mic2Icon,
-} from "lucide-react";
+import { ArrowUpRightIcon, CheckIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { CapabilitiesSection } from "./capabilities-section";
 import { FaqSection } from "./faq-section";
 import { FeaturePreview } from "./feature-preview";
+import { LandingNav } from "./landing-nav";
 
 export function KoluLandingPage() {
   return (
     <main className="kolu-landing bg-background text-foreground" id="top">
+      <LandingNav />
       <div className="landing-container">
-        <header className="landing-header">
-          <Link aria-label="Kolu home" className="landing-brand" href="/">
-            <Image alt="" height={34} src="/kolu-logo.png" width={34} />
-            <span>Kolu</span>
-          </Link>
-          <nav aria-label="Main navigation" className="landing-nav">
-            <Link className="landing-nav-link" href="#capabilities">
-              Capabilities
-            </Link>
-            <Link className="landing-nav-link" href="/pricing">
-              Pricing
-            </Link>
-            <Link className="landing-nav-link" href="#faq">
-              FAQ
-            </Link>
-            <Link className="landing-nav-link" href="/login">
-              Sign in
-            </Link>
-            <Link className="landing-nav-cta" href="/register">
-              Get started <ArrowUpRightIcon aria-hidden="true" size={15} />
-            </Link>
-          </nav>
-        </header>
-
-        <section aria-labelledby="landing-title" className="landing-hero">
-          <div className="landing-hero-copy">
-            <h1 className="landing-title text-balance" id="landing-title">
-              <span>Your business teammate,</span>
-              <span className="landing-title-second">
-                working toward the goal.
-              </span>
-            </h1>
-            <p className="landing-lede">
-              Kolu researches, takes calls, joins meetings and keeps going until
-              the work is done.
-            </p>
-            <div className="landing-actions">
-              <Link className="landing-primary-action" href="/register">
-                Create your account
-                <ArrowUpRightIcon aria-hidden="true" size={15} />
-              </Link>
-              <Link className="landing-secondary-action" href="/pricing">
-                Explore pricing
-              </Link>
-            </div>
-            <p className="landing-note">
-              Start with a conversation. Give Kolu a goal to carry forward.
-            </p>
+        <section
+          aria-labelledby="landing-title"
+          className="landing-hero landing-hero-plain"
+        >
+          <h1 className="landing-title text-balance" id="landing-title">
+            <span>Your business</span>
+            <span className="landing-title-second">teammate.</span>
+          </h1>
+          <p className="landing-lede">
+            Researches, calls, and meetings until the work is done.
+          </p>
+          <div className="landing-hero-paths">
+            <Link href="/register">For founders</Link>
+            <span aria-hidden="true" />
+            <Link href="/pricing">For teams</Link>
           </div>
-
-          <aside
-            aria-label="Kolu agent capabilities"
-            className="landing-agent-card"
-          >
-            <div className="landing-agent-card-head">
-              <div className="landing-agent-identity">
-                <Image
-                  alt="Kolu agent mark"
-                  height={54}
-                  src="/kolu-logo.png"
-                  width={54}
-                />
-                <span>
-                  <strong>Kolu</strong>
-                  <small>Business teammate</small>
-                </span>
-              </div>
-              <span className="landing-agent-online">
-                <i /> Ready
-              </span>
-            </div>
-            <div className="landing-agent-task">
-              <p className="font-mono">CURRENT MISSION</p>
-              <h2>Find the next opportunity.</h2>
-              <div className="landing-agent-steps">
-                <span>
-                  <Globe2Icon aria-hidden="true" size={15} /> Researching the
-                  market
-                </span>
-                <span>
-                  <Mic2Icon aria-hidden="true" size={15} /> Ready for a
-                  conversation
-                </span>
-                <span>
-                  <ListChecksIcon aria-hidden="true" size={15} /> Keeping the
-                  goal in view
-                </span>
-              </div>
-            </div>
-            <div className="landing-agent-card-foot">
-              <span>
-                <Clock3Icon aria-hidden="true" size={14} /> Works beyond one
-                session
-              </span>
-              <span className="landing-agent-check">
-                <CheckIcon aria-hidden="true" size={14} />
-              </span>
-            </div>
-          </aside>
         </section>
 
         <FeaturePreview />

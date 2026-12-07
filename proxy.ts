@@ -43,6 +43,21 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
+  // Marketing pages are public. Chat still requires a session.
+  if (routePath === "/" || routePath === "/pricing") {
+    return NextResponse.next();
+  }
+
+  if (
+    routePath === "/kolu-logo.png" ||
+    routePath === "/preview.png" ||
+    routePath === "/kolu-agent-mark.png" ||
+    routePath.startsWith("/brand/") ||
+    routePath.startsWith("/images/")
+  ) {
+    return NextResponse.next();
+  }
+
   const token = await getToken({
     req: request,
     secret: process.env.AUTH_SECRET,
