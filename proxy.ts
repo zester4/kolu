@@ -10,6 +10,25 @@ export async function proxy(request: NextRequest) {
     return new Response("pong", { status: 200 });
   }
 
+  const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+  const routePath = pathname.startsWith(basePath)
+    ? pathname.slice(basePath.length) || "/"
+    : pathname;
+
+  // Public files (logo, brand, the service worker) must load with no session.
+  // Do not treat every dotted path as public — user files live under /api.
+  const isPublicFile =
+    routePath === "/kolu-logo.png" ||
+    routePath === "/preview.png" ||
+    routePath === "/sw.js" ||
+    routePath === "/offline.html" ||
+    routePath === "/favicon.ico" ||
+    routePath.startsWith("/brand/") ||
+    routePath.startsWith("/images/");
+  if (isPublicFile) {
+    return NextResponse.next();
+  }
+
   if (pathname.startsWith("/api/auth")) {
     return NextResponse.next();
   }
@@ -30,16 +49,17 @@ export async function proxy(request: NextRequest) {
     "/api/workflows/missions",
     "/api/voice/status",
   ]);
-  const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
-  const routePath = pathname.startsWith(basePath)
-    ? pathname.slice(basePath.length) || "/"
-    : pathname;
   if (publicWebhookRoutes.has(routePath)) {
     return NextResponse.next();
   }
   // The voice bridge calls these from Railway with no browser session. Each
   // route checks the bridge's signature before it does anything.
   if (routePath.startsWith("/api/voice/bridge/")) {
+    return NextResponse.next();
+  }
+
+  // The homepage is public. Chat still asks for a session.
+  if (routePath === "/") {
     return NextResponse.next();
   }
 
@@ -62,7 +82,7 @@ export async function proxy(request: NextRequest) {
   const isGuest = guestRegex.test(token?.email ?? "");
 
   if (token && !isGuest && ["/login", "/register"].includes(pathname)) {
-    return NextResponse.redirect(new URL(`${base}/`, request.url));
+    return NextResponse.redirect(new URL(`${base}/chat`, request.url));
   }
 
   // Guests can chat, see documents and check the weather. Other pages need an

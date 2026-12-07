@@ -109,7 +109,7 @@ export function AppSidebar({ user }: { user: User | undefined }) {
   const handleNewChat = useCallback(() => {
     setOpen(false);
     setOpenMobile(false);
-    router.push("/");
+    router.push("/chat");
   }, [router, setOpen, setOpenMobile]);
 
   const handleShowDeleteAllDialog = useCallback(() => {
@@ -118,7 +118,7 @@ export function AppSidebar({ user }: { user: User | undefined }) {
 
   const handleDeleteAll = useCallback(() => {
     setShowDeleteAllDialog(false);
-    router.replace("/");
+    router.replace("/chat");
     mutate(unstable_serialize(getChatHistoryPaginationKey), [], {
       revalidate: false,
     });
@@ -143,9 +143,9 @@ export function AppSidebar({ user }: { user: User | undefined }) {
                   tooltip="Kolu"
                 >
                   <Link
-                    aria-label="Kolu home"
+                    aria-label="Kolu"
                     className="rounded-full bg-white"
-                    href="/"
+                    href="/chat"
                     onClick={closeMobile}
                   >
                     <Image alt="" height={22} src="/kolu-logo.png" width={22} />
