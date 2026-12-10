@@ -20,6 +20,12 @@ import { db } from "@/lib/db/queries";
 import { user } from "@/lib/db/schema";
 import { listPendingApprovals } from "@/lib/missions/store";
 import { notifyOwnerNow } from "@/lib/owner/notify";
+import { loadSurfacedAt, markSurfaced } from "@/lib/owner/surfaced";
+import {
+  approvalSubject,
+  freshSubjects,
+  taskSubject,
+} from "@/lib/owner/surfaced-rules";
 
 const DUE_SOON_MS = 24 * 3_600_000;
 const PAGE_SIZE = 100;
@@ -191,7 +197,43 @@ async function buildDigestText(userId: string, now: Date) {
 }
 
 async function reviewOwner(userId: string, now: Date, label: string) {
-  const { approvals, dueSoon, overdue } = await openWork(userId, now);
+  const work = await openWork(userId, now);
+
+  // Only what the owner has not been shown in the last day goes to the model. A
+  // check-in that finds nothing new makes no model call and sends nothing.
+  const keyed = [
+    ...work.overdue.map((task) => ({
+      key: taskSubject(task.id, "overdue"),
+      task,
+    })),
+    ...work.dueSoon.map((task) => ({
+      key: taskSubject(task.id, "due-soon"),
+      task,
+    })),
+  ];
+  const approvalKeys = work.approvals.map((approval) => ({
+    approval,
+    key: approvalSubject(approval.id),
+  }));
+  const allKeys = [
+    ...keyed.map((k) => k.key),
+    ...approvalKeys.map((a) => a.key),
+  ];
+  const fresh = freshSubjects(
+    allKeys,
+    await loadSurfacedAt(userId, allKeys),
+    now
+  );
+
+  const overdue = work.overdue.filter((task) =>
+    fresh.has(taskSubject(task.id, "overdue"))
+  );
+  const dueSoon = work.dueSoon.filter((task) =>
+    fresh.has(taskSubject(task.id, "due-soon"))
+  );
+  const approvals = approvalKeys
+    .filter((a) => fresh.has(a.key))
+    .map((a) => a.approval);
   if (overdue.length === 0 && dueSoon.length === 0 && approvals.length === 0) {
     return false;
   }
@@ -203,6 +245,7 @@ async function reviewOwner(userId: string, now: Date, label: string) {
     .limit(1);
   const timeZone = row?.timeZone || "UTC";
   const review = overdueForReview(overdue);
+  const shownApprovals = approvals.slice(0, 10);
   const lines = [
     ...review.listed.map(
       (task) =>
@@ -216,11 +259,15 @@ async function reviewOwner(userId: string, now: Date, label: string) {
     ...dueSoon.map(
       (task) => `Due within a day, task ${task.id}: ${task.title}`
     ),
-    ...approvals
-      .slice(0, 10)
-      .map(
-        (approval) => `Waiting for the owner's approval: ${approval.summary}`
-      ),
+    ...shownApprovals.map(
+      (approval) => `Waiting for the owner's approval: ${approval.summary}`
+    ),
+  ];
+  // Only what was listed is marked as shown, so hidden overdue tasks come up next time.
+  const shownKeys = [
+    ...review.listed.map((task) => taskSubject(task.id, "overdue")),
+    ...dueSoon.map((task) => taskSubject(task.id, "due-soon")),
+    ...shownApprovals.map((approval) => approvalSubject(approval.id)),
   ];
 
   const { text } = await generateText({
@@ -230,6 +277,7 @@ async function reviewOwner(userId: string, now: Date, label: string) {
     stopWhen: stepCountIs(8),
     tools: dailyCheckTools(userId, timeZone),
   });
+  await markSurfaced(userId, shownKeys, now);
   console.info("[proactive] review finished", {
     items: lines.length,
     label,
