@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useState } from "react";
 import Link from "next/link";
+import { useCallback, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -39,10 +39,28 @@ type Metrics = {
 };
 
 type Dashboard = {
+  activeMissionsList: {
+    cycles: number;
+    id: string;
+    status: string;
+    title: string;
+    updatedAt: string;
+  }[];
   metrics: Metrics;
-  recentTasks: { id: string; title: string; status: string; priority: string; dueAt: string | null; updatedAt: string }[];
-  activeMissionsList: { id: string; title: string; status: string; cycles: number; updatedAt: string }[];
-  pendingApprovalsList: { id: string; action: string; summary: string; createdAt: string }[];
+  pendingApprovalsList: {
+    action: string;
+    createdAt: string;
+    id: string;
+    summary: string;
+  }[];
+  recentTasks: {
+    dueAt: string | null;
+    id: string;
+    priority: string;
+    status: string;
+    title: string;
+    updatedAt: string;
+  }[];
 };
 
 function splitLines(value: string) {
@@ -167,7 +185,10 @@ export function BusinessWorkspace({
     setError("");
     try {
       const response = await fetch("/api/business/blueprint", {
-        body: JSON.stringify({ ...data, expectedVersion: blueprint?.version ?? 0 }),
+        body: JSON.stringify({
+          expectedVersion: blueprint?.version ?? 0,
+          ...data,
+        }),
         headers: { "content-type": "application/json" },
         method: "PUT",
       });
@@ -191,7 +212,10 @@ export function BusinessWorkspace({
     setError("");
     try {
       const response = await fetch("/api/business/blueprint", {
-        body: JSON.stringify({ action: "approve", expectedVersion: blueprint?.version }),
+        body: JSON.stringify({
+          action: "approve",
+          expectedVersion: blueprint?.version,
+        }),
         headers: { "content-type": "application/json" },
         method: "POST",
       });
@@ -212,17 +236,25 @@ export function BusinessWorkspace({
   }, [blueprint?.version]);
 
   const restoreRevision = useCallback(async (version: number) => {
-    if (!blueprint) return;
+    if (!blueprint) {
+      return;
+    }
     setSaving(true);
     setError("");
     try {
       const response = await fetch("/api/business/blueprint", {
-        body: JSON.stringify({ action: "restore", version, expectedVersion: blueprint.version }),
+        body: JSON.stringify({
+          action: "restore",
+          expectedVersion: blueprint.version,
+          version,
+        }),
         headers: { "content-type": "application/json" },
         method: "POST",
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error ?? "Could not restore revision");
+      if (!response.ok) {
+        throw new Error(result.error ?? "Could not restore revision");
+      }
       setBlueprint(result.blueprint);
       setData(result.blueprint.data);
       setTab("blueprint");
@@ -232,6 +264,16 @@ export function BusinessWorkspace({
       setSaving(false);
     }
   }, [blueprint]);
+
+  const handleRestoreRevision = useCallback(
+    (event: React.MouseEvent<HTMLButtonElement>) => {
+      const version = Number(event.currentTarget.dataset.version);
+      if (Number.isSafeInteger(version) && version > 0) {
+        void restoreRevision(version);
+      }
+    },
+    [restoreRevision]
+  );
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">
@@ -577,7 +619,8 @@ export function BusinessWorkspace({
                   </Badge>
                   <Button
                     disabled={saving || revision.version === blueprint.version}
-                    onClick={() => restoreRevision(revision.version)}
+                    data-version={revision.version}
+                    onClick={handleRestoreRevision}
                     size="sm"
                     variant="outline"
                   >

@@ -9,7 +9,9 @@ import type { BlueprintData } from "@/lib/business-artifacts/types";
 
 export default async function BusinessPage() {
   const session = await auth();
-  if (!session?.user?.id || session.user.type === "guest") redirect("/login");
+  if (!session?.user?.id || session.user.type === "guest") {
+    redirect("/login");
+  }
 
   const [blueprint, dashboard] = await Promise.all([
     getBlueprint(session.user.id),
@@ -18,6 +20,22 @@ export default async function BusinessPage() {
 
   return (
     <BusinessWorkspace
+      dashboard={{
+        activeMissionsList: dashboard.activeMissionsList.map((item) => ({
+          ...item,
+          updatedAt: item.updatedAt.toISOString(),
+        })),
+        metrics: dashboard.metrics,
+        pendingApprovalsList: dashboard.pendingApprovalsList.map((item) => ({
+          ...item,
+          createdAt: item.createdAt.toISOString(),
+        })),
+        recentTasks: dashboard.recentTasks.map((item) => ({
+          ...item,
+          dueAt: item.dueAt?.toISOString() ?? null,
+          updatedAt: item.updatedAt.toISOString(),
+        })),
+      }}
       initialBlueprint={
         blueprint
           ? {
@@ -35,22 +53,6 @@ export default async function BusinessPage() {
             }
           : null
       }
-      dashboard={{
-        ...dashboard,
-        recentTasks: dashboard.recentTasks.map((item) => ({
-          ...item,
-          dueAt: item.dueAt?.toISOString() ?? null,
-          updatedAt: item.updatedAt.toISOString(),
-        })),
-        activeMissionsList: dashboard.activeMissionsList.map((item) => ({
-          ...item,
-          updatedAt: item.updatedAt.toISOString(),
-        })),
-        pendingApprovalsList: dashboard.pendingApprovalsList.map((item) => ({
-          ...item,
-          createdAt: item.createdAt.toISOString(),
-        })),
-      }}
     />
   );
 }

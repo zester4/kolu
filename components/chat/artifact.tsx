@@ -150,12 +150,16 @@ function PureArtifact({
 
   const handleContentChange = useCallback(
     (updatedContent: string) => {
-      if (!artifact) return;
+      if (!artifact) {
+        return;
+      }
 
       mutate<Document[]>(
         `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/document?id=${artifact.documentId}`,
         async (currentDocuments) => {
-          if (!currentDocuments?.length) return currentDocuments ?? [];
+          if (!currentDocuments?.length) {
+            return currentDocuments ?? [];
+          }
           const currentDocument = currentDocuments.at(-1);
           if (!currentDocument || currentDocument.content === updatedContent) {
             setIsContentDirty(false);
@@ -175,13 +179,17 @@ function PureArtifact({
                 method: "POST",
               }
             );
-            if (!response.ok) throw new Error("The server rejected this save.");
+            if (!response.ok) {
+              throw new Error("The server rejected this save.");
+            }
             const savedVersions = (await response.json()) as Document[];
             setIsContentDirty(false);
             return [...currentDocuments, ...savedVersions];
           } catch {
             setIsContentDirty(false);
-            toast.error("Could not save this edit. Your previous saved version is still available.");
+            toast.error(
+              "Could not save this edit. Your previous saved version is still available."
+            );
             return currentDocuments;
           }
         },
