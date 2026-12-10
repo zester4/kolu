@@ -345,9 +345,13 @@ export function BusinessWorkspace({
 
       {tab === "overview" ? (
         <section className="pt-5">
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {[
-              ["Open work", dashboard.metrics.openTasks, "Tasks not yet completed"],
+              [
+                "Open work",
+                dashboard.metrics.openTasks,
+                "Tasks not yet completed",
+              ],
               [
                 "Overdue",
                 dashboard.metrics.overdueTasks,
@@ -363,8 +367,16 @@ export function BusinessWorkspace({
                 dashboard.metrics.completedTasks,
                 "Recorded completed tasks",
               ],
-              ["Active missions", dashboard.metrics.activeMissions, "Background work in progress"],
-              ["Pending approvals", dashboard.metrics.pendingApprovals, "Waiting for your decision"],
+              [
+                "Active missions",
+                dashboard.metrics.activeMissions,
+                "Background work in progress",
+              ],
+              [
+                "Pending approvals",
+                dashboard.metrics.pendingApprovals,
+                "Waiting for your decision",
+              ],
             ].map(([label, value, hint]) => (
               <div className="rounded-xl border bg-card p-4" key={label}>
                 <p className="text-sm text-muted-foreground">{label}</p>
@@ -407,49 +419,107 @@ export function BusinessWorkspace({
             <div className="rounded-xl border bg-card p-4">
               <div className="flex items-center justify-between gap-3">
                 <h2 className="font-medium">Work needing attention</h2>
-                <Link className="text-xs text-muted-foreground hover:text-foreground" href="/workbook?tab=tasks">All tasks</Link>
+                <Link
+                  className="text-xs text-muted-foreground hover:text-foreground"
+                  href="/workbook?tab=tasks"
+                >
+                  All tasks
+                </Link>
               </div>
               <div className="mt-3 grid gap-2">
-                {dashboard.recentTasks.length ? dashboard.recentTasks.map((item) => (
-                  <div className="flex items-start justify-between gap-3 border-b pb-2 last:border-0 last:pb-0" key={item.id}>
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium">{item.title}</p>
-                      <p className="text-xs text-muted-foreground">{item.priority} priority · {item.status}</p>
+                {dashboard.recentTasks.length ? (
+                  dashboard.recentTasks.map((item) => (
+                    <div
+                      className="flex items-start justify-between gap-3 border-b pb-2 last:border-0 last:pb-0"
+                      key={item.id}
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium">
+                          {item.title}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {item.priority} priority · {item.status}
+                        </p>
+                      </div>
+                      <p className="shrink-0 text-xs text-muted-foreground">
+                        {item.dueAt
+                          ? new Date(item.dueAt).toLocaleDateString()
+                          : "No due date"}
+                      </p>
                     </div>
-                    <p className="shrink-0 text-xs text-muted-foreground">{item.dueAt ? new Date(item.dueAt).toLocaleDateString() : "No due date"}</p>
-                  </div>
-                )) : <p className="text-sm text-muted-foreground">No open tasks recorded.</p>}
+                  ))
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    No open tasks recorded.
+                  </p>
+                )}
               </div>
             </div>
             <div className="rounded-xl border bg-card p-4">
               <div className="flex items-center justify-between gap-3">
                 <h2 className="font-medium">Active missions</h2>
-                <Link className="text-xs text-muted-foreground hover:text-foreground" href="/missions">View missions</Link>
+                <Link
+                  className="text-xs text-muted-foreground hover:text-foreground"
+                  href="/missions"
+                >
+                  View missions
+                </Link>
               </div>
               <div className="mt-3 grid gap-2">
-                {dashboard.activeMissionsList.length ? dashboard.activeMissionsList.map((item) => (
-                  <div className="flex items-start justify-between gap-3 border-b pb-2 last:border-0 last:pb-0" key={item.id}>
-                    <p className="min-w-0 truncate text-sm font-medium">{item.title}</p>
-                    <Badge variant="secondary">{item.status}</Badge>
-                  </div>
-                )) : <p className="text-sm text-muted-foreground">No active missions.</p>}
+                {dashboard.activeMissionsList.length ? (
+                  dashboard.activeMissionsList.map((item) => (
+                    <div
+                      className="flex items-start justify-between gap-3 border-b pb-2 last:border-0 last:pb-0"
+                      key={item.id}
+                    >
+                      <p className="min-w-0 truncate text-sm font-medium">
+                        {item.title}
+                      </p>
+                      <Badge variant="secondary">{item.status}</Badge>
+                    </div>
+                  ))
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    No active missions.
+                  </p>
+                )}
               </div>
             </div>
             <div className="rounded-xl border bg-card p-4 lg:col-span-2">
               <div className="flex items-center justify-between gap-3">
                 <h2 className="font-medium">Pending approvals</h2>
-                <Link className="text-xs text-muted-foreground hover:text-foreground" href="/missions">Review approvals</Link>
+                <Link
+                  className="text-xs text-muted-foreground hover:text-foreground"
+                  href="/missions"
+                >
+                  Review approvals
+                </Link>
               </div>
               <div className="mt-3 grid gap-2">
-                {dashboard.pendingApprovalsList.length ? dashboard.pendingApprovalsList.map((item) => (
-                  <div className="flex items-start justify-between gap-3 border-b pb-2 last:border-0 last:pb-0" key={item.id}>
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium">{item.action.replaceAll("_", " ")}</p>
-                      <p className="text-sm text-muted-foreground">{item.summary}</p>
+                {dashboard.pendingApprovalsList.length ? (
+                  dashboard.pendingApprovalsList.map((item) => (
+                    <div
+                      className="flex items-start justify-between gap-3 border-b pb-2 last:border-0 last:pb-0"
+                      key={item.id}
+                    >
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium">
+                          {item.action.replaceAll("_", " ")}
+                        </p>
+                        <p className="text-sm text-muted-foreground">
+                          {item.summary}
+                        </p>
+                      </div>
+                      <p className="shrink-0 text-xs text-muted-foreground">
+                        {new Date(item.createdAt).toLocaleDateString()}
+                      </p>
                     </div>
-                    <p className="shrink-0 text-xs text-muted-foreground">{new Date(item.createdAt).toLocaleDateString()}</p>
-                  </div>
-                )) : <p className="text-sm text-muted-foreground">No approvals waiting for you.</p>}
+                  ))
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    No approvals waiting for you.
+                  </p>
+                )}
               </div>
             </div>
           </div>

@@ -201,102 +201,102 @@ export async function getBusinessDashboard(userId: string) {
     recentMissions,
     approvals,
   ] = await Promise.all([
-      db
-        .select({ value: count() })
-        .from(task)
-        .where(
-          and(
-            eq(task.userId, userId),
-            inArray(task.status, ["open", "in_progress"])
-          )
-        ),
-      db
-        .select({ value: count() })
-        .from(task)
-        .where(
-          and(
-            eq(task.userId, userId),
-            inArray(task.status, ["open", "in_progress"]),
-            lt(task.dueAt, now)
-          )
-        ),
-      db
-        .select({ value: count() })
-        .from(plan)
-        .where(and(eq(plan.userId, userId), eq(plan.status, "active"))),
-      db
-        .select({ value: count() })
-        .from(task)
-        .where(and(eq(task.userId, userId), eq(task.status, "done"))),
-      db
-        .select({ value: count() })
-        .from(mission)
-        .where(
-          and(
-            eq(mission.userId, userId),
-            inArray(mission.status, ["active", "waiting", "paused"])
-          )
-        ),
-      db
-        .select({ value: count() })
-        .from(missionApproval)
-        .where(
-          and(
-            eq(missionApproval.userId, userId),
-            eq(missionApproval.status, "pending")
-          )
-        ),
-      db
-        .select({
-          dueAt: task.dueAt,
-          id: task.id,
-          priority: task.priority,
-          status: task.status,
-          title: task.title,
-          updatedAt: task.updatedAt,
-        })
-        .from(task)
-        .where(
-          and(
-            eq(task.userId, userId),
-            inArray(task.status, ["open", "in_progress"])
-          )
+    db
+      .select({ value: count() })
+      .from(task)
+      .where(
+        and(
+          eq(task.userId, userId),
+          inArray(task.status, ["open", "in_progress"])
         )
-        .orderBy(desc(task.updatedAt))
-        .limit(8),
-      db
-        .select({
-          cycles: mission.cycles,
-          id: mission.id,
-          status: mission.status,
-          title: mission.title,
-          updatedAt: mission.updatedAt,
-        })
-        .from(mission)
-        .where(
-          and(
-            eq(mission.userId, userId),
-            inArray(mission.status, ["active", "waiting", "paused"])
-          )
+      ),
+    db
+      .select({ value: count() })
+      .from(task)
+      .where(
+        and(
+          eq(task.userId, userId),
+          inArray(task.status, ["open", "in_progress"]),
+          lt(task.dueAt, now)
         )
-        .orderBy(desc(mission.updatedAt))
-        .limit(5),
-      db
-        .select({
-          action: missionApproval.action,
-          createdAt: missionApproval.createdAt,
-          id: missionApproval.id,
-          summary: missionApproval.summary,
-        })
-        .from(missionApproval)
-        .where(
-          and(
-            eq(missionApproval.userId, userId),
-            eq(missionApproval.status, "pending")
-          )
+      ),
+    db
+      .select({ value: count() })
+      .from(plan)
+      .where(and(eq(plan.userId, userId), eq(plan.status, "active"))),
+    db
+      .select({ value: count() })
+      .from(task)
+      .where(and(eq(task.userId, userId), eq(task.status, "done"))),
+    db
+      .select({ value: count() })
+      .from(mission)
+      .where(
+        and(
+          eq(mission.userId, userId),
+          inArray(mission.status, ["active", "waiting", "paused"])
         )
-        .orderBy(desc(missionApproval.createdAt))
-        .limit(5),
+      ),
+    db
+      .select({ value: count() })
+      .from(missionApproval)
+      .where(
+        and(
+          eq(missionApproval.userId, userId),
+          eq(missionApproval.status, "pending")
+        )
+      ),
+    db
+      .select({
+        dueAt: task.dueAt,
+        id: task.id,
+        priority: task.priority,
+        status: task.status,
+        title: task.title,
+        updatedAt: task.updatedAt,
+      })
+      .from(task)
+      .where(
+        and(
+          eq(task.userId, userId),
+          inArray(task.status, ["open", "in_progress"])
+        )
+      )
+      .orderBy(desc(task.updatedAt))
+      .limit(8),
+    db
+      .select({
+        cycles: mission.cycles,
+        id: mission.id,
+        status: mission.status,
+        title: mission.title,
+        updatedAt: mission.updatedAt,
+      })
+      .from(mission)
+      .where(
+        and(
+          eq(mission.userId, userId),
+          inArray(mission.status, ["active", "waiting", "paused"])
+        )
+      )
+      .orderBy(desc(mission.updatedAt))
+      .limit(5),
+    db
+      .select({
+        action: missionApproval.action,
+        createdAt: missionApproval.createdAt,
+        id: missionApproval.id,
+        summary: missionApproval.summary,
+      })
+      .from(missionApproval)
+      .where(
+        and(
+          eq(missionApproval.userId, userId),
+          eq(missionApproval.status, "pending")
+        )
+      )
+      .orderBy(desc(missionApproval.createdAt))
+      .limit(5),
     ]);
 
   return {

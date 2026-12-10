@@ -1493,7 +1493,7 @@
       "compositePrimaryKeys": {
         "Document_id_createdAt_pk": {
           "name": "Document_id_createdAt_pk",
-          "columns": ["id","createdAt"]
+          "columns": ["id", "createdAt"]
         }
       },
       "uniqueConstraints": {},
@@ -2970,8 +2970,8 @@
           "name": "Suggestion_documentId_documentCreatedAt_Document_id_createdAt_fk",
           "tableFrom": "Suggestion",
           "tableTo": "Document",
-          "columnsFrom": ["documentId","documentCreatedAt"],
-          "columnsTo": ["id","createdAt"],
+          "columnsFrom": ["documentId", "documentCreatedAt"],
+          "columnsTo": ["id", "createdAt"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -4089,7 +4089,7 @@
       "compositePrimaryKeys": {
         "Vote_v2_chatId_messageId_pk": {
           "name": "Vote_v2_chatId_messageId_pk",
-          "columns": ["chatId","messageId"]
+          "columns": ["chatId", "messageId"]
         }
       },
       "uniqueConstraints": {},
