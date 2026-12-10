@@ -1,7 +1,7 @@
 import { and, count, desc, eq, inArray, lt } from "drizzle-orm";
 import {
-  normalizeBlueprintData,
   type BlueprintData,
+  normalizeBlueprintData,
 } from "@/lib/business-artifacts/types";
 import "server-only";
 import { db } from "@/lib/db/queries";

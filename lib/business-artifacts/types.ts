@@ -13,8 +13,16 @@ export const blueprintDataSchema = z.object({
     .default([]),
   businessModel: z.string().trim().max(2000).default(""),
   companyName: z.string().trim().max(160).default(""),
-  currency: z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/).default("USD"),
-  customerSegments: z.array(z.string().trim().min(1).max(160)).max(50).default([]),
+  currency: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z]{3}$/)
+    .default("USD"),
+  customerSegments: z
+    .array(z.string().trim().min(1).max(160))
+    .max(50)
+    .default([]),
   description: z.string().trim().max(4000).default(""),
   goals: z
     .array(
@@ -47,7 +55,12 @@ export const blueprintDataSchema = z.object({
     .array(
       z.object({
         cadence: z.string().trim().max(80).default(""),
-        currency: z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/).default("USD"),
+        currency: z
+          .string()
+          .trim()
+          .toUpperCase()
+          .regex(/^[A-Z]{3}$/)
+          .default("USD"),
         model: z.string().trim().max(120).default(""),
         name: z.string().trim().min(1).max(160),
         price: z.string().trim().max(40).default(""),
