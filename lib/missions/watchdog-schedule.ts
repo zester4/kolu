@@ -25,3 +25,21 @@ export async function ensureWatchdogSchedule(
   });
   return { created: true, scheduleId };
 }
+
+// Creates the watchdog schedule at startup, from the same settings as the daily check.
+// Does nothing, and does not throw, when the token or the public address is missing.
+export async function ensureWatchdogFromEnv() {
+  const { dailyCheckOrigin } = await import("@/lib/agent-runs/schedule");
+  const origin = dailyCheckOrigin();
+  if (!(origin && process.env.QSTASH_TOKEN)) {
+    return;
+  }
+  try {
+    await ensureWatchdogSchedule(origin);
+  } catch (error) {
+    console.error(
+      "[watchdog] could not ensure the schedule",
+      error instanceof Error ? error.message : error
+    );
+  }
+}
