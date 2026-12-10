@@ -1,5 +1,8 @@
 import { and, count, desc, eq, inArray, lt } from "drizzle-orm";
-import type { BlueprintData } from "@/lib/business-artifacts/types";
+import {
+  normalizeBlueprintData,
+  type BlueprintData,
+} from "@/lib/business-artifacts/types";
 import "server-only";
 import { db } from "@/lib/db/queries";
 import {
@@ -28,7 +31,11 @@ export async function getBlueprint(userId: string) {
     .orderBy(desc(businessBlueprintRevision.version))
     .limit(50);
 
-  return { ...blueprint, revisions };
+  return {
+    ...blueprint,
+    data: normalizeBlueprintData(blueprint.data),
+    revisions,
+  };
 }
 
 // expectedVersion prevents two browser sessions from silently overwriting each

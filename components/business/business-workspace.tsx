@@ -124,6 +124,87 @@ export function BusinessWorkspace({
       setData((current) => ({ ...current, description: event.target.value })),
     []
   );
+  const handleBusinessModelChange = useCallback(
+    (event: React.ChangeEvent<HTMLTextAreaElement>) =>
+      setData((current) => ({ ...current, businessModel: event.target.value })),
+    []
+  );
+  const handleCurrencyChange = useCallback(
+    (event: React.ChangeEvent<HTMLInputElement>) =>
+      setData((current) => ({
+        ...current,
+        currency: event.target.value.toUpperCase(),
+      })),
+    []
+  );
+  const handleTimeZoneChange = useCallback(
+    (event: React.ChangeEvent<HTMLInputElement>) =>
+      setData((current) => ({ ...current, timeZone: event.target.value })),
+    []
+  );
+  const handleLocationsChange = useCallback(
+    (event: React.ChangeEvent<HTMLTextAreaElement>) =>
+      setData((current) => ({
+        ...current,
+        locations: splitLines(event.target.value),
+      })),
+    []
+  );
+  const handleTeamRolesChange = useCallback(
+    (event: React.ChangeEvent<HTMLTextAreaElement>) =>
+      setData((current) => ({
+        ...current,
+        teamRoles: splitLines(event.target.value).map((line) => {
+          const [role = "", owner = "", responsibilities = ""] = line
+            .split("|")
+            .map((part) => part.trim());
+          return { owner, responsibilities, role };
+        }),
+      })),
+    []
+  );
+  const handleRevenueStreamsChange = useCallback(
+    (event: React.ChangeEvent<HTMLTextAreaElement>) =>
+      setData((current) => ({
+        ...current,
+        revenueStreams: splitLines(event.target.value).map((line) => {
+          const [name = "", model = "", price = "", currency = "USD", cadence = ""] =
+            line.split("|").map((part) => part.trim());
+          return { cadence, currency: currency.toUpperCase(), model, name, price };
+        }),
+      })),
+    []
+  );
+  const handlePoliciesChange = useCallback(
+    (event: React.ChangeEvent<HTMLTextAreaElement>) =>
+      setData((current) => ({
+        ...current,
+        policies: splitLines(event.target.value).map((line) => {
+          const [name = "", category = "", rule = ""] = line
+            .split("|")
+            .map((part) => part.trim());
+          return { category, name, rule };
+        }),
+      })),
+    []
+  );
+  const handleWorkflowsChange = useCallback(
+    (event: React.ChangeEvent<HTMLTextAreaElement>) =>
+      setData((current) => ({
+        ...current,
+        workflows: splitLines(event.target.value).map((line) => {
+          const [name = "", trigger = "", steps = ""] = line
+            .split("|")
+            .map((part) => part.trim());
+          return {
+            name,
+            steps: steps.split(";").map((step) => step.trim()).filter(Boolean),
+            trigger,
+          };
+        }),
+      })),
+    []
+  );
   const handleProductsChange = useCallback(
     (event: React.ChangeEvent<HTMLTextAreaElement>) =>
       setData((current) => ({
@@ -562,6 +643,93 @@ export function BusinessWorkspace({
                 onChange={handleWebsiteChange}
                 placeholder="https://"
                 value={data.website}
+              />
+            </div>
+            <div className="grid gap-1.5 text-sm">
+              <label htmlFor="business-currency">Operating currency (ISO 4217)</label>
+              <Input
+                id="business-currency"
+                maxLength={3}
+                onChange={handleCurrencyChange}
+                placeholder="USD"
+                value={data.currency}
+              />
+            </div>
+            <div className="grid gap-1.5 text-sm">
+              <label htmlFor="business-time-zone">Time zone</label>
+              <Input
+                id="business-time-zone"
+                onChange={handleTimeZoneChange}
+                placeholder="Africa/Accra"
+                value={data.timeZone}
+              />
+            </div>
+            <div className="grid gap-1.5 text-sm sm:col-span-2">
+              <label htmlFor="business-model">Business model</label>
+              <Textarea
+                id="business-model"
+                onChange={handleBusinessModelChange}
+                placeholder="How the business creates value, serves customers and earns revenue."
+                rows={3}
+                value={data.businessModel}
+              />
+            </div>
+            <div className="grid gap-1.5 text-sm sm:col-span-2">
+              <label htmlFor="business-locations">Locations and service areas</label>
+              <Textarea
+                id="business-locations"
+                onChange={handleLocationsChange}
+                placeholder="One location or service area per line"
+                rows={3}
+                value={data.locations.join("\n")}
+              />
+            </div>
+            <div className="grid gap-1.5 text-sm sm:col-span-2">
+              <label htmlFor="business-team-roles">Team roles and responsibilities</label>
+              <Textarea
+                id="business-team-roles"
+                onChange={handleTeamRolesChange}
+                placeholder="Role | Owner | Responsibilities — one role per line"
+                rows={4}
+                value={data.teamRoles
+                  .map((item) => `${item.role} | ${item.owner} | ${item.responsibilities}`)
+                  .join("\n")}
+              />
+            </div>
+            <div className="grid gap-1.5 text-sm sm:col-span-2">
+              <label htmlFor="business-revenue-streams">Revenue streams and pricing</label>
+              <Textarea
+                id="business-revenue-streams"
+                onChange={handleRevenueStreamsChange}
+                placeholder="Name | Model | Price | Currency | Billing cadence — one stream per line"
+                rows={4}
+                value={data.revenueStreams
+                  .map((item) => `${item.name} | ${item.model} | ${item.price} | ${item.currency} | ${item.cadence}`)
+                  .join("\n")}
+              />
+            </div>
+            <div className="grid gap-1.5 text-sm sm:col-span-2">
+              <label htmlFor="business-policies">Operating policies</label>
+              <Textarea
+                id="business-policies"
+                onChange={handlePoliciesChange}
+                placeholder="Policy | Category | Rule — one policy per line"
+                rows={4}
+                value={data.policies
+                  .map((item) => `${item.name} | ${item.category} | ${item.rule}`)
+                  .join("\n")}
+              />
+            </div>
+            <div className="grid gap-1.5 text-sm sm:col-span-2">
+              <label htmlFor="business-workflows">Core business workflows</label>
+              <Textarea
+                id="business-workflows"
+                onChange={handleWorkflowsChange}
+                placeholder="Workflow | Trigger | Step 1; Step 2; Step 3 — one workflow per line"
+                rows={4}
+                value={data.workflows
+                  .map((item) => `${item.name} | ${item.trigger} | ${item.steps.join("; ")}`)
+                  .join("\n")}
               />
             </div>
             <div className="grid gap-1.5 text-sm sm:col-span-2">

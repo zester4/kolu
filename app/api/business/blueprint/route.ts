@@ -6,43 +6,9 @@ import {
   restoreBlueprintRevision,
   saveBlueprint,
 } from "@/lib/business-artifacts/store";
+import { blueprintDataSchema } from "@/lib/business-artifacts/types";
 
-const blueprintSchema = z.object({
-  approvalRules: z
-    .array(
-      z.object({
-        action: z.string().trim().min(1).max(200),
-        limit: z.string().trim().max(120).optional(),
-        requiresApproval: z.boolean(),
-      })
-    )
-    .max(50),
-  companyName: z.string().trim().min(1).max(160),
-  customerSegments: z.array(z.string().trim().min(1).max(160)).max(50),
-  description: z.string().trim().max(4000),
-  goals: z
-    .array(
-      z.object({
-        metric: z.string().trim().max(120),
-        name: z.string().trim().min(1).max(160),
-        target: z.string().trim().max(120),
-      })
-    )
-    .max(50),
-  industry: z.string().trim().max(120),
-  operatingPrinciples: z.array(z.string().trim().min(1).max(500)).max(50),
-  products: z.array(z.string().trim().min(1).max(160)).max(50),
-  website: z
-    .string()
-    .trim()
-    .max(300)
-    .refine(
-      (value) => !value || z.string().url().safeParse(value).success,
-      "Website must be a valid URL."
-    ),
-});
-
-const saveSchema = blueprintSchema.extend({
+const saveSchema = blueprintDataSchema.extend({
   expectedVersion: z.number().int().min(0),
 });
 
@@ -84,6 +50,12 @@ export async function PUT(request: Request) {
   if (!parsed.success) {
     return Response.json(
       { details: parsed.error.flatten(), error: "Invalid blueprint" },
+      { status: 400 }
+    );
+  }
+  if (!parsed.data.companyName) {
+    return Response.json(
+      { error: "Company name is required before saving." },
       { status: 400 }
     );
   }
