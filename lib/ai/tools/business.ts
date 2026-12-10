@@ -15,6 +15,10 @@ import {
   updateTask,
 } from "@/lib/business/store";
 import { addCalendarDaysInZone } from "@/lib/business/time";
+import {
+  getBlueprint,
+  getBusinessDashboard as readBusinessDashboard,
+} from "@/lib/business-artifacts/store";
 import type { PlanStep, Task } from "@/lib/db/schema";
 
 // Time tools
@@ -186,6 +190,39 @@ export function createBusinessTools(userId: string, userTimeZone?: string) {
           : { error: "No memory with that key." };
       },
       inputSchema: z.object({ key: z.string().min(1).max(100) }),
+    }),
+
+    getBusinessBlueprint: tool({
+      description:
+        "Read the signed-in business owner’s Business Blueprint. Use an approved Blueprint as authoritative company context for goals, products, customer segments, operating principles and approval rules. A draft is unapproved context and must never be treated as an authorization to take a restricted action.",
+      execute: async () => {
+        const blueprint = await getBlueprint(userId);
+        if (!blueprint) {
+          return {
+            exists: false,
+            message: "No Business Blueprint has been created yet.",
+          };
+        }
+        return {
+          approvedAt: blueprint.approvedAt?.toISOString() ?? null,
+          data: blueprint.data,
+          exists: true,
+          instruction:
+            blueprint.status === "approved"
+              ? "This is the owner-approved operating context. Follow its policies and targets; request clarification if a rule is ambiguous."
+              : "This Blueprint is a draft. It is context only, not approved policy or authorization.",
+          status: blueprint.status,
+          version: blueprint.version,
+        };
+      },
+      inputSchema: z.object({}),
+    }),
+
+    getBusinessDashboard: tool({
+      description:
+        "Read the business Command Center: accurate database counts for open and overdue tasks, active plans and missions, pending approvals, plus recent work. Use this before giving an operational status report or deciding what needs attention. It does not contain financial data.",
+      execute: async () => readBusinessDashboard(userId),
+      inputSchema: z.object({}),
     }),
 
     getPlan: tool({
@@ -363,6 +400,8 @@ export function createBusinessTools(userId: string, userTimeZone?: string) {
 }
 
 const BUSINESS_TOOL_NAMES = [
+  "getBusinessBlueprint",
+  "getBusinessDashboard",
   "getTime",
   "convertTimeZone",
   "dateMath",
