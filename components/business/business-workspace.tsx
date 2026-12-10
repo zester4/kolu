@@ -737,9 +737,7 @@ export function BusinessWorkspace({
               />
             </div>
             <div className="grid gap-1.5 text-sm sm:col-span-2">
-              <label htmlFor="business-policies">
-                Operating policies
-              </label>
+              <label htmlFor="business-policies">Operating policies</label>
               <Textarea
                 id="business-policies"
                 onChange={handlePoliciesChange}
