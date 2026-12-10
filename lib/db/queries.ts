@@ -443,7 +443,9 @@ export async function updateDocumentContent({
         .returning();
     });
   } catch (error) {
-    if (error instanceof YedError) throw error;
+    if (error instanceof YedError) {
+      throw error;
+    }
     throw new YedError("bad_request:database", { cause: error });
   }
 }

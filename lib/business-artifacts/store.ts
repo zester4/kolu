@@ -46,7 +46,9 @@ export function saveBlueprint(
       .limit(1)
       .for("update");
 
-    if ((current?.version ?? 0) !== expectedVersion) return null;
+    if ((current?.version ?? 0) !== expectedVersion) {
+      return null;
+    }
 
     const version = expectedVersion + 1;
     const status = "draft" as const;
@@ -246,11 +248,11 @@ export async function getBusinessDashboard(userId: string) {
         ),
       db
         .select({
-          id: task.id,
-          title: task.title,
-          status: task.status,
-          priority: task.priority,
           dueAt: task.dueAt,
+          id: task.id,
+          priority: task.priority,
+          status: task.status,
+          title: task.title,
           updatedAt: task.updatedAt,
         })
         .from(task)
@@ -264,10 +266,10 @@ export async function getBusinessDashboard(userId: string) {
         .limit(8),
       db
         .select({
-          id: mission.id,
-          title: mission.title,
-          status: mission.status,
           cycles: mission.cycles,
+          id: mission.id,
+          status: mission.status,
+          title: mission.title,
           updatedAt: mission.updatedAt,
         })
         .from(mission)
@@ -281,10 +283,10 @@ export async function getBusinessDashboard(userId: string) {
         .limit(5),
       db
         .select({
-          id: missionApproval.id,
           action: missionApproval.action,
-          summary: missionApproval.summary,
           createdAt: missionApproval.createdAt,
+          id: missionApproval.id,
+          summary: missionApproval.summary,
         })
         .from(missionApproval)
         .where(
@@ -298,6 +300,7 @@ export async function getBusinessDashboard(userId: string) {
     ]);
 
   return {
+    activeMissionsList: recentMissions,
     metrics: {
       activeMissions: activeMissions[0]?.value ?? 0,
       activePlans: activePlans[0]?.value ?? 0,
@@ -306,8 +309,7 @@ export async function getBusinessDashboard(userId: string) {
       overdueTasks: overdueTasks[0]?.value ?? 0,
       pendingApprovals: pendingApprovals[0]?.value ?? 0,
     },
-    recentTasks,
-    activeMissionsList: recentMissions,
     pendingApprovalsList: approvals,
+    recentTasks,
   };
 }

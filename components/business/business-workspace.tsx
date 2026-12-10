@@ -235,41 +235,46 @@ export function BusinessWorkspace({
     }
   }, [blueprint?.version]);
 
-  const restoreRevision = useCallback(async (version: number) => {
-    if (!blueprint) {
-      return;
-    }
-    setSaving(true);
-    setError("");
-    try {
-      const response = await fetch("/api/business/blueprint", {
-        body: JSON.stringify({
-          action: "restore",
-          expectedVersion: blueprint.version,
-          version,
-        }),
-        headers: { "content-type": "application/json" },
-        method: "POST",
-      });
-      const result = await response.json();
-      if (!response.ok) {
-        throw new Error(result.error ?? "Could not restore revision");
+  const restoreRevision = useCallback(
+    async (version: number) => {
+      if (!blueprint) {
+        return;
       }
-      setBlueprint(result.blueprint);
-      setData(result.blueprint.data);
-      setTab("blueprint");
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not restore revision");
-    } finally {
-      setSaving(false);
-    }
-  }, [blueprint]);
+      setSaving(true);
+      setError("");
+      try {
+        const response = await fetch("/api/business/blueprint", {
+          body: JSON.stringify({
+            action: "restore",
+            expectedVersion: blueprint.version,
+            version,
+          }),
+          headers: { "content-type": "application/json" },
+          method: "POST",
+        });
+        const result = await response.json();
+        if (!response.ok) {
+          throw new Error(result.error ?? "Could not restore revision");
+        }
+        setBlueprint(result.blueprint);
+        setData(result.blueprint.data);
+        setTab("blueprint");
+      } catch (cause) {
+        setError(
+          cause instanceof Error ? cause.message : "Could not restore revision"
+        );
+      } finally {
+        setSaving(false);
+      }
+    },
+    [blueprint]
+  );
 
   const handleRestoreRevision = useCallback(
-    (event: React.MouseEvent<HTMLButtonElement>) => {
+    async (event: React.MouseEvent<HTMLButtonElement>) => {
       const version = Number(event.currentTarget.dataset.version);
       if (Number.isSafeInteger(version) && version > 0) {
-        void restoreRevision(version);
+        await restoreRevision(version);
       }
     },
     [restoreRevision]
@@ -618,8 +623,8 @@ export function BusinessWorkspace({
                     {revision.status}
                   </Badge>
                   <Button
-                    disabled={saving || revision.version === blueprint.version}
                     data-version={revision.version}
+                    disabled={saving || revision.version === blueprint.version}
                     onClick={handleRestoreRevision}
                     size="sm"
                     variant="outline"
