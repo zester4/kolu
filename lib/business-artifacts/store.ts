@@ -297,7 +297,7 @@ export async function getBusinessDashboard(userId: string) {
       )
       .orderBy(desc(missionApproval.createdAt))
       .limit(5),
-    ]);
+  ]);
 
   return {
     activeMissionsList: recentMissions,

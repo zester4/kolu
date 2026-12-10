@@ -689,7 +689,11 @@ export function BusinessWorkspace({
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Badge variant={revision.status === "approved" ? "default" : "secondary"}>
+                  <Badge
+                    variant={
+                      revision.status === "approved" ? "default" : "secondary"
+                    }
+                  >
                     {revision.status}
                   </Badge>
                   <Button
