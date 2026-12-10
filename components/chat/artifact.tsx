@@ -11,6 +11,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { toast } from "sonner";
 import useSWR, { useSWRConfig } from "swr";
 import { useWindowSize } from "usehooks-ts";
 import { codeArtifact } from "@/artifacts/code/client";
@@ -156,42 +157,41 @@ function PureArtifact({
       mutate<Document[]>(
         `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/document?id=${artifact.documentId}`,
         async (currentDocuments) => {
-          if (!currentDocuments) {
-            return [];
+          if (!currentDocuments?.length) {
+            return currentDocuments ?? [];
           }
-
           const currentDocument = currentDocuments.at(-1);
-
-          if (!currentDocument?.content) {
+          if (!currentDocument || currentDocument.content === updatedContent) {
             setIsContentDirty(false);
             return currentDocuments;
           }
 
-          if (currentDocument.content === updatedContent) {
-            setIsContentDirty(false);
-            return currentDocuments;
-          }
-
-          await fetch(
-            `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/document?id=${artifact.documentId}`,
-            {
-              body: JSON.stringify({
-                content: updatedContent,
-                isManualEdit: true,
-                kind: artifact.kind,
-                title: artifact.title,
-              }),
-              method: "POST",
+          try {
+            const response = await fetch(
+              `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/document?id=${artifact.documentId}`,
+              {
+                body: JSON.stringify({
+                  content: updatedContent,
+                  isManualEdit: true,
+                  kind: artifact.kind,
+                  title: artifact.title,
+                }),
+                method: "POST",
+              }
+            );
+            if (!response.ok) {
+              throw new Error("The server rejected this save.");
             }
-          );
-
-          setIsContentDirty(false);
-
-          return currentDocuments.map((doc, i) =>
-            i === currentDocuments.length - 1
-              ? { ...doc, content: updatedContent }
-              : doc
-          );
+            const savedVersions = (await response.json()) as Document[];
+            setIsContentDirty(false);
+            return [...currentDocuments, ...savedVersions];
+          } catch {
+            setIsContentDirty(false);
+            toast.error(
+              "Could not save this edit. Your previous saved version is still available."
+            );
+            return currentDocuments;
+          }
         },
         { revalidate: false }
       );

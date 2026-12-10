@@ -252,6 +252,21 @@ export function AppSidebar({ user }: { user: User | undefined }) {
                 {member ? (
                   <SidebarMenuItem>
                     <SidebarMenuButton
+                      asChild
+                      className="rounded-lg text-sidebar-foreground/70 transition-colors duration-150 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground"
+                      isActive={pathname.replace(/\/$/, "") === "/business"}
+                      tooltip="Business"
+                    >
+                      <Link href="/business" onClick={closeMobile}>
+                        <ActivityIcon />
+                        <span>Business</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ) : null}
+                {member ? (
+                  <SidebarMenuItem>
+                    <SidebarMenuButton
                       aria-expanded={workbookOpen}
                       className="rounded-lg text-sidebar-foreground/70 transition-colors duration-150 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground"
                       isActive={onWorkbookPage}

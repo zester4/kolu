@@ -402,35 +402,51 @@ export async function saveDocument({
 export async function updateDocumentContent({
   id,
   content,
+  userId,
 }: {
   id: string;
   content: string;
+  userId: string;
 }) {
   try {
-    const docs = await db
-      .select()
-      .from(document)
-      .where(eq(document.id, id))
-      .orderBy(desc(document.createdAt))
-      .limit(1);
+    return await db.transaction(async (tx) => {
+      const [latest] = await tx
+        .select()
+        .from(document)
+        .where(and(eq(document.id, id), eq(document.userId, userId)))
+        .orderBy(desc(document.createdAt))
+        .limit(1)
+        .for("update");
 
-    const [latest] = docs;
-    if (!latest) {
-      throw new YedError("not_found:database", "Document not found");
-    }
+      if (!latest) {
+        throw new YedError("not_found:database", "Document not found");
+      }
+      if (latest.content === content) {
+        return [latest];
+      }
 
-    return await db
-      .update(document)
-      .set({ content })
-      .where(and(eq(document.id, id), eq(document.createdAt, latest.createdAt)))
-      .returning();
+      // Manual edits are immutable revisions just like agent-generated edits.
+      // Monotonic timestamps preserve ordering even for rapid consecutive saves.
+      const createdAt = new Date(
+        Math.max(Date.now(), latest.createdAt.getTime() + 1)
+      );
+      return tx
+        .insert(document)
+        .values({
+          content,
+          createdAt,
+          id: latest.id,
+          kind: latest.kind,
+          title: latest.title,
+          userId: latest.userId,
+        })
+        .returning();
+    });
   } catch (error) {
     if (error instanceof YedError) {
       throw error;
     }
-    throw new YedError("bad_request:database", {
-      cause: error,
-    });
+    throw new YedError("bad_request:database", { cause: error });
   }
 }
 

@@ -300,6 +300,57 @@ export const businessMemory = pgTable(
 
 export type BusinessMemory = InferSelectModel<typeof businessMemory>;
 
+// Business Blueprint: structured, versioned operating context for the agent.
+export const businessBlueprint = pgTable(
+  "BusinessBlueprint",
+  {
+    approvedAt: timestamp("approvedAt", { withTimezone: true }),
+    createdAt: timestamp("createdAt", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    data: jsonb("data").$type<Record<string, unknown>>().notNull().default({}),
+    id: uuid("id").primaryKey().notNull().defaultRandom(),
+    status: varchar("status", { enum: ["draft", "approved"] })
+      .notNull()
+      .default("draft"),
+    updatedAt: timestamp("updatedAt", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    userId: uuid("userId")
+      .notNull()
+      .references(() => user.id),
+    version: integer("version").notNull().default(1),
+  },
+  (table) => [uniqueIndex("BusinessBlueprint_userId_idx").on(table.userId)]
+);
+export type BusinessBlueprint = InferSelectModel<typeof businessBlueprint>;
+
+export const businessBlueprintRevision = pgTable(
+  "BusinessBlueprintRevision",
+  {
+    blueprintId: uuid("blueprintId")
+      .notNull()
+      .references(() => businessBlueprint.id, { onDelete: "cascade" }),
+    createdAt: timestamp("createdAt", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    createdBy: uuid("createdBy")
+      .notNull()
+      .references(() => user.id),
+    data: jsonb("data").$type<Record<string, unknown>>().notNull(),
+    id: uuid("id").primaryKey().notNull().defaultRandom(),
+    status: varchar("status", { enum: ["draft", "approved"] }).notNull(),
+    version: integer("version").notNull(),
+  },
+  (table) => [
+    index("BusinessBlueprintRevision_blueprintId_idx").on(table.blueprintId),
+    uniqueIndex("BusinessBlueprintRevision_blueprintId_version_idx").on(
+      table.blueprintId,
+      table.version
+    ),
+  ]
+);
+
 // A Computer workspace is durable user data; its provider runtime can be replaced.
 export const agentSandbox = pgTable(
   "AgentSandbox",
