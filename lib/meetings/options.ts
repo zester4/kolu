@@ -7,7 +7,6 @@ export const MEETING_MODELS = [
   },
   { id: "google/gemini-4-neon", label: "Gemini Neon", provider: "open_ai" },
   { id: "spacexai/grok-4.7", label: "Grok 4.7", provider: "open_ai" },
-  { id: "deepseek/deepseek-v3.2", label: "DeepSeek V3.2", provider: "open_ai" },
 ] as const;
 
 export const MEETING_VOICES = [
