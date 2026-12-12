@@ -100,19 +100,39 @@ export const reportArtifact = new Artifact<"report">({
     }
 
     const { body, theme } = parseReportTheme(content);
+    const themeName = theme.name.charAt(0).toUpperCase() + theme.name.slice(1);
     return (
       <div
-        className="report-panel flex min-w-0 flex-row bg-background px-4 py-8 md:px-16 md:py-12 lg:px-20"
+        className="report-panel min-w-0 bg-background px-3 py-6 md:px-10 md:py-10"
         style={themeVariables(theme) as CSSProperties}
       >
         <style>{reportRules(theme, ".report-panel")}</style>
-        <div className="min-w-0 max-w-3xl flex-1" data-report-body="">
-          <MessageResponse
-            className="yed-markdown size-full"
-            isAnimating={status === "streaming"}
+        <div className="mx-auto flex w-full max-w-3xl flex-col gap-3">
+          <p className="flex items-center gap-2 px-1 text-muted-foreground text-xs">
+            <span
+              aria-hidden
+              className="size-2 rounded-full"
+              style={{ background: theme.accent }}
+            />
+            {themeName} report
+          </p>
+          <div
+            className="min-w-0 rounded-2xl border p-6 shadow-sm md:p-10"
+            style={{
+              background: theme.surface,
+              borderColor: theme.border,
+              color: theme.text,
+            }}
           >
-            {body}
-          </MessageResponse>
+            <div data-report-body="">
+              <MessageResponse
+                className="yed-markdown size-full"
+                isAnimating={status === "streaming"}
+              >
+                {body}
+              </MessageResponse>
+            </div>
+          </div>
         </div>
       </div>
     );

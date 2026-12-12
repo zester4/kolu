@@ -90,8 +90,11 @@ export function themeVariables(theme: ReportTheme): Record<string, string> {
   };
 }
 
-// Styles for a report, scoped under a root selector. The panel scopes them to its
-// own element; a download scopes them to the document's main element.
+// Styles for a report, scoped under a root selector. The panel scopes them to its own
+// element; a download scopes them to the document's main element.
+//
+// The design: a large title with an accent rule, numbered sections, a tinted key-message
+// callout, tables with a labelled header and a soft frame, and quiet, even spacing.
 export function reportRules(theme: ReportTheme, root: string): string {
   const r = (selector: string) =>
     selector
@@ -99,40 +102,82 @@ export function reportRules(theme: ReportTheme, root: string): string {
       .map((part) => `${root} ${part.trim()}`)
       .join(", ");
   return `
-${r("h1")} { color: ${theme.accent}; font-size: 30px; line-height: 1.2; margin: 0 0 8px;
-  padding-bottom: 14px; border-bottom: 3px solid ${theme.accent}; }
-${r("h2")} { color: ${theme.accent}; font-size: 20px; margin: 32px 0 10px;
-  padding-bottom: 6px; border-bottom: 1px solid ${theme.border}; }
-${r("h3")} { color: ${theme.text}; font-size: 16px; margin: 22px 0 6px; }
-${r("a")} { color: ${theme.accent}; }
-${r("blockquote")} { margin: 16px 0; padding: 12px 16px; background: ${theme.accentSoft};
-  border-left: 4px solid ${theme.accent}; border-radius: 6px; color: ${theme.text}; }
-${r("table")} { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 14px; }
-${r("th")} { background: ${theme.accent}; color: #ffffff; text-align: left; font-weight: 600;
-  padding: 8px 10px; }
-${r("td")} { border-bottom: 1px solid ${theme.border}; padding: 8px 10px; vertical-align: top; }
-${r("tr:nth-child(even) td")} { background: ${theme.accentSoft}; }
+${root} { counter-reset: section; }
+${r("h1")} { color: ${theme.text}; font-size: 34px; line-height: 1.15; letter-spacing: -0.02em;
+  font-weight: 750; margin: 0 0 14px; }
+${r("h1")}::before { content: ""; display: block; width: 56px; height: 4px; border-radius: 2px;
+  background: ${theme.accent}; margin-bottom: 18px; }
+${r("h2")} { counter-increment: section; display: flex; align-items: center; gap: 12px;
+  color: ${theme.text}; font-size: 21px; font-weight: 700; letter-spacing: -0.01em;
+  margin: 44px 0 16px; }
+${r("h2")}::before { content: counter(section, decimal-leading-zero); flex: none; min-width: 2.4em;
+  text-align: center; background: ${theme.accent}; color: #ffffff; border-radius: 8px;
+  padding: 4px 8px; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+${r("h3")} { color: ${theme.text}; font-size: 16.5px; font-weight: 650; margin: 26px 0 8px; }
+${r("p")} { margin: 0 0 14px; }
+${r("ul, ol")} { padding-left: 22px; margin: 0 0 16px; }
+${r("li")} { margin: 4px 0; }
+${r("li::marker")} { color: ${theme.accent}; }
+${r("a")} { color: ${theme.accent}; text-decoration: none; border-bottom: 1px solid ${theme.border}; }
+${r("blockquote")} { margin: 20px 0; padding: 16px 20px; background: ${theme.accentSoft};
+  border-left: 4px solid ${theme.accent}; border-radius: 0 12px 12px 0; color: ${theme.text};
+  font-size: 16px; line-height: 1.6; }
+${r("blockquote p")} { margin: 0; }
+${r("table")} { width: 100%; border: 1px solid ${theme.border}; border-radius: 12px;
+  border-collapse: separate; border-spacing: 0; overflow: hidden; margin: 18px 0; font-size: 14px;
+  font-variant-numeric: tabular-nums; }
+${r("th")} { background: ${theme.accentSoft}; color: ${theme.accent}; text-align: left;
+  font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+  padding: 10px 14px; }
+${r("td")} { border-top: 1px solid ${theme.border}; padding: 10px 14px; vertical-align: top; }
 ${r(":not(pre) > code")} { font: 13px ui-monospace, SFMono-Regular, Menlo, monospace;
-  background: ${theme.accentSoft}; padding: 1px 5px; border-radius: 4px; }
-${r("pre")} { background: #0f172a; color: #e2e8f0; padding: 14px 16px; border-radius: 8px;
-  overflow: auto; font-size: 13px; }
-${r("hr")} { border: 0; border-top: 1px solid ${theme.border}; margin: 28px 0; }
-${r("img, svg")} { max-width: 100%; height: auto; }`;
+  background: ${theme.accentSoft}; color: ${theme.accent}; padding: 1px 6px; border-radius: 6px; }
+${r("pre")} { background: #0f172a; color: #e2e8f0; padding: 16px 18px; border-radius: 12px;
+  overflow: auto; font-size: 13px; line-height: 1.6; }
+${r("hr")} { border: 0; height: 1px; margin: 36px 0;
+  background: linear-gradient(to right, transparent, ${theme.border}, transparent); }
+${r("img, svg")} { max-width: 100%; height: auto; }
+${root} .report-toc { border: 1px solid ${theme.border}; border-radius: 14px; padding: 18px 22px;
+  margin: 0 0 28px; background: ${theme.surface}; }
+${root} .report-toc-title { margin: 0 0 8px; font-size: 12px; font-weight: 700; color: ${theme.muted};
+  text-transform: uppercase; letter-spacing: 0.08em; }
+${root} .report-toc ol { margin: 0; padding-left: 0; list-style: none; counter-reset: toc; }
+${root} .report-toc li { counter-increment: toc; display: flex; gap: 10px; padding: 5px 0; }
+${root} .report-toc li::before { content: counter(toc, decimal-leading-zero); color: ${theme.accent};
+  font-weight: 700; font-size: 13px; font-variant-numeric: tabular-nums; }
+${root} .report-toc a { color: ${theme.text}; border-bottom: 0; }
+${root} .report-toc a:hover { color: ${theme.accent}; }
+${root} [id] { scroll-margin-top: 24px; }`;
+}
+
+// Escapes a value for a CSS string, so a title cannot break out of the stylesheet.
+function cssString(value: string): string {
+  return value
+    .replace(/\\/g, "\\\\")
+    .replace(/"/g, '\\"')
+    .replace(/[\r\n]+/g, " ");
 }
 
 // A complete download or print stylesheet: the base page plus the report rules.
-export function reportCss(theme: ReportTheme): string {
+// Printing repeats the title and page number in the footer.
+export function reportCss(theme: ReportTheme, title = "Report"): string {
   return `
 :root { color-scheme: light; }
 * { box-sizing: border-box; }
-body { margin: 0; background: #ffffff; color: ${theme.text};
-  font: 15px/1.6 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-main.report { max-width: 780px; margin: 0 auto; padding: 48px 40px; }
+body { margin: 0; background: #eef1f5; color: ${theme.text};
+  font: 16px/1.7 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased; }
+main.report { max-width: 780px; margin: 40px auto; padding: 56px 52px; background: ${theme.surface};
+  border-radius: 18px; box-shadow: 0 1px 2px rgba(15,23,42,.06), 0 12px 40px rgba(15,23,42,.08); }
 ${reportRules(theme, "main.report")}
+@page { margin: 20mm 18mm 22mm; @bottom-left { content: "${cssString(title)}"; font-size: 9pt; color: ${theme.muted}; }
+  @bottom-right { content: counter(page); font-size: 9pt; color: ${theme.muted}; } }
 @media print {
-  main.report { padding: 0; max-width: none; }
+  body { background: #ffffff; }
+  main.report { max-width: none; margin: 0; padding: 0; border-radius: 0; box-shadow: none; background: #ffffff; }
   h2, h3, table, blockquote, pre { page-break-inside: avoid; }
-  a { color: inherit; text-decoration: none; }
+  h2 { page-break-after: avoid; }
+  a { color: inherit; }
 }`;
 }
 
@@ -142,11 +187,21 @@ export function reportTitle(body: string): string {
   return heading ? heading.replace(/[*_`]/g, "") : "Report";
 }
 
-// A complete, self-contained HTML document for the rendered report body.
+// The contents list goes straight after the title, or first when there is no title.
+function placeContents(bodyHtml: string, contentsHtml: string): string {
+  if (contentsHtml === "" || !bodyHtml.includes("</h1>")) {
+    return `${contentsHtml}${bodyHtml}`;
+  }
+  return bodyHtml.replace("</h1>", `</h1>${contentsHtml}`);
+}
+
+// A complete, self-contained HTML document for the rendered report body. The contents
+// list, when given, sits under the title.
 export function reportDocument(
   bodyHtml: string,
   theme: ReportTheme,
-  title: string
+  title: string,
+  contentsHtml = ""
 ): string {
   const safeTitle = title
     .replace(/&/g, "&amp;")
@@ -158,10 +213,10 @@ export function reportDocument(
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${safeTitle}</title>
-<style>${reportCss(theme)}</style>
+<style>${reportCss(theme, title)}</style>
 </head>
 <body>
-<main class="report">${bodyHtml}</main>
+<main class="report">${placeContents(bodyHtml, contentsHtml)}</main>
 </body>
 </html>`;
 }
