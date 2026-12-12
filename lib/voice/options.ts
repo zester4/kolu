@@ -440,6 +440,12 @@ export const THINK_OPTIONS = [
     provider: "open_ai",
   },
   {
+    description: "Reasoning model with tool calling for calls.",
+    label: "DeepSeek V4.1 Flash",
+    model: "deepseek/deepseek-v4.1-flash-1017",
+    provider: "open_ai",
+  },
+  {
     description: "Google's lightweight, fast model.",
     label: "Gemini 3.5 Flash Lite",
     model: "google/gemini-3.5-flash-lite",

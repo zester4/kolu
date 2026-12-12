@@ -79,6 +79,12 @@ export const chatModels: ChatModel[] = [
   },
   {
     description: "Has vision and reasoning and tool calling",
+    id: "deepseek/deepseek-v4.1-flash-1017",
+    name: "DeepSeek V4.1 Flash",
+    provider: "deepseek",
+  },
+  {
+    description: "Has vision and reasoning and tool calling",
     id: "google/gemini-4-argon",
     name: "Gemini 4 Argon",
     provider: "google",

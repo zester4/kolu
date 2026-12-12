@@ -1,12 +1,36 @@
 export const MEETING_MODELS = [
-  { id: "openai/gpt-6-luna", label: "GPT-6 Luna", provider: "open_ai" },
   {
     id: "anthropic/claude-haiku-5.5",
-    label: "Claude Haiku 5.5",
+    label: "Claude Haiku 4.5",
     provider: "open_ai",
   },
-  { id: "google/gemini-4-neon", label: "Gemini Neon", provider: "open_ai" },
-  { id: "spacexai/grok-4.7", label: "Grok 4.7", provider: "open_ai" },
+  {
+    id: "anthropic/claude-sonnet-4.6",
+    label: "Claude Sonnet 4.6",
+    provider: "open_ai",
+  },
+  {
+    id: "anthropic/claude-sonnet-5.5",
+    label: "Claude Sonnet 5.5",
+    provider: "open_ai",
+  },
+  {
+    id: "deepseek/deepseek-v4.1-flash-1017",
+    label: "DeepSeek V4.1 Flash",
+    provider: "open_ai",
+  },
+  {
+    id: "google/gemini-3.5-flash-lite",
+    label: "Gemini 3.5 Flash Lite",
+    provider: "open_ai",
+  },
+  { id: "openai/gpt-6-luna", label: "GPT-6 Luna", provider: "open_ai" },
+  { id: "openai/gpt-6.1-terra", label: "GPT-6.1 Terra", provider: "open_ai" },
+  {
+    id: "nvidia/nemotron-3.5-super-vl",
+    label: "Nemotron 3.5 Super VL",
+    provider: "open_ai",
+  },
 ] as const;
 
 export const MEETING_VOICES = [
