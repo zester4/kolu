@@ -9,7 +9,7 @@ import {
   RedoIcon,
   UndoIcon,
 } from "@/components/chat/icons";
-import { WebPreview } from "@/components/chat/web-preview";
+import { WebView } from "./view";
 
 // A web page: HTML, CSS, JavaScript, React, SVG or animation, run in a sandboxed frame.
 // While the page is still being written the source is shown; the page runs once complete.
@@ -90,15 +90,13 @@ export const webArtifact = new Artifact<"web">({
       );
     }
 
-    if (status === "streaming") {
-      return (
-        <pre className="m-0 min-h-[70dvh] w-full overflow-x-auto whitespace-pre-wrap break-words p-4 font-mono text-xs leading-relaxed">
-          {content}
-        </pre>
-      );
-    }
-
-    return <WebPreview source={content} title="Web page preview" />;
+    return (
+      <WebView
+        source={content}
+        streaming={status === "streaming"}
+        title="Web page preview"
+      />
+    );
   },
   description:
     "Useful for web pages, HTML, CSS and JavaScript apps, React components, SVG graphics, animations and business tools such as kanban boards.",
