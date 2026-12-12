@@ -36,9 +36,12 @@ describe("planForProductId test product", () => {
 });
 
 describe("entitledPlan", () => {
-  it("grants the plan while active or trialing", () => {
+  it("grants the plan while active", () => {
     assert.equal(entitledPlan("growth", "active"), "growth");
-    assert.equal(entitledPlan("starter", "trialing"), "starter");
+  });
+
+  it("grants nothing during a trial, since there are no trials", () => {
+    assert.equal(entitledPlan("starter", "trialing"), null);
   });
 
   it("grants nothing once the subscription has ended", () => {
