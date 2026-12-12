@@ -121,7 +121,6 @@ export async function runCycleStep(
     // took actions is charged even if a later step errors.
     await spendCredits({
       credits: MISSION_CYCLE_CREDITS,
-      kind: "credit_mission",
       userId: mission.userId,
     });
     await recordUsage({

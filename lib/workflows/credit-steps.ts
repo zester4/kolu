@@ -31,5 +31,5 @@ export async function creditChargeStep({
   if (credits === null) {
     return;
   }
-  await spendCredits({ credits, kind: "credit_chat", userId });
+  await spendCredits({ credits, userId });
 }

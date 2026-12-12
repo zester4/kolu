@@ -43,7 +43,8 @@ No other file needs to change. The selector shows the label, and the gate enforc
 ## Where the code lives
 
 - `lib/billing/credit-rules.ts`: plan credits, tier costs, plan access, period dates. Pure, with tests.
-- `lib/billing/credits.ts`: reads the balance and records spending. Server-only.
+- `lib/billing/credits.ts`: reads the period counter and adds to it. Server-only.
+- `lib/db/schema.ts` and migration `0055_chat_credit_period.sql`: the counter table.
 - `lib/workflows/credit-steps.ts`: the per-step check and charge used by durable chat.
 - `lib/workflows/chat-turn.ts`: calls those steps before and after each model step.
 - `app/(chat)/api/chat/route.ts`: the gate before each chat turn, and the charge for non-tool replies.
@@ -52,10 +53,10 @@ No other file needs to change. The selector shows the label, and the gate enforc
 
 ## Known limits
 
-- Spending is stored as one usage row per charge. That grows with use. See the open item below.
+- Spending is kept in one counter row per user per billing period (`ChatCreditPeriod`). Each charge is one upsert into that row, so the table grows with users, not with use.
 - Balances are checked before each step, so two turns running at once can go slightly over the pool.
 - Top-ups are not built. A user with no credits left waits for the reset.
 
-## Open item
+## Pricing page
 
-Storing one row per step is a database cost. It should become one counter row per user per period, updated in place. That needs a new table, so it is not done yet.
+Starter shows its list price of $79 struck through, with the $59 launch price. The real Polar price stays $59. Growth and Business show their current prices. The page lists each plan's chat credits and models. Its copy is in `components/landing/plans.ts` and `components/landing/pricing-page.tsx`.

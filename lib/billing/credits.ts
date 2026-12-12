@@ -1,8 +1,7 @@
 import "server-only";
 
-import { and, eq, gte, inArray, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import {
-  CREDIT_COST_USD,
   creditCostFor,
   modelAllowedOnPlan,
   PLAN_CREDITS,
@@ -13,12 +12,10 @@ import type { PlanId } from "@/lib/billing/plans";
 import { entitledPlan } from "@/lib/billing/subscription-events";
 import { getSubscription } from "@/lib/billing/subscriptions";
 import { db } from "@/lib/db/queries";
-import { usageEvent } from "@/lib/db/schema";
+import { chatCreditPeriod } from "@/lib/db/schema";
 
-// Spending is kept in the usage events, one row per charge. A row is written only
-// after the work succeeded, so a failed chat step or mission cycle is never charged.
-export const CREDIT_KINDS = ["credit_chat", "credit_mission"] as const;
-export type CreditKind = (typeof CREDIT_KINDS)[number];
+// Credits are kept in one counter row per user per billing period. Charges add to the
+// counter in place, so the table does not grow with each step.
 
 export type CreditStatus = {
   left: number;
@@ -28,35 +25,45 @@ export type CreditStatus = {
   used: number;
 };
 
-async function creditsUsedSince(userId: string, since: Date): Promise<number> {
+async function periodFor(userId: string, now: Date) {
+  const subscription = await getSubscription(userId);
+  const plan = entitledPlan(subscription.plan, subscription.status);
+  const periodEnd = subscription.periodEndsAt ?? null;
+  return {
+    periodStart: periodStartFor(periodEnd, now),
+    plan,
+    resetsAt: resetDateFor(periodEnd, now),
+  };
+}
+
+async function usedInPeriod(
+  userId: string,
+  periodStart: Date
+): Promise<number> {
   const [row] = await db
-    .select({
-      total: sql<number>`coalesce(sum(${usageEvent.quantity}), 0)`,
-    })
-    .from(usageEvent)
+    .select({ used: chatCreditPeriod.used })
+    .from(chatCreditPeriod)
     .where(
       and(
-        eq(usageEvent.userId, userId),
-        inArray(usageEvent.kind, [...CREDIT_KINDS]),
-        gte(usageEvent.createdAt, since)
+        eq(chatCreditPeriod.userId, userId),
+        eq(chatCreditPeriod.periodStart, periodStart)
       )
-    );
-  return Number(row?.total ?? 0);
+    )
+    .limit(1);
+  return row?.used ?? 0;
 }
 
 export async function creditStatus(
   userId: string,
   now = new Date()
 ): Promise<CreditStatus> {
-  const subscription = await getSubscription(userId);
-  const plan = entitledPlan(subscription.plan, subscription.status);
-  const periodEnd = subscription.periodEndsAt ?? null;
-  const used = await creditsUsedSince(userId, periodStartFor(periodEnd, now));
+  const { periodStart, plan, resetsAt } = await periodFor(userId, now);
+  const used = await usedInPeriod(userId, periodStart);
   const total = plan ? PLAN_CREDITS[plan] : 0;
   return {
     left: Math.max(0, total - used),
     plan,
-    resetsAt: resetDateFor(periodEnd, now),
+    resetsAt,
     total,
     used,
   };
@@ -66,7 +73,7 @@ export type ChatCreditGate =
   | { ok: true }
   | { code: "plan:chat" | "model:chat" | "credits:chat"; ok: false };
 
-// Checked before a chat turn starts. The durable path also checks each model step.
+// Checked before a chat turn starts, and before each model step of a durable turn.
 export async function checkChatCredits(input: {
   modelId: string;
   userId: string;
@@ -85,18 +92,25 @@ export async function checkChatCredits(input: {
   return { ok: true };
 }
 
+// Adds credits to this period's counter. One upsert per charge: the row is created
+// on the first charge of a period and updated in place after that.
 export async function spendCredits(input: {
   credits: number;
-  kind: CreditKind;
   userId: string;
 }): Promise<void> {
   if (!(Number.isFinite(input.credits) && input.credits > 0)) {
     return;
   }
-  await db.insert(usageEvent).values({
-    costUsd: input.credits * CREDIT_COST_USD,
-    kind: input.kind,
-    quantity: input.credits,
-    userId: input.userId,
-  });
+  const { periodStart } = await periodFor(input.userId, new Date());
+  await db
+    .insert(chatCreditPeriod)
+    .values({
+      periodStart,
+      used: input.credits,
+      userId: input.userId,
+    })
+    .onConflictDoUpdate({
+      set: { used: sql`${chatCreditPeriod.used} + ${input.credits}` },
+      target: [chatCreditPeriod.userId, chatCreditPeriod.periodStart],
+    });
 }

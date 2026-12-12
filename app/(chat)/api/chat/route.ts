@@ -635,7 +635,6 @@ export async function POST(request: Request) {
             if (userType === "regular") {
               await spendCredits({
                 credits: creditCostFor(chatModel) ?? 0,
-                kind: "credit_chat",
                 userId: session.user.id,
               });
             }
