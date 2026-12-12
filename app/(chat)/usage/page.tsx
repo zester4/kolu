@@ -4,6 +4,7 @@ import { auth } from "@/app/(auth)/auth";
 import { BillingPanel } from "@/components/chat/billing-panel";
 import { UsageHeader, UsageSummary } from "@/components/chat/usage-summary";
 import { Button } from "@/components/ui/button";
+import { entitledPlanFor } from "@/lib/billing/subscriptions";
 import { monthlyUsage } from "@/lib/usage/usage";
 
 // One page for usage and billing. The Billing tab is ?tab=billing.
@@ -69,7 +70,10 @@ export default async function Page({
               <Link href="/pricing">See pricing</Link>
             </Button>
           </div>
-          <UsageSummary rows={await monthlyUsage(session.user.id)} />
+          <UsageSummary
+            plan={await entitledPlanFor(session.user.id)}
+            rows={await monthlyUsage(session.user.id)}
+          />
         </>
       )}
     </div>

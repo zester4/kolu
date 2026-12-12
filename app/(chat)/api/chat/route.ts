@@ -15,7 +15,7 @@ import { start } from "workflow/api";
 import { auth, type UserType } from "@/app/(auth)/auth";
 import { loadAgentContextParts } from "@/lib/ai/agent-context";
 import { buildChatTools, type ChatToolContext } from "@/lib/ai/chat-tools";
-import { entitlementsByUserType } from "@/lib/ai/entitlements";
+import { maxMessagesPerHour } from "@/lib/ai/entitlements";
 import { generateTitleFromUserMessage } from "@/lib/ai/generate-title";
 import { withToolFinderFor } from "@/lib/ai/guest-tools";
 import { trimHistory } from "@/lib/ai/history";
@@ -38,6 +38,7 @@ import {
   CHUSKY_GUIDE,
   chuskyApprovalRules,
 } from "@/lib/ai/tools/chuskybrowser/for-user";
+import { entitledPlanFor } from "@/lib/billing/subscriptions";
 import {
   ensureDefaultMemoryFiles,
   listMemoryFiles,
@@ -130,16 +131,18 @@ export async function POST(request: Request) {
       : DEFAULT_CHAT_MODEL;
 
     const userType: UserType = session.user.type;
-    const { maxMessagesPerHour } = entitlementsByUserType[userType];
+    const plan =
+      userType === "regular" ? await entitledPlanFor(session.user.id) : null;
+    const hourlyLimit = maxMessagesPerHour(userType, plan);
 
-    await checkIpRateLimit(ipAddress(request), maxMessagesPerHour);
+    await checkIpRateLimit(ipAddress(request), hourlyLimit);
 
     const messageCount = await getMessageCountByUserId({
       differenceInHours: 1,
       id: session.user.id,
     });
 
-    if (messageCount > entitlementsByUserType[userType].maxMessagesPerHour) {
+    if (messageCount > hourlyLimit) {
       return new YedError(
         userType === "guest" ? "rate_limit:guest" : "rate_limit:chat"
       ).toResponse();
