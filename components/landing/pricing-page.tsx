@@ -58,6 +58,11 @@ export function PricingPage({
                 ) : null}
               </div>
               <p className="pricing-plan-description">{plan.description}</p>
+              {plan.listPrice ? (
+                <p className="pricing-launch">
+                  <s>{plan.listPrice}</s> <span>launch price</span>
+                </p>
+              ) : null}
               <p className="pricing-price">
                 <strong>{plan.price}</strong>
                 <span>/ month</span>
@@ -76,10 +81,14 @@ export function PricingPage({
                   <strong>{plan.meetings} hours included</strong>
                 </li>
                 <li className="pricing-credit">
-                  <span>Mission cycles</span>
+                  <span>Chat credits</span>
                   <strong>
-                    {plan.missions.toLocaleString("en-US")} a month
+                    {plan.chatCredits.toLocaleString("en-US")} a month
                   </strong>
+                </li>
+                <li className="pricing-credit">
+                  <span>Models</span>
+                  <strong>{plan.models}</strong>
                 </li>
               </ul>
               <p className="pricing-overage">Then $0.10 a minute for calls.</p>
@@ -132,13 +141,14 @@ export function PricingPage({
             K
           </span>
           <p>
-            Each plan includes browser credit, call minutes, and meeting time.
-            Calls after the included minutes are $0.10 a minute, browser time
-            after the included credit is $0.07 a minute, and meeting time after
-            the included hours is $1.80 an hour. Meeting time is 2 hours on
-            Starter, 6 on Growth, and 12 on Business. Missions run in cycles
-            toward a goal you set, and each plan includes the mission cycles
-            shown above.
+            Each plan includes browser credit, call minutes, meeting time and
+            chat credits. Calls after the included minutes are $0.10 a minute,
+            browser time after the included credit is $0.10 an hour, and meeting
+            time after the included hours is $1.80 an hour. Meeting time is 2
+            hours on Starter, 6 on Growth, and 12 on Business. Chat credits
+            reset each month: a cheap model uses 1 credit a message, a mid-tier
+            model 7, a premium model 14, and Astra 27. Missions use chat credits
+            too, at 12 credits a cycle toward a goal you set.
           </p>
           <Link href="/register">
             Meet Yed <ArrowUpRightIcon aria-hidden="true" size={14} />

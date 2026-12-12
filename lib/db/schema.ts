@@ -1222,6 +1222,22 @@ export type OwnerNotice = InferSelectModel<typeof ownerNotice>;
 // One row per billable action: a chat message, a mission cycle, call minutes or
 // meeting hours. Costs are worked out from these rows when they are read, so a
 // price change never needs a migration.
+// One counter row per user per billing period, for chat and mission credits.
+// Charges add to `used` in place, so the table does not grow per step.
+export const chatCreditPeriod = pgTable(
+  "ChatCreditPeriod",
+  {
+    periodStart: timestamp("periodStart", { withTimezone: true }).notNull(),
+    used: integer("used").notNull().default(0),
+    userId: uuid("userId")
+      .notNull()
+      .references(() => user.id),
+  },
+  (table) => ({
+    pk: primaryKey({ columns: [table.userId, table.periodStart] }),
+  })
+);
+
 export const usageEvent = pgTable(
   "UsageEvent",
   {

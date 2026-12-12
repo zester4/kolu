@@ -17,7 +17,12 @@ export type ModelCapabilities = {
   reasoning: boolean;
 };
 
+// Credit tier of a model. Cost multiplier and plan access come from the tier, see
+// docs/billing/chat-credits.md. A model without a tier is not on any plan.
+export type ModelTier = "cheap" | "mid" | "premium" | "frontier";
+
 export type ChatModel = {
+  tier?: ModelTier;
   id: string;
   name: string;
   provider: string;
@@ -60,38 +65,46 @@ export function getReasoningProviderOptions(
 
 export const chatModels: ChatModel[] = [
   {
-    description: "Free-tier reasoning model with tool use",
-    gatewayOrder: ["nvidia"],
-    id: freeChatModelId,
-    name: "Nemotron 3.5 Lightning Free",
-    provider: "nvidia",
+    description: "Anthropic's fast, efficient model with adaptive reasoning",
+    id: "anthropic/claude-haiku-5.5",
+    name: "Claude Haiku 5.5",
+    provider: "anthropic",
+    tier: "cheap",
   },
   {
-    description: "Fast and capable model with tool use",
-    gatewayOrder: ["bedrock", "deepinfra"],
-    id: "deepseek/deepseek-v3.2",
-    name: "DeepSeek V3.2",
-    provider: "deepseek",
+    description: "Anthropic's most capable model for complex reasoning",
+    id: "anthropic/claude-opus-5.5",
+    name: "Claude Opus 5.5",
+    provider: "anthropic",
+    tier: "premium",
   },
   {
-    description: "DeepSeek reasoning model with vision and tool use",
+    description: "Anthropic's flagship model balancing intelligence and speed",
+    id: "anthropic/claude-sonnet-5.5",
+    name: "Claude Sonnet 5.5",
+    provider: "anthropic",
+    tier: "mid",
+  },
+  {
+    description: "Has vision and reasoning and tool calling",
     id: "deepseek/deepseek-v4.1-flash-1017",
     name: "DeepSeek V4.1 Flash",
     provider: "deepseek",
+    tier: "cheap",
   },
   {
-    description: "Moonshot AI flagship model",
-    gatewayOrder: ["fireworks", "bedrock"],
-    id: "moonshotai/kimi-k2.5",
-    name: "Kimi K2.5",
-    provider: "moonshotai",
+    description: "Has vision and reasoning and tool calling",
+    id: "google/gemini-4-argon",
+    name: "Gemini 4 Argon",
+    provider: "google",
+    tier: "premium",
   },
   {
-    description:
-      "OpenAI's efficient reasoning model for focused, high-volume tasks",
-    id: "openai/gpt-6-luna",
-    name: "GPT-6 Luna",
-    provider: "openai",
+    description: "Has vision and reasoning and tool calling",
+    id: "google/gemini-4-carbon",
+    name: "Gemini 4 Carbon",
+    provider: "google",
+    tier: "premium",
   },
   {
     description: "Google's latest Gemini flagship model",
@@ -100,16 +113,20 @@ export const chatModels: ChatModel[] = [
     provider: "google",
   },
   {
-    description: "OpenAI's latest flagship model with advanced reasoning",
-    id: "openai/gpt-6.1-sol",
-    name: "GPT-6.1 Sol",
+    description: "Large open-source fallback model",
+    gatewayOrder: ["fireworks", "bedrock"],
+    id: "openai/gpt-oss-120b",
+    name: "GPT OSS 120B",
     provider: "openai",
+    reasoningEffort: "low",
   },
   {
-    description: "Anthropic's flagship model balancing intelligence and speed",
-    id: "anthropic/claude-sonnet-5.5",
-    name: "Claude Sonnet 5.5",
-    provider: "anthropic",
+    description: "Compact open-source reasoning fallback model",
+    gatewayOrder: ["groq", "bedrock"],
+    id: "openai/gpt-oss-20b",
+    name: "GPT OSS 20B",
+    provider: "openai",
+    reasoningEffort: "low",
   },
   {
     description: "OpenAI's most capable model for complex reasoning and coding",
@@ -118,31 +135,39 @@ export const chatModels: ChatModel[] = [
     provider: "openai",
   },
   {
-    description: "Anthropic's most capable model for complex reasoning",
-    id: "anthropic/claude-opus-5.5",
-    name: "Claude Opus 5.5",
-    provider: "anthropic",
-  },
-  {
-    description: "Anthropic's fast, efficient model with adaptive reasoning",
-    id: "anthropic/claude-haiku-5.5",
-    name: "Claude Haiku 5.5",
-    provider: "anthropic",
-  },
-  {
     description:
-      "Mistral's natively multimodal model with reasoning and vision",
-    id: "mistral/mistral-large-4",
-    name: "Mistral Large 4",
-    provider: "mistral",
+      "OpenAI's efficient reasoning model for focused, high-volume tasks",
+    id: "openai/gpt-6-luna",
+    name: "GPT-6 Luna",
+    provider: "openai",
+    tier: "cheap",
   },
   {
-    description: "Advanced model for coding and professional knowledge work",
-    gatewayOrder: ["xai"],
-    id: "spacexai/grok-4.7",
-    name: "Grok 4.7",
-    provider: "spacexai",
-    reasoningEffort: "high",
+    description: "OpenAI's latest flagship model with advanced reasoning",
+    id: "openai/gpt-6.1-sol",
+    name: "GPT-6.1 Sol",
+    provider: "openai",
+  },
+  {
+    description: "Has vision and reasoning and tool calling",
+    id: "openai/gpt-6.2-astra",
+    name: "GPT-6.2 Astra",
+    provider: "openai",
+    tier: "frontier",
+  },
+  {
+    description: "Has vision and reasoning and tool calling",
+    id: "openai/gpt-6.2-sol",
+    name: "GPT-6.2 Sol",
+    provider: "openai",
+    tier: "mid",
+  },
+  {
+    description: "Has vision and reasoning and tool calling",
+    id: "openai/gpt-6.3-astra",
+    name: "GPT-6.3 Astra",
+    provider: "openai",
+    tier: "frontier",
   },
   {
     description:
@@ -154,20 +179,42 @@ export const chatModels: ChatModel[] = [
     reasoningEffort: "high",
   },
   {
-    description: "Compact open-source reasoning fallback model",
-    gatewayOrder: ["groq", "bedrock"],
-    id: "openai/gpt-oss-20b",
-    name: "GPT OSS 20B",
-    provider: "openai",
-    reasoningEffort: "low",
+    description: "Advanced model for coding and professional knowledge work",
+    gatewayOrder: ["xai"],
+    id: "spacexai/grok-4.7",
+    name: "Grok 4.7",
+    provider: "spacexai",
+    reasoningEffort: "high",
+    tier: "mid",
   },
   {
-    description: "Large open-source fallback model",
+    description: "Moonshot AI flagship model",
     gatewayOrder: ["fireworks", "bedrock"],
-    id: "openai/gpt-oss-120b",
-    name: "GPT OSS 120B",
-    provider: "openai",
-    reasoningEffort: "low",
+    id: "moonshotai/kimi-k2.5",
+    name: "Kimi K2.5",
+    provider: "moonshotai",
+  },
+  {
+    description: "Has vision and reasoning and tool calling",
+    id: "moonshotai/kimi-k3.1-pro",
+    name: "Kimi K3.1 Pro",
+    provider: "moonshotai",
+    tier: "mid",
+  },
+  {
+    description:
+      "Mistral's natively multimodal model with reasoning and vision",
+    id: "mistral/mistral-large-4",
+    name: "Mistral Large 4",
+    provider: "mistral",
+  },
+  {
+    description: "Free-tier reasoning model with tool use",
+    gatewayOrder: ["nvidia"],
+    id: freeChatModelId,
+    name: "Nemotron 3.5 Lightning Free",
+    provider: "nvidia",
+    tier: "cheap",
   },
 ];
 
