@@ -1,10 +1,6 @@
 "use client";
 
-import {
-  defaultMarkdownSerializer,
-  MarkdownSerializer,
-} from "prosemirror-markdown";
-import { DOMParser, type Node } from "prosemirror-model";
+import { DOMParser } from "prosemirror-model";
 import { Decoration, DecorationSet, type EditorView } from "prosemirror-view";
 import { renderToString } from "react-dom/server";
 
@@ -23,41 +19,7 @@ export const buildDocumentFromContent = (content: string) => {
   return parser.parse(tempContainer);
 };
 
-const markdownSerializer = new MarkdownSerializer(
-  {
-    ...defaultMarkdownSerializer.nodes,
-    table(state, node) {
-      for (let rowIndex = 0; rowIndex < node.childCount; rowIndex += 1) {
-        const row = node.child(rowIndex);
-        const cells: string[] = [];
-        for (let cellIndex = 0; cellIndex < row.childCount; cellIndex += 1) {
-          const cell = row.child(cellIndex);
-          cells.push(
-            cell.textContent.replaceAll("|", "\\|").replaceAll("\n", " ")
-          );
-        }
-        state.write(`| ${cells.join(" | ")} |\n`);
-        if (rowIndex === 0) {
-          state.write(`| ${cells.map(() => "---").join(" | ")} |\n`);
-        }
-      }
-      state.closeBlock(node);
-    },
-    table_cell(state, node) {
-      state.renderContent(node);
-    },
-    table_header(state, node) {
-      state.renderContent(node);
-    },
-    table_row(state, node) {
-      state.renderContent(node);
-    },
-  },
-  defaultMarkdownSerializer.marks
-);
-
-export const buildContentFromDocument = (document: Node) =>
-  markdownSerializer.serialize(document);
+export { buildContentFromDocument } from "./markdown";
 
 export const createDecorations = (
   suggestions: UISuggestion[],
