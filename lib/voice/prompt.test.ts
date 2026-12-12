@@ -18,7 +18,7 @@ const agent: AgentFields = {
   mayDo: "",
   mayNotDo: "",
   name: "Ama",
-  thinkModel: "claude-haiku-4-5",
+  thinkModel: "claude-haiku-5-5",
   thinkProvider: "anthropic",
   transferNumber: "+233200000000",
   voice: "flux-alexis-en",
@@ -41,7 +41,7 @@ describe("buildCallConfig", () => {
       },
     });
     assert.deepEqual(config.think.provider, {
-      model: "claude-haiku-4-5",
+      model: "claude-haiku-5-5",
       type: "anthropic",
     });
     assert.equal(

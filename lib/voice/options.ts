@@ -423,8 +423,8 @@ export const VOICE_OPTIONS: readonly VoiceOption[] = [
 export const THINK_OPTIONS = [
   {
     description: "Fast and steady on the phone. Recommended.",
-    label: "Claude Haiku 4.5",
-    model: "claude-haiku-4-5",
+    label: "Claude Haiku 5.5",
+    model: "claude-haiku-5-5",
     provider: "anthropic",
   },
   {
