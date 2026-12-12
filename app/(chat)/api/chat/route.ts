@@ -38,6 +38,8 @@ import {
   CHUSKY_GUIDE,
   chuskyApprovalRules,
 } from "@/lib/ai/tools/chuskybrowser/for-user";
+import { creditCostFor } from "@/lib/billing/credit-rules";
+import { checkChatCredits, spendCredits } from "@/lib/billing/credits";
 import { entitledPlanFor } from "@/lib/billing/subscriptions";
 import {
   ensureDefaultMemoryFiles,
@@ -146,6 +148,16 @@ export async function POST(request: Request) {
       return new YedError(
         userType === "guest" ? "rate_limit:guest" : "rate_limit:chat"
       ).toResponse();
+    }
+
+    if (userType === "regular") {
+      const gate = await checkChatCredits({
+        modelId: chatModel,
+        userId: session.user.id,
+      });
+      if (!gate.ok) {
+        return new YedError(gate.code).toResponse();
+      }
     }
 
     const isToolApprovalFlow = Boolean(messages);
@@ -617,6 +629,16 @@ export async function POST(request: Request) {
               statusCode: errorDetails.statusCode,
               url: errorDetails.url,
             });
+          },
+          // Charged only after the reply finished, so a failed reply costs nothing.
+          onFinish: async () => {
+            if (userType === "regular") {
+              await spendCredits({
+                credits: creditCostFor(chatModel) ?? 0,
+                kind: "credit_chat",
+                userId: session.user.id,
+              });
+            }
           },
           prepareStep: async (step) => {
             // Messages the person sent during this reply join the conversation

@@ -1,4 +1,6 @@
 import { getAppsAgentTools } from "@/lib/ai/tools/apps";
+import { MISSION_CYCLE_CREDITS } from "@/lib/billing/credit-rules";
+import { creditStatus, spendCredits } from "@/lib/billing/credits";
 import { notifyOwner } from "@/lib/missions/notify";
 import { type CycleResult, planCycle } from "@/lib/missions/planner";
 import {
@@ -105,7 +107,23 @@ export async function runCycleStep(
   }
   try {
     const { events } = await listMissionEvents(missionId, { limit: 15 });
+    const status = await creditStatus(mission.userId);
+    if (status.left < MISSION_CYCLE_CREDITS) {
+      await recordMissionEvent({
+        kind: "error",
+        missionId,
+        summary: `Cycle ${cycle} paused: chat credits are used up. It resumes when they reset.`,
+      });
+      return { approvalIds: [], done: false, summary: "" };
+    }
     const result = await planCycle({ cycle, events, mission });
+    // Charged once the plan ran, so a failed cycle costs nothing. A cycle that already
+    // took actions is charged even if a later step errors.
+    await spendCredits({
+      credits: MISSION_CYCLE_CREDITS,
+      kind: "credit_mission",
+      userId: mission.userId,
+    });
     await recordUsage({
       kind: "mission_cycle",
       quantity: 1,

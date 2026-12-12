@@ -5,6 +5,10 @@ import type { ChatToolContext } from "@/lib/ai/chat-tools";
 import { withToolFinderFor } from "@/lib/ai/guest-tools";
 import { formatModelError } from "@/lib/ai/model-errors";
 import { chuskyApprovalRules } from "@/lib/ai/tools/chuskybrowser/approval-rules";
+import {
+  creditChargeStep,
+  creditCheckStep,
+} from "@/lib/workflows/credit-steps";
 import { takeSteersStep } from "@/lib/workflows/steer-steps";
 import {
   bridgeToolManifest,
@@ -55,7 +59,19 @@ export async function durableChatTurn(input: DurableChatInput) {
     // cost is larger tool schemas on each step.
     // Messages the person sent during this turn are added here, at the start of
     // the next model step, the same as on the legacy path.
+    // Each model step is checked against the credits left. A step that finds none
+    // stops the turn.
+    onStepFinish: async () => {
+      await creditChargeStep({
+        modelId: input.context.modelId,
+        userId: input.context.userId,
+      });
+    },
     prepareStep: async ({ messages }) => {
+      await creditCheckStep({
+        modelId: input.context.modelId,
+        userId: input.context.userId,
+      });
       const steered = await takeSteersStep({
         chatId: input.context.chatId,
         userId: input.context.userId,
