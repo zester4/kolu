@@ -17,7 +17,12 @@ export type ModelCapabilities = {
   reasoning: boolean;
 };
 
+// Credit tier of a model. Cost multiplier and plan access come from the tier, see
+// docs/billing/chat-credits.md. A model without a tier is not on any plan.
+export type ModelTier = "cheap" | "mid" | "premium" | "frontier";
+
 export type ChatModel = {
+  tier?: ModelTier;
   id: string;
   name: string;
   provider: string;
@@ -64,36 +69,42 @@ export const chatModels: ChatModel[] = [
     id: "anthropic/claude-haiku-5.5",
     name: "Claude Haiku 5.5",
     provider: "anthropic",
+    tier: "cheap",
   },
   {
     description: "Anthropic's most capable model for complex reasoning",
     id: "anthropic/claude-opus-5.5",
     name: "Claude Opus 5.5",
     provider: "anthropic",
+    tier: "premium",
   },
   {
     description: "Anthropic's flagship model balancing intelligence and speed",
     id: "anthropic/claude-sonnet-5.5",
     name: "Claude Sonnet 5.5",
     provider: "anthropic",
+    tier: "mid",
   },
   {
     description: "Has vision and reasoning and tool calling",
     id: "deepseek/deepseek-v4.1-flash-1017",
     name: "DeepSeek V4.1 Flash",
     provider: "deepseek",
+    tier: "cheap",
   },
   {
     description: "Has vision and reasoning and tool calling",
     id: "google/gemini-4-argon",
     name: "Gemini 4 Argon",
     provider: "google",
+    tier: "premium",
   },
   {
     description: "Has vision and reasoning and tool calling",
     id: "google/gemini-4-carbon",
     name: "Gemini 4 Carbon",
     provider: "google",
+    tier: "premium",
   },
   {
     description: "Google's latest Gemini flagship model",
@@ -129,6 +140,7 @@ export const chatModels: ChatModel[] = [
     id: "openai/gpt-6-luna",
     name: "GPT-6 Luna",
     provider: "openai",
+    tier: "cheap",
   },
   {
     description: "OpenAI's latest flagship model with advanced reasoning",
@@ -141,18 +153,21 @@ export const chatModels: ChatModel[] = [
     id: "openai/gpt-6.2-astra",
     name: "GPT-6.2 Astra",
     provider: "openai",
+    tier: "frontier",
   },
   {
     description: "Has vision and reasoning and tool calling",
     id: "openai/gpt-6.2-sol",
     name: "GPT-6.2 Sol",
     provider: "openai",
+    tier: "mid",
   },
   {
     description: "Has vision and reasoning and tool calling",
     id: "openai/gpt-6.3-astra",
     name: "GPT-6.3 Astra",
     provider: "openai",
+    tier: "frontier",
   },
   {
     description:
@@ -170,6 +185,7 @@ export const chatModels: ChatModel[] = [
     name: "Grok 4.7",
     provider: "spacexai",
     reasoningEffort: "high",
+    tier: "mid",
   },
   {
     description: "Moonshot AI flagship model",
@@ -183,6 +199,7 @@ export const chatModels: ChatModel[] = [
     id: "moonshotai/kimi-k3.1-pro",
     name: "Kimi K3.1 Pro",
     provider: "moonshotai",
+    tier: "mid",
   },
   {
     description:
@@ -197,6 +214,7 @@ export const chatModels: ChatModel[] = [
     id: freeChatModelId,
     name: "Nemotron 3.5 Lightning Free",
     provider: "nvidia",
+    tier: "cheap",
   },
 ];
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { isReadOnlyTool } from "@/lib/workflows/tool-ledger";
+import { isReadOnlyTool } from "@/lib/workflows/read-only-tool";
 
 describe("isReadOnlyTool", () => {
   it("lets read-style tools run again on a replay", () => {

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   creditCostFor,
+  creditMultiplierLabel,
   modelAllowedOnPlan,
   periodStartFor,
   resetDateFor,
@@ -16,6 +17,7 @@ describe("credit costs", () => {
 
   it("denies models that are not priced", () => {
     assert.equal(creditCostFor("openai/gpt-6-astra"), null);
+    assert.equal(creditCostFor("openai/gpt-6.2-astra"), 27);
     assert.equal(creditCostFor("moonshotai/kimi-k2.5"), null);
   });
 });
@@ -36,7 +38,17 @@ describe("plan allowances", () => {
       modelAllowedOnPlan("anthropic/claude-opus-5.5", "business"),
       true
     );
-    assert.equal(modelAllowedOnPlan("openai/gpt-6.3-astra", "business"), false);
+    assert.equal(modelAllowedOnPlan("openai/gpt-6.3-astra", "business"), true);
+    assert.equal(modelAllowedOnPlan("openai/gpt-6.3-astra", "growth"), false);
+  });
+});
+
+describe("selector multipliers", () => {
+  it("labels costlier models and leaves cheap ones unlabeled", () => {
+    assert.equal(creditMultiplierLabel("openai/gpt-6-luna"), null);
+    assert.equal(creditMultiplierLabel("spacexai/grok-4.7"), "7×");
+    assert.equal(creditMultiplierLabel("anthropic/claude-opus-5.5"), "14×");
+    assert.equal(creditMultiplierLabel("openai/gpt-6.2-astra"), "27×");
   });
 });
 

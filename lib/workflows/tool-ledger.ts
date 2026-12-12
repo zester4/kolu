@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { getStepMetadata } from "workflow";
 import { db } from "@/lib/db/queries";
 import { workflowToolCall } from "@/lib/db/schema";
+import { isReadOnlyTool } from "@/lib/workflows/read-only-tool";
 import { logStepEvent } from "@/lib/workflows/step-errors";
 
 // A tool that changes something outside the app (sends, creates, pays) must not
@@ -14,16 +15,6 @@ import { logStepEvent } from "@/lib/workflows/step-errors";
 
 const UNKNOWN_OUTCOME =
   "may already have run and its result was not recorded, so it was not run again. Check the result before retrying.";
-
-// A tool is treated as a read only when its name says so. Every other name, including
-// names we have never seen (Composio has thousands), is guarded, so a retried step
-// cannot repeat a write.
-const READ_ONLY =
-  /(^|_)(get|list|search|find|read|fetch|retrieve|view|check|lookup|query|describe|count|status|preview|show|verify|validate|resolve|exists|test|ping|summarize|analyze|inspect|browse|open|watch|subscribe)(_|$)/i;
-
-export function isReadOnlyTool(toolName: string): boolean {
-  return READ_ONLY.test(toolName);
-}
 
 export async function runToolOnce(
   toolName: string,

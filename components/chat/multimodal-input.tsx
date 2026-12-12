@@ -44,6 +44,7 @@ import {
   DEFAULT_CHAT_MODEL,
   type ModelCapabilities,
 } from "@/lib/ai/models";
+import { creditMultiplierLabel } from "@/lib/billing/credit-rules";
 import { drainLeftoverSteers, sendSteer } from "@/lib/chat/steer-client";
 import type { Attachment, ChatMessage } from "@/lib/types";
 import { cn, generateUUID } from "@/lib/utils";
@@ -942,6 +943,14 @@ function ModelSelectorOption({
     >
       <ModelSelectorLogo provider={logoProvider} />
       <ModelSelectorName>{model.name}</ModelSelectorName>
+      {creditMultiplierLabel(model.id) ? (
+        <span
+          className="rounded-md bg-muted px-1.5 py-0.5 font-medium text-muted-foreground text-xs"
+          title="Uses this many times the credits of a cheap model"
+        >
+          {creditMultiplierLabel(model.id)}
+        </span>
+      ) : null}
       <div className="ml-auto flex items-center gap-2 text-foreground/70">
         {capabilities?.[model.id]?.tools
           ? maybeWithTooltip(

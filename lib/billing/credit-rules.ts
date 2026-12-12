@@ -1,8 +1,9 @@
+import { chatModels, type ModelTier } from "@/lib/ai/models";
 import type { PlanId } from "@/lib/billing/plans";
 
-// Chat credits. Each model belongs to a tier, and a message or model step costs the
-// tier's credits. A mission cycle costs a flat amount. Models not listed here are
-// not on any plan (default deny).
+// Chat credits. Each model's tier comes from its entry in lib/ai/models.ts, so adding a
+// model means adding one line there. See docs/billing/chat-credits.md.
+// A model with no tier is not on any plan (default deny).
 
 export const PLAN_CREDITS: Record<PlanId, number> = {
   business: 5000,
@@ -12,42 +13,48 @@ export const PLAN_CREDITS: Record<PlanId, number> = {
 
 export const MISSION_CYCLE_CREDITS = 12;
 
-// Used to record an estimated cost next to each credit spent. Matches the worst-case
+// Estimated cost of one credit, recorded next to each charge. Matches the worst-case
 // cheap-model message in lib/usage/rates.ts reasoning (about $0.025).
 export const CREDIT_COST_USD = 0.025;
 
-type Tier = "cheap" | "mid" | "premium";
-
-const TIER_CREDITS: Record<Tier, number> = { cheap: 1, mid: 7, premium: 14 };
-
-const MODEL_TIER: Record<string, Tier> = {
-  "anthropic/claude-haiku-5.5": "cheap",
-  "anthropic/claude-opus-5.5": "premium",
-  "anthropic/claude-sonnet-5.5": "mid",
-  "deepseek/deepseek-v4.1-flash-1017": "cheap",
-  "google/gemini-4-argon": "premium",
-  "google/gemini-4-carbon": "premium",
-  "moonshotai/kimi-k3.1-pro": "mid",
-  "nvidia/nemotron-3.5-lightning-free": "cheap",
-  "openai/gpt-6-luna": "cheap",
-  "openai/gpt-6.2-sol": "mid",
-  "spacexai/grok-4.7": "mid",
+// Credits per message or model step, by tier. The multiplier shown in the model
+// selector is this number.
+export const TIER_CREDITS: Record<ModelTier, number> = {
+  cheap: 1,
+  frontier: 27,
+  mid: 7,
+  premium: 14,
 };
 
-const PLAN_TIERS: Record<PlanId, Tier[]> = {
-  business: ["cheap", "mid", "premium"],
+// Which tiers each plan can use.
+export const PLAN_TIERS: Record<PlanId, ModelTier[]> = {
+  business: ["cheap", "mid", "premium", "frontier"],
   growth: ["cheap", "mid", "premium"],
   starter: ["cheap"],
 };
 
+const TIER_OF: Record<string, ModelTier> = Object.fromEntries(
+  chatModels.flatMap((model) => (model.tier ? [[model.id, model.tier]] : []))
+);
+
+export function tierOf(modelId: string): ModelTier | null {
+  return TIER_OF[modelId] ?? null;
+}
+
 export function creditCostFor(modelId: string): number | null {
-  const tier = MODEL_TIER[modelId];
+  const tier = tierOf(modelId);
   return tier ? TIER_CREDITS[tier] : null;
 }
 
+// The label shown next to a model in the selector, e.g. "7×". Cheap models have none.
+export function creditMultiplierLabel(modelId: string): string | null {
+  const credits = creditCostFor(modelId);
+  return credits && credits > 1 ? `${credits}×` : null;
+}
+
 export function modelAllowedOnPlan(modelId: string, plan: PlanId): boolean {
-  const tier = MODEL_TIER[modelId];
-  return tier !== undefined && PLAN_TIERS[plan].includes(tier);
+  const tier = tierOf(modelId);
+  return tier !== null && PLAN_TIERS[plan].includes(tier);
 }
 
 // Credits reset on the subscription's renewal. Each period runs from one renewal to
