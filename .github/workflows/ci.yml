@@ -32,6 +32,7 @@ jobs:
       - run: pnpm test:apps
       - run: pnpm test:followups
       - run: pnpm test:dashboard
+      - run: pnpm test:charts
       - run: pnpm check
       - run: pnpm exec tsc --noEmit
       - run: pnpm db:check
