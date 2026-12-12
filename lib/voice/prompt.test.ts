@@ -93,7 +93,7 @@ describe("buildCallConfig", () => {
 
   it("sets the sampling temperature only for OpenAI brains", () => {
     const openai = buildCallConfig(
-      { ...agent, thinkModel: "gpt-4.1-mini", thinkProvider: "open_ai" },
+      { ...agent, thinkModel: "openai/gpt-6-luna", thinkProvider: "open_ai" },
       { callerNumber: "", now }
     );
     assert.equal(
