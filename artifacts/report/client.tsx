@@ -8,6 +8,7 @@ import {
   ClockRewind,
   CopyIcon,
   DownloadIcon,
+  MessageIcon,
   PenIcon,
   RedoIcon,
   UndoIcon,
@@ -100,33 +101,14 @@ export const reportArtifact = new Artifact<"report">({
     }
 
     const { body, theme } = parseReportTheme(content);
-    const themeName = theme.name.charAt(0).toUpperCase() + theme.name.slice(1);
     return (
       <div
-        className="report-root min-w-0 bg-background px-3 py-6 md:px-10 md:py-10"
+        className="report-root flex flex-row px-4 py-8 md:px-16 md:py-12 lg:px-20"
         style={themeVariables(theme) as CSSProperties}
       >
         <style>{reportStylesheet(theme, ".report-root")}</style>
-        <div className="mx-auto flex w-full max-w-3xl flex-col gap-3">
-          <p className="flex items-center gap-2 px-1 text-muted-foreground text-xs">
-            <span
-              aria-hidden
-              className="size-2 rounded-full"
-              style={{ background: theme.accent }}
-            />
-            {themeName} report
-          </p>
-          <article
-            className="min-w-0 rounded-2xl border p-5 shadow-sm md:p-10"
-            data-report-body=""
-            style={{
-              background: theme.surface,
-              borderColor: theme.border,
-              color: theme.text,
-            }}
-          >
-            <ReportBody markdown={body} streaming={status === "streaming"} />
-          </article>
+        <div className="mx-auto w-full min-w-0 max-w-3xl" data-report-body="">
+          <ReportBody markdown={body} streaming={status === "streaming"} />
         </div>
       </div>
     );
@@ -149,6 +131,36 @@ export const reportArtifact = new Artifact<"report">({
     }
   },
   toolbar: [
+    {
+      description: "Add final polish",
+      icon: <PenIcon />,
+      onClick: ({ sendMessage }) => {
+        sendMessage({
+          parts: [
+            {
+              text: "Please add final polish to this report: check the wording and grammar, keep the section structure consistent, make sure every table and code block reads clearly, and make the key message state the main finding.",
+              type: "text",
+            },
+          ],
+          role: "user",
+        });
+      },
+    },
+    {
+      description: "Request suggestions",
+      icon: <MessageIcon />,
+      onClick: ({ sendMessage }) => {
+        sendMessage({
+          parts: [
+            {
+              text: "Please suggest improvements to this report: evidence that is missing, points that are unclear, and recommendations that could be stronger.",
+              type: "text",
+            },
+          ],
+          role: "user",
+        });
+      },
+    },
     {
       description: "Add a chart",
       icon: <PenIcon />,
