@@ -56,4 +56,28 @@ describe("report looks", () => {
       assert.match(line.trim(), /^\.report-root/, line);
     }
   });
+
+  it("takes its text colour from the app, so dark mode stays readable", () => {
+    const css = reportStylesheet(REPORT_THEMES.navy, ".report-root");
+    assert.ok(css.includes("--rpt-text: var(--foreground,"));
+    assert.ok(css.includes("color: var(--rpt-text)"));
+  });
+
+  it("uses no fixed text colour for body text", () => {
+    const css = reportStylesheet(REPORT_THEMES.ember, ".report-root");
+    const bodyRules = css
+      .split("\n")
+      .filter((line) =>
+        /(\.rpt-p|\.rpt-h[123]|\.rpt-td|\.rpt-th)\b/.test(line)
+      );
+    for (const line of bodyRules) {
+      assert.equal(/color: #/.test(line), false, line);
+    }
+  });
+
+  it("stripes table rows and highlights the row under the pointer", () => {
+    const css = reportStylesheet(REPORT_THEMES.teal, ".report-root");
+    assert.ok(css.includes("nth-child(even)"));
+    assert.ok(css.includes("tbody tr:hover"));
+  });
 });

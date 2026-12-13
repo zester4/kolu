@@ -138,6 +138,18 @@ const MONO = "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
 // class (rpt-*), and this is the only place those classes are styled. The panel scopes
 // it to its own element; a download scopes it to the document's main element.
 export function reportStylesheet(theme: ReportTheme, root: string): string {
+  // Text, muted text and borders come from the app's own variables, so the report follows
+  // light and dark mode like the rest of the app. A download has no app variables, so it
+  // falls back to the theme's colours. Accent tints are made from the accent itself, so they
+  // work on a light or a dark background.
+  const vars = `${root} {
+  --rpt-text: var(--foreground, ${theme.text});
+  --rpt-muted: var(--muted-foreground, ${theme.muted});
+  --rpt-border: var(--border, ${theme.border});
+  --rpt-accent: ${theme.accent};
+  --rpt-accent-soft: color-mix(in srgb, ${theme.accent} 11%, transparent);
+  --rpt-stripe: color-mix(in srgb, currentColor 4%, transparent);
+}`;
   const numbering = theme.numbered
     ? `${root} .rpt-h2 { counter-increment: section; }
 ${root} .rpt-h2::before { content: counter(section, decimal-leading-zero); flex: none; min-width: 2.2em;
@@ -145,14 +157,15 @@ ${root} .rpt-h2::before { content: counter(section, decimal-leading-zero); flex:
   font: 700 12px/1.4 ${SANS}; font-variant-numeric: tabular-nums; }`
     : "";
   return `
-${root} { counter-reset: section; font: 16px/1.7 ${SANS}; color: ${theme.text}; }
+${vars}
+${root} { counter-reset: section; font: 16px/1.7 ${SANS}; color: var(--rpt-text); }
 ${root} .rpt-h1 { font: 700 clamp(28px, 5vw, 38px)/1.12 ${SERIF}; letter-spacing: -0.02em;
-  color: ${theme.text}; margin: 0 0 14px; }
+  color: var(--rpt-text); margin: 0 0 14px; }
 ${root} .rpt-h1::before { content: ""; display: block; width: 56px; height: 4px; border-radius: 2px;
-  background: ${theme.accent}; margin-bottom: 18px; }
+  background: var(--rpt-accent); margin-bottom: 18px; }
 ${root} .rpt-h2 { display: flex; align-items: center; gap: 12px; font: 650 clamp(20px, 3.6vw, 23px)/1.25 ${SERIF};
-  color: ${theme.text}; letter-spacing: -0.01em; margin: 44px 0 14px; padding-bottom: 10px;
-  border-bottom: 1px solid ${theme.border}; scroll-margin-top: 24px; }
+  color: var(--rpt-text); letter-spacing: -0.01em; margin: 44px 0 14px; padding-bottom: 10px;
+  border-bottom: 1px solid var(--rpt-border); scroll-margin-top: 24px; }
 ${numbering}
 ${
   theme.numbered
@@ -160,27 +173,34 @@ ${
     : `${root} .rpt-h1::before { display: none; }
 ${root} .rpt-h2 { font: 700 19px/1.3 ${SANS}; border-bottom: 0; padding-bottom: 0; }`
 }
-${root} .rpt-h3 { font: 650 17px/1.4 ${SANS}; color: ${theme.text}; margin: 26px 0 8px; }
+${root} .rpt-h3 { font: 650 17px/1.4 ${SANS}; color: var(--rpt-text); margin: 26px 0 8px; }
 ${root} .rpt-p { margin: 0 0 14px; }
 ${root} .rpt-list { margin: 0 0 16px; padding-left: 22px; }
 ${root} .rpt-list li { margin: 5px 0; padding-left: 2px; }
-${root} .rpt-list li::marker { color: ${theme.accent}; font-weight: 700; }
-${root} .rpt-link { color: ${theme.accent}; text-decoration: none; border-bottom: 1px solid ${theme.border}; }
-${root} .rpt-link:hover { border-bottom-color: ${theme.accent}; }
-${root} .rpt-quote { margin: 20px 0; padding: 14px 18px; background: ${theme.accentSoft};
-  border-left: 4px solid ${theme.accent}; border-radius: 0 12px 12px 0; font-size: 16px; line-height: 1.6; }
+${root} .rpt-list li::marker { color: var(--rpt-accent); font-weight: 700; }
+${root} .rpt-link { color: var(--rpt-accent); text-decoration: none; border-bottom: 1px solid var(--rpt-border); }
+${root} .rpt-link:hover { border-bottom-color: var(--rpt-accent); }
+${root} .rpt-quote { margin: 20px 0; padding: 14px 18px; background: var(--rpt-accent-soft);
+  border-left: 4px solid var(--rpt-accent); border-radius: 0 12px 12px 0; font-size: 16px; line-height: 1.6; }
 ${root} .rpt-quote > :first-child { margin-top: 0; }
 ${root} .rpt-quote > :last-child { margin-bottom: 0; }
-${root} .rpt-hr { border: 0; height: 1px; margin: 36px 0; background: linear-gradient(to right, transparent, ${theme.border}, transparent); }
-${root} .rpt-table-wrap { margin: 18px 0; border: 1px solid ${theme.border}; border-radius: 12px; overflow-x: auto; }
+${root} .rpt-hr { border: 0; height: 1px; margin: 36px 0; background: linear-gradient(to right, transparent, var(--rpt-border), transparent); }
+${root} .rpt-table-wrap { margin: 18px 0; border: 1px solid var(--rpt-border); border-radius: 12px; overflow-x: auto; }
 ${root} .rpt-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px;
   font-variant-numeric: tabular-nums; }
-${root} .rpt-th { background: ${theme.accentSoft}; color: ${theme.accent}; text-align: left; font-size: 12px;
+${root} .rpt-th { background: var(--rpt-accent-soft); color: var(--rpt-accent); text-align: left; font-size: 12px;
   font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; padding: 9px 14px; white-space: nowrap; }
-${root} .rpt-td { border-top: 1px solid ${theme.border}; padding: 9px 14px; vertical-align: top; }
-${root} .rpt-code { font: 13px/1.5 ${MONO}; background: ${theme.accentSoft}; color: ${theme.accent};
+${root} .rpt-td { border-top: 1px solid var(--rpt-border); padding: 9px 14px; vertical-align: top; }
+${root} .rpt-table thead th { border-bottom: 1px solid var(--rpt-border); }
+${root} .rpt-table tbody tr:nth-child(even) { background: var(--rpt-stripe); }
+${root} .rpt-table tbody tr:hover { background: var(--rpt-accent-soft); }
+${root} .rpt-td { min-width: 7rem; }
+${root} .rpt-table td:first-child { font-weight: 600; }
+${root} .rpt-p, ${root} .rpt-list li, ${root} .rpt-quote { text-wrap: pretty; }
+${root} .rpt-h1, ${root} .rpt-h2, ${root} .rpt-h3 { text-wrap: balance; }
+${root} .rpt-code { font: 13px/1.5 ${MONO}; background: var(--rpt-accent-soft); color: var(--rpt-accent);
   padding: 1px 6px; border-radius: 6px; }
-${root} .rpt-figure { margin: 18px 0; border: 1px solid ${theme.border}; border-radius: 12px; overflow: hidden;
+${root} .rpt-figure { margin: 18px 0; border: 1px solid var(--rpt-border); border-radius: 12px; overflow: hidden;
   background: #0f172a; }
 ${root} .rpt-figure-head { display: flex; align-items: center; justify-content: space-between; gap: 8px;
   padding: 7px 12px; background: rgba(255,255,255,0.06); color: #94a3b8; font: 600 11px/1.4 ${SANS};
@@ -193,13 +213,13 @@ ${root} .rpt-line { display: grid; grid-template-columns: 2.6em minmax(0, 1fr); 
 ${root} .rpt-line-no { color: #64748b; text-align: right; padding-right: 14px; user-select: none; }
 ${root} .rpt-line-text { white-space: pre; }
 ${root} .rpt-img { max-width: 100%; height: auto; border-radius: 10px; }
-${root} .rpt-toc { border: 1px solid ${theme.border}; border-radius: 14px; padding: 16px 20px; margin: 0 0 26px; background: ${theme.surface}; }
-${root} .rpt-toc-title { margin: 0 0 6px; font: 700 11px/1.4 ${SANS}; color: ${theme.muted}; text-transform: uppercase; letter-spacing: 0.08em; }
+${root} .rpt-toc { border: 1px solid var(--rpt-border); border-radius: 14px; padding: 16px 20px; margin: 0 0 26px; background: transparent; }
+${root} .rpt-toc-title { margin: 0 0 6px; font: 700 11px/1.4 ${SANS}; color: var(--rpt-muted); text-transform: uppercase; letter-spacing: 0.08em; }
 ${root} .rpt-toc ol { margin: 0; padding-left: 0; list-style: none; counter-reset: toc; }
 ${root} .rpt-toc li { counter-increment: toc; display: flex; gap: 10px; padding: 4px 0; }
-${root} .rpt-toc li::before { content: counter(toc, decimal-leading-zero); color: ${theme.accent}; font: 700 13px/1.6 ${SANS}; }
-${root} .rpt-toc a { color: ${theme.text}; text-decoration: none; }
-${root} .rpt-toc a:hover { color: ${theme.accent}; }
+${root} .rpt-toc li::before { content: counter(toc, decimal-leading-zero); color: var(--rpt-accent); font: 700 13px/1.6 ${SANS}; }
+${root} .rpt-toc a { color: var(--rpt-text); text-decoration: none; }
+${root} .rpt-toc a:hover { color: var(--rpt-accent); }
 @media (max-width: 640px) {
   ${root} { font-size: 15px; }
   ${root} .rpt-h2 { margin: 32px 0 12px; }
@@ -225,8 +245,8 @@ main.report { max-width: 780px; margin: 32px auto; padding: 52px 52px; backgroun
   border-radius: 18px; box-shadow: 0 1px 2px rgba(15,23,42,.06), 0 12px 40px rgba(15,23,42,.08);
   -webkit-font-smoothing: antialiased; }
 ${reportStylesheet(theme, "main.report")}
-@page { margin: 20mm 18mm 22mm; @bottom-left { content: "${cssString(title)}"; font: 9pt ${SANS}; color: ${theme.muted}; }
-  @bottom-right { content: counter(page); font: 9pt ${SANS}; color: ${theme.muted}; } }
+@page { margin: 20mm 18mm 22mm; @bottom-left { content: "${cssString(title)}"; font: 9pt ${SANS}; color: var(--rpt-muted); }
+  @bottom-right { content: counter(page); font: 9pt ${SANS}; color: var(--rpt-muted); } }
 @media print {
   body { background: #ffffff; }
   main.report { max-width: none; margin: 0; padding: 0; border-radius: 0; box-shadow: none; background: #ffffff; }
