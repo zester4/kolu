@@ -701,3 +701,24 @@ export async function countMessagesForChat({ id }: { id: string }) {
     .where(eq(message.chatId, id));
   return row?.total ?? 0;
 }
+
+// Marks one suggestion as resolved (accepted or dismissed). Only the owner's own
+// suggestions are changed. Returns null when the suggestion is not theirs.
+export async function resolveSuggestion({
+  id,
+  userId,
+}: {
+  id: string;
+  userId: string;
+}) {
+  try {
+    const [row] = await db
+      .update(suggestion)
+      .set({ isResolved: true })
+      .where(and(eq(suggestion.id, id), eq(suggestion.userId, userId)))
+      .returning({ id: suggestion.id });
+    return row ?? null;
+  } catch (error) {
+    throw new YedError("bad_request:database", { cause: error });
+  }
+}

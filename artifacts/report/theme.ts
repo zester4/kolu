@@ -195,6 +195,9 @@ ${root} .rpt-table thead th { border-bottom: 1px solid var(--rpt-border); }
 ${root} .rpt-table tbody tr:nth-child(even) { background: var(--rpt-stripe); }
 ${root} .rpt-table tbody tr:hover { background: var(--rpt-accent-soft); }
 ${root} .rpt-td { min-width: 7rem; }
+${root} [data-align="left"] { text-align: left; }
+${root} [data-align="center"] { text-align: center; }
+${root} [data-align="right"] { text-align: right; }
 ${root} .rpt-table td:first-child { font-weight: 600; }
 ${root} .rpt-p, ${root} .rpt-list li, ${root} .rpt-quote { text-wrap: pretty; }
 ${root} .rpt-h1, ${root} .rpt-h2, ${root} .rpt-h3 { text-wrap: balance; }
