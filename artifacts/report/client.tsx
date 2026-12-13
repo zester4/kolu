@@ -1,6 +1,7 @@
 import { PrinterIcon } from "lucide-react";
 import type { CSSProperties } from "react";
 import { toast } from "sonner";
+import { getSuggestions } from "@/artifacts/actions";
 import { Artifact } from "@/components/chat/create-artifact";
 import { DiffView } from "@/components/chat/diffview";
 import { DocumentSkeleton } from "@/components/chat/document-skeleton";
@@ -15,11 +16,17 @@ import {
 } from "@/components/chat/icons";
 import { downloadReportHtml, printReportAsPdf } from "./export";
 import { ReportBody } from "./renderer";
+import type { ReportSuggestion } from "./suggestions";
+import { SuggestionsPanel } from "./suggestions-panel";
 import { parseReportTheme, reportStylesheet, themeVariables } from "./theme";
 
 // A read-only report. It has its own renderer and stylesheet, so it reads like a document:
 // numbered sections, a key-message callout, framed tables, line-by-line code, math and diagrams.
-export const reportArtifact = new Artifact<"report">({
+type ReportArtifactMetadata = {
+  suggestions: ReportSuggestion[];
+};
+
+export const reportArtifact = new Artifact<"report", ReportArtifactMetadata>({
   actions: [
     {
       description: "View changes",
@@ -75,12 +82,15 @@ export const reportArtifact = new Artifact<"report">({
     },
   ],
   content: ({
-    mode,
-    status,
     content,
     currentVersionIndex,
     getDocumentContentById,
+    isCurrentVersion,
     isLoading,
+    metadata,
+    mode,
+    onSaveContent,
+    status,
   }) => {
     if (isLoading) {
       return <DocumentSkeleton artifactKind="report" />;
@@ -107,15 +117,33 @@ export const reportArtifact = new Artifact<"report">({
         style={themeVariables(theme) as CSSProperties}
       >
         <style>{reportStylesheet(theme, ".report-root")}</style>
-        <div className="mx-auto w-full min-w-0 max-w-3xl" data-report-body="">
-          <ReportBody markdown={body} streaming={status === "streaming"} />
+        <div className="mx-auto w-full min-w-0 max-w-3xl">
+          <div data-report-body="">
+            <ReportBody markdown={body} streaming={status === "streaming"} />
+          </div>
+          {isCurrentVersion && metadata ? (
+            <SuggestionsPanel
+              content={content}
+              onSaveContent={onSaveContent}
+              suggestions={metadata.suggestions}
+            />
+          ) : null}
         </div>
       </div>
     );
   },
   description: "Useful for reports with tables, code, formulas and diagrams.",
+  initialize: async ({ documentId, setMetadata }) => {
+    const suggestions = await getSuggestions({ documentId });
+    setMetadata({ suggestions });
+  },
   kind: "report",
-  onStreamPart: ({ streamPart, setArtifact }) => {
+  onStreamPart: ({ streamPart, setArtifact, setMetadata }) => {
+    if (streamPart.type === "data-suggestion") {
+      setMetadata((metadata) => ({
+        suggestions: [...metadata.suggestions, streamPart.data],
+      }));
+    }
     if (streamPart.type === "data-textDelta") {
       setArtifact((draftArtifact) => ({
         ...draftArtifact,

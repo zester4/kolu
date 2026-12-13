@@ -6,6 +6,7 @@ import { mermaid } from "@streamdown/mermaid";
 import type { ComponentProps, ComponentType, ReactNode } from "react";
 import { Children, isValidElement, memo } from "react";
 import { Streamdown } from "streamdown";
+import { cellAlignment } from "@/artifacts/report/align";
 import { CodeBlock } from "@/artifacts/report/code-block";
 import { codeLanguage } from "@/artifacts/report/code-lines";
 import { slugify } from "@/artifacts/report/outline";
@@ -22,6 +23,7 @@ type NodeProps = {
   alt?: string;
   children?: ReactNode;
   href?: string;
+  node?: { properties?: { align?: unknown } };
   src?: string;
 };
 
@@ -89,8 +91,22 @@ const reportComponents = {
       <table className="rpt-table">{children}</table>
     </div>
   ),
-  td: ({ children }: NodeProps) => <td className="rpt-td">{children}</td>,
-  th: ({ children }: NodeProps) => <th className="rpt-th">{children}</th>,
+  td: ({ children, node }: NodeProps) => (
+    <td
+      className="rpt-td"
+      data-align={cellAlignment(node?.properties?.align) ?? undefined}
+    >
+      {children}
+    </td>
+  ),
+  th: ({ children, node }: NodeProps) => (
+    <th
+      className="rpt-th"
+      data-align={cellAlignment(node?.properties?.align) ?? undefined}
+    >
+      {children}
+    </th>
+  ),
   ul: ({ children }: NodeProps) => <ul className="rpt-list">{children}</ul>,
 } satisfies Record<string, ComponentType<NodeProps>> as unknown as Components;
 
