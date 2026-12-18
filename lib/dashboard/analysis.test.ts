@@ -86,3 +86,24 @@ describe("rankAttention", () => {
     assert.equal(rankAttention(many).length, ATTENTION_LIMIT);
   });
 });
+
+describe("previousNow in the owner's zone", () => {
+  it("keeps the same local time a period earlier", () => {
+    // 10:30 in New York on Friday 18 December, and a week before it.
+    const now = new Date("2026-12-18T15:30:00Z");
+    assert.equal(
+      previousNow("week", now, "America/New_York").toISOString(),
+      "2026-12-11T15:30:00.000Z"
+    );
+  });
+
+  it("keeps the local hour across the end of daylight saving", () => {
+    // 10:30 in New York on 3 November, after the clocks went back. A week before, the clocks were
+    // still on daylight time, so the same local time is 14:30 UTC.
+    const now = new Date("2026-11-03T15:30:00Z");
+    assert.equal(
+      previousNow("week", now, "America/New_York").toISOString(),
+      "2026-10-27T14:30:00.000Z"
+    );
+  });
+});

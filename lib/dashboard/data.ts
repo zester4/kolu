@@ -24,13 +24,12 @@ import {
   type DashboardRange,
   type DashboardSection,
 } from "@/lib/dashboard/types";
-import { zoneOrUtc } from "@/lib/dashboard/zone";
+import { localDay, zoneOrUtc } from "@/lib/dashboard/zone";
 import { db } from "@/lib/db/queries";
 import { interactionFollowup } from "@/lib/db/schema";
 import { type FollowupPlan, planSteps } from "@/lib/followups/plan";
 import { listMissions, listPendingApprovals } from "@/lib/missions/store";
 
-const ROW_LIMIT = 5000;
 const TABLE_ROWS = 8;
 
 // The points of a series: one per bucket of the period, with the database's count for it (zero if none).
@@ -92,7 +91,7 @@ export async function buildDashboard(input: {
   const blocks: DashboardBlock[] = [];
 
   // The previous period, the same length as the current one, for the trend lines.
-  const prevNow = previousNow(input.range, now);
+  const prevNow = previousNow(input.range, now, zone);
   const prevStart = rangeStart(input.range, prevNow, zone);
 
   // Busy hours: calls and messages together, counted by weekday and hour in the owner's zone.
@@ -245,7 +244,7 @@ export async function buildDashboard(input: {
       rows: listed.map((task) => [
         task.title.slice(0, 80),
         task.priority,
-        task.dueAt ? task.dueAt.toISOString().slice(0, 10) : "—",
+        task.dueAt ? localDay(task.dueAt, zone) : "—",
       ]),
       title: "Open tasks",
       tone: "primary",
@@ -264,10 +263,7 @@ export async function buildDashboard(input: {
       columns: ["Action", "Requested"],
       rows: pending
         .slice(0, TABLE_ROWS)
-        .map((a) => [
-          a.summary.slice(0, 120),
-          a.createdAt.toISOString().slice(0, 10),
-        ]),
+        .map((a) => [a.summary.slice(0, 120), localDay(a.createdAt, zone)]),
       title: "Waiting for approval",
       tone: "warning",
     });
@@ -303,8 +299,7 @@ export async function buildDashboard(input: {
           eq(interactionFollowup.userId, input.userId),
           gte(interactionFollowup.createdAt, start)
         )
-      )
-      .limit(ROW_LIMIT);
+      );
     let actionsTotal = 0;
     let actionsDone = 0;
     let finished = 0;
@@ -341,6 +336,7 @@ export async function buildDashboard(input: {
     const attention = await collectAttention({
       now,
       since: start,
+      timeZone: zone,
       userId: input.userId,
     });
     blocks.push({

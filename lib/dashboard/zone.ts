@@ -72,6 +72,11 @@ export function wallClock(instant: Date, zone: string): WallClock {
   };
 }
 
+// The local calendar day (YYYY-MM-DD) of an instant in the zone.
+export function localDay(instant: Date, zone: string): string {
+  return wallClock(instant, zone).day;
+}
+
 // Adds whole calendar days to a YYYY-MM-DD day.
 export function addDays(day: string, days: number): string {
   const [year, month, date] = day.split("-").map(Number);

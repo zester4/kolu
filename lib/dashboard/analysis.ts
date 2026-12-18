@@ -1,5 +1,5 @@
 import type { DashboardRange, DashboardTone } from "@/lib/dashboard/types";
-import { wallClock } from "@/lib/dashboard/zone";
+import { addDays, startOfDay, wallClock } from "@/lib/dashboard/zone";
 
 // Pure analysis for the dashboard's displays. No database, so every rule is tested.
 
@@ -44,10 +44,18 @@ const PERIOD_DAYS: Record<DashboardRange, number> = {
   week: 7,
 };
 
-export function previousNow(range: DashboardRange, now: Date): Date {
-  const shifted = new Date(now);
-  shifted.setUTCDate(shifted.getUTCDate() - PERIOD_DAYS[range]);
-  return shifted;
+// The same local time, the period's days earlier in the owner's zone, so a daylight-saving change
+// does not move the hours.
+export function previousNow(
+  range: DashboardRange,
+  now: Date,
+  zone = "UTC"
+): Date {
+  const today = wallClock(now, zone).day;
+  const elapsed = now.getTime() - startOfDay(today, zone).getTime();
+  return new Date(
+    startOfDay(addDays(today, -PERIOD_DAYS[range]), zone).getTime() + elapsed
+  );
 }
 
 // Change from the previous period as a whole percentage. Null when there was nothing
