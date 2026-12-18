@@ -13,6 +13,8 @@ const LABELS: Record<
   UsageKind,
   { label: string; unit: string; digits: number }
 > = {
+  app_call: { digits: 0, label: "App calls", unit: "calls" },
+  automation: { digits: 0, label: "Automations", unit: "runs" },
   browser_minute: { digits: 0, label: "Browser time", unit: "minutes" },
   browser_overage: {
     digits: 0,

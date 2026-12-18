@@ -41,8 +41,9 @@ export const MISSION_CYCLES: Record<PlanId, number> = {
   starter: 20,
 };
 
-// Shown on the pricing page. Not enforced yet: automation runs and Composio tool calls
-// are not counted or capped. Growth and Business numbers are provisional.
+// Shown on the pricing page. Enforced: automation runs (one per trigger that starts a run) and
+// app tool calls (one per call) are reserved against these before they run. Growth and Business
+// numbers are provisional.
 export const AUTOMATIONS_PER_MONTH: Record<PlanId, number> = {
   business: 2000,
   growth: 1000,
