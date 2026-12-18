@@ -5,6 +5,7 @@ import {
   normaliseAgentBlock,
 } from "@/lib/dashboard/block-schema";
 import { buildDashboard } from "@/lib/dashboard/data";
+import { sourcedHint, sourcedTitle } from "@/lib/dashboard/provenance";
 import {
   DASHBOARD_SECTIONS,
   DASHBOARD_TONES,
@@ -23,7 +24,7 @@ export function createDashboardTools(userId: string) {
   return {
     showDashboard: tool({
       description:
-        "Show the owner a business dashboard in the chat: metrics, charts and tables for calls, messages, missions, tasks and approvals. Use it when they ask how things are going, or for a number, or for a summary. To include leads or anything else you fetched (for example from a connected CRM), pass it in `extra`. Use a table or bar block to compare items such as leads or competitors, and a callout to highlight the one thing the owner should see. Give an extra metric or table a `tone` (neutral, primary, info, success, warning, danger or violet) to colour it by meaning: success for good news, warning or danger for things needing attention. If there is nothing to show for it, pass a `notice` saying so. For anything else you want to present or explain, such as prose, comparisons, lead lists or buttons, use showPage instead.",
+        "Show the owner a business dashboard in the chat: metrics, charts and tables for calls, messages, missions, tasks and approvals. Use it when they ask how things are going, or for a number, or for a summary. To include leads or anything else you fetched (for example from a connected CRM), pass it in `extra`. Use a table or bar block to compare items such as leads or competitors, and a callout to highlight the one thing the owner should see. Give an extra metric or table a `tone` (neutral, primary, info, success, warning, danger or violet) to colour it by meaning: success for good news, warning or danger for things needing attention. If there is nothing to show for it, pass a `notice` saying so. Every figure you fetched yourself needs a `source` (where it came from and when), so the owner can check it. For anything else you want to present or explain, such as prose, comparisons, lead lists or buttons, use showPage instead.",
       execute: async ({ extra, range, sections }): Promise<DashboardData> => {
         const data = await buildDashboard({
           range: range ?? "week",
@@ -32,10 +33,20 @@ export function createDashboardTools(userId: string) {
         });
         if (extra) {
           if (extra.metrics) {
-            data.metrics = [...extra.metrics, ...data.metrics];
+            data.metrics = [
+              ...extra.metrics.map(({ source, ...metric }) => ({
+                ...metric,
+                hint: sourcedHint(metric.hint, source),
+              })),
+              ...data.metrics,
+            ];
           }
           if (extra.table) {
-            data.tables = [extra.table, ...data.tables];
+            const { source, ...table } = extra.table;
+            data.tables = [
+              { ...table, title: sourcedTitle(table.title, source) },
+              ...data.tables,
+            ];
           }
           if (extra.blocks) {
             data.blocks = [
@@ -67,6 +78,13 @@ export function createDashboardTools(userId: string) {
                 z.object({
                   hint: cell.optional(),
                   label: cell,
+                  source: z
+                    .string()
+                    .max(120)
+                    .optional()
+                    .describe(
+                      "Where this figure came from and when, for example 'HubSpot, today'. Required for any figure you fetched."
+                    ),
                   tone,
                   value: cell,
                 })
@@ -78,6 +96,13 @@ export function createDashboardTools(userId: string) {
               .object({
                 columns: z.array(cell).min(1).max(8),
                 rows: z.array(z.array(cell).max(8)).max(50),
+                source: z
+                  .string()
+                  .max(120)
+                  .optional()
+                  .describe(
+                    "Where the rows came from and when, for example 'Apollo, 18 Dec'. Required for rows you fetched."
+                  ),
                 title: z.string().max(80),
                 tone,
               })
