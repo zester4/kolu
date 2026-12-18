@@ -1,5 +1,10 @@
 import type { DashboardRange, DashboardTone } from "@/lib/dashboard/types";
-import { addDays, startOfDay, wallClock } from "@/lib/dashboard/zone";
+import {
+  addDays,
+  localInstant,
+  msIntoDay,
+  wallClock,
+} from "@/lib/dashboard/zone";
 
 // Pure analysis for the dashboard's displays. No database, so every rule is tested.
 
@@ -51,10 +56,13 @@ export function previousNow(
   now: Date,
   zone = "UTC"
 ): Date {
+  // The same wall-clock time of day, one period earlier. Working from the local time (not the elapsed
+  // time) keeps the hour right when the earlier day is one where the clocks changed.
   const today = wallClock(now, zone).day;
-  const elapsed = now.getTime() - startOfDay(today, zone).getTime();
-  return new Date(
-    startOfDay(addDays(today, -PERIOD_DAYS[range]), zone).getTime() + elapsed
+  return localInstant(
+    addDays(today, -PERIOD_DAYS[range]),
+    msIntoDay(now, zone),
+    zone
   );
 }
 

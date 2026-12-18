@@ -80,10 +80,11 @@ export function createDashboardTools(userId: string) {
                   label: cell,
                   source: z
                     .string()
+                    .trim()
+                    .min(1)
                     .max(120)
-                    .optional()
                     .describe(
-                      "Where this figure came from and when, for example 'HubSpot, today'. Required for any figure you fetched."
+                      "Where this figure came from and when, for example 'HubSpot, today'. Shown on the card so the owner can check it."
                     ),
                   tone,
                   value: cell,
@@ -98,10 +99,11 @@ export function createDashboardTools(userId: string) {
                 rows: z.array(z.array(cell).max(8)).max(50),
                 source: z
                   .string()
+                  .trim()
+                  .min(1)
                   .max(120)
-                  .optional()
                   .describe(
-                    "Where the rows came from and when, for example 'Apollo, 18 Dec'. Required for rows you fetched."
+                    "Where the rows came from and when, for example 'Apollo, 18 Dec'. Shown on the card so the owner can check it."
                   ),
                 title: z.string().max(80),
                 tone,

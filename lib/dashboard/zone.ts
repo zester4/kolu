@@ -107,3 +107,23 @@ export function startOfDay(day: string, zone: string): Date {
   const first = asUtc - offsetAt(new Date(asUtc), zone);
   return new Date(asUtc - offsetAt(new Date(first), zone));
 }
+
+// Milliseconds since local midnight on the zone's wall clock at an instant.
+export function msIntoDay(instant: Date, zone: string): number {
+  const parts = partsOf(instant, zone);
+  return (
+    ((Number(parts.hour) * 60 + Number(parts.minute)) * 60 +
+      Number(parts.second)) *
+      1000 +
+    instant.getUTCMilliseconds()
+  );
+}
+
+// The instant at which a local day's wall clock reads the given time. Corrected twice, so a time on a
+// day that changes its offset (a clock change) keeps the same local time of day.
+export function localInstant(day: string, msIn: number, zone: string): Date {
+  const [year, month, date] = day.split("-").map(Number);
+  const asUtc = Date.UTC(year, month - 1, date) + msIn;
+  const first = asUtc - offsetAt(new Date(asUtc), zone);
+  return new Date(asUtc - offsetAt(new Date(first), zone));
+}

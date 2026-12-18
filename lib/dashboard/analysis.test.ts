@@ -106,4 +106,24 @@ describe("previousNow in the owner's zone", () => {
       "2026-10-27T14:30:00.000Z"
     );
   });
+
+  it("keeps 10:30 when the earlier day is the spring-forward day", () => {
+    // 10:30 EDT on 15 March. A week earlier is 8 March, the day the clocks went forward at 2am, so
+    // the same local time is 14:30 UTC, not one hour out.
+    const now = new Date("2026-03-15T14:30:00Z");
+    assert.equal(
+      previousNow("week", now, "America/New_York").toISOString(),
+      "2026-03-08T14:30:00.000Z"
+    );
+  });
+
+  it("keeps 10:30 when the earlier day is the fall-back day", () => {
+    // 10:30 EST on 8 November. A week earlier is 1 November, the day the clocks went back, so the
+    // same local time is 15:30 UTC.
+    const now = new Date("2026-11-08T15:30:00Z");
+    assert.equal(
+      previousNow("week", now, "America/New_York").toISOString(),
+      "2026-11-01T15:30:00.000Z"
+    );
+  });
 });
