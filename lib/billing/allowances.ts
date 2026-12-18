@@ -41,19 +41,24 @@ export const MISSION_CYCLES: Record<PlanId, number> = {
   starter: 20,
 };
 
-// Shown on the pricing page. Enforced: automation runs (one per trigger that starts a run) and
-// app tool calls (one per call) are reserved against these before they run. Growth and Business
-// numbers are provisional.
+// Shown on the pricing page. These are a guard against a runaway loop, not a limit most owners reach:
+// they are double the first numbers. Automation runs (one per trigger that starts a run) and app
+// tool calls (one per call) are reserved against them before they run.
+//
+// Cost at the limit: Composio charges $0.0003 per tool call past its included calls, so Starter's
+// 20,000 app calls cost us $6 at most. Automation runs are the only guard on model spend for event
+// runs, which do not reserve chat credits, so their limit is kept. Growth and Business numbers are
+// provisional.
 export const AUTOMATIONS_PER_MONTH: Record<PlanId, number> = {
-  business: 2000,
-  growth: 1000,
-  starter: 300,
+  business: 4000,
+  growth: 2000,
+  starter: 600,
 };
 
 export const COMPOSIO_TOOL_CALLS_PER_MONTH: Record<PlanId, number> = {
-  business: 100_000,
-  growth: 30_000,
-  starter: 10_000,
+  business: 200_000,
+  growth: 60_000,
+  starter: 20_000,
 };
 
 // Until a subscription is stored, the included amounts are Starter's.
