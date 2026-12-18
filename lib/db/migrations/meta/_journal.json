@@ -442,6 +442,13 @@
       "when": 1797514061465,
       "tag": "0062_autopilot_spend",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1797630397748,
+      "tag": "0063_autopilot_lease",
+      "breakpoints": true
     }
   ]
 }
