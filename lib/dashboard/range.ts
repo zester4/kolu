@@ -1,5 +1,11 @@
 import type { DashboardRange } from "@/lib/dashboard/types";
-import { addDays, startOfDay, wallClock } from "@/lib/dashboard/zone";
+import {
+  addDays,
+  localInstant,
+  msIntoDay,
+  startOfDay,
+  wallClock,
+} from "@/lib/dashboard/zone";
 
 // The periods are days in the owner's time zone, so "today" starts at their midnight, not UTC's.
 // Pure, so it is tested. "today" is one bucket per hour; "week" and "month" are one per day.
@@ -37,13 +43,37 @@ export function bucketLabels(
   });
 }
 
-// The period before the current one, of the same length. Used for the change figures.
+// Days in each period for the comparison. "today" compares with yesterday.
+const PERIOD_DAYS: Record<DashboardRange, number> = {
+  month: 30,
+  today: 1,
+  week: 7,
+};
+
+// The same local time of day one period earlier. Working from the owner's wall clock (not elapsed
+// milliseconds) keeps the hour right when the earlier day is one where the clocks changed.
+export function previousNow(
+  range: DashboardRange,
+  now: Date,
+  zone = "UTC"
+): Date {
+  const today = wallClock(now, zone).day;
+  return localInstant(
+    addDays(today, -PERIOD_DAYS[range]),
+    msIntoDay(now, zone),
+    zone
+  );
+}
+
+// The period before the current one, from its start to the same local time a period earlier.
 export function previousWindow(
   range: DashboardRange,
   now: Date,
   zone = "UTC"
 ): { end: Date; start: Date } {
-  const start = rangeStart(range, now, zone);
-  const length = now.getTime() - start.getTime();
-  return { end: new Date(start), start: new Date(start.getTime() - length) };
+  const startDay = wallClock(rangeStart(range, now, zone), zone).day;
+  return {
+    end: previousNow(range, now, zone),
+    start: startOfDay(addDays(startDay, -PERIOD_DAYS[range]), zone),
+  };
 }

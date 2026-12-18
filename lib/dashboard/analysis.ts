@@ -1,10 +1,8 @@
-import type { DashboardRange, DashboardTone } from "@/lib/dashboard/types";
-import {
-  addDays,
-  localInstant,
-  msIntoDay,
-  wallClock,
-} from "@/lib/dashboard/zone";
+import type { DashboardTone } from "@/lib/dashboard/types";
+
+export { previousNow } from "@/lib/dashboard/range";
+
+import { wallClock } from "@/lib/dashboard/zone";
 
 // Pure analysis for the dashboard's displays. No database, so every rule is tested.
 
@@ -43,28 +41,6 @@ export function addGrids(a: number[][], b: number[][]): number[][] {
 
 // The current period is "now minus its length"; the previous period is the same length
 // before that. Returns the "now" to use for the previous period's buckets.
-const PERIOD_DAYS: Record<DashboardRange, number> = {
-  month: 30,
-  today: 1,
-  week: 7,
-};
-
-// The same local time, the period's days earlier in the owner's zone, so a daylight-saving change
-// does not move the hours.
-export function previousNow(
-  range: DashboardRange,
-  now: Date,
-  zone = "UTC"
-): Date {
-  // The same wall-clock time of day, one period earlier. Working from the local time (not the elapsed
-  // time) keeps the hour right when the earlier day is one where the clocks changed.
-  const today = wallClock(now, zone).day;
-  return localInstant(
-    addDays(today, -PERIOD_DAYS[range]),
-    msIntoDay(now, zone),
-    zone
-  );
-}
 
 // Change from the previous period as a whole percentage. Null when there was nothing
 // before to compare with, so the card says "new" rather than showing an infinite change.
