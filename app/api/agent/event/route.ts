@@ -9,7 +9,9 @@ import { AUTOMATIONS_PER_MONTH } from "@/lib/billing/allowances";
 import { entitledPlanFor } from "@/lib/billing/subscriptions";
 import { db } from "@/lib/db/queries";
 import { composioTriggerEvent } from "@/lib/db/schema";
+import { notifyOwnerNow } from "@/lib/owner/notify";
 import { releaseMonthlyUnit, reserveMonthlyUnit } from "@/lib/usage/quota";
+import { limitNotice } from "@/lib/workflows/event-notice";
 import { durableEventTurn } from "@/lib/workflows/event-turn";
 
 const AUTOMATION_LIMIT_REACHED =
@@ -118,6 +120,9 @@ async function handler(request: Request) {
         .where(eq(composioTriggerEvent.id, eventId));
       return Response.json({ skipped: "no active plan" });
     }
+    const source =
+      (claimed.payload as { metadata?: { toolkit_slug?: string } }).metadata
+        ?.toolkit_slug ?? "an app";
     const reserved = await reserveMonthlyUnit({
       kind: "automation",
       limit: AUTOMATIONS_PER_MONTH[plan],
@@ -134,6 +139,10 @@ async function handler(request: Request) {
           updatedAt: new Date(),
         })
         .where(eq(composioTriggerEvent.id, eventId));
+      await notifyOwnerNow({
+        text: limitNotice(source),
+        userId: claimed.userId,
+      }).catch(() => undefined);
       return Response.json({ skipped: "automation limit" });
     }
     reservationId = reserved.id;
@@ -154,7 +163,7 @@ async function handler(request: Request) {
           data: payload.data ?? {},
           eventId,
           eventJson,
-          source: payload.metadata?.toolkit_slug ?? "an app",
+          source,
           triggerSlug: claimed.triggerSlug,
           userId: claimed.userId,
         },

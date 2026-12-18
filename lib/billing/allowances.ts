@@ -80,6 +80,15 @@ export function includedCallMinutes(plan: PlanId | null) {
   return CALL_MINUTES[plan ?? "starter"];
 }
 
+// Monthly app tool calls and automation runs; each is reserved before it runs.
+export function includedAppCalls(plan: PlanId | null) {
+  return COMPOSIO_TOOL_CALLS_PER_MONTH[plan ?? "starter"];
+}
+
+export function includedAutomations(plan: PlanId | null) {
+  return AUTOMATIONS_PER_MONTH[plan ?? "starter"];
+}
+
 export function includedMeetingHours(plan: PlanId | null) {
   return MEETING_HOURS[plan ?? "starter"];
 }
