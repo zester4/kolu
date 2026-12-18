@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import "server-only";
 
 import { and, desc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
@@ -414,16 +415,18 @@ export async function updateLeadDetails(
 }
 
 // A cycle holds the autopilot's lease while it runs, so a scheduled run and a manual run cannot both
-// spend the same budget. A lease past its end (a run that crashed) can be taken again.
+// spend the same budget. A lease past its end (a run that crashed) can be taken again. The claim
+// returns a token; only the holder of that token can release the lease.
 export async function claimLease(
   userId: string,
   autopilotId: string,
   now: Date,
   until: Date
-): Promise<boolean> {
+): Promise<string | null> {
+  const token = randomUUID();
   const rows = await db
     .update(autopilot)
-    .set({ leaseUntil: until })
+    .set({ leaseToken: token, leaseUntil: until })
     .where(
       and(
         eq(autopilot.id, autopilotId),
@@ -432,15 +435,22 @@ export async function claimLease(
       )
     )
     .returning({ id: autopilot.id });
-  return rows.length === 1;
+  return rows.length === 1 ? token : null;
 }
 
 export async function releaseLease(
   userId: string,
-  autopilotId: string
+  autopilotId: string,
+  token: string
 ): Promise<void> {
   await db
     .update(autopilot)
-    .set({ leaseUntil: null })
-    .where(and(eq(autopilot.id, autopilotId), eq(autopilot.userId, userId)));
+    .set({ leaseToken: null, leaseUntil: null })
+    .where(
+      and(
+        eq(autopilot.id, autopilotId),
+        eq(autopilot.userId, userId),
+        eq(autopilot.leaseToken, token)
+      )
+    );
 }

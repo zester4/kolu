@@ -32,19 +32,19 @@ async function handler(): Promise<Response> {
       )
     )
     .orderBy(sql`${autopilot.lastRunAt} ASC NULLS FIRST`, asc(autopilot.id))
-    .limit(200);
-  // An owner without an active plan is not run. A plan lookup failure counts as no plan.
-  const owners = [...new Set(waiting.map((row) => row.userId))];
-  const planned = new Set<string>();
-  await Promise.all(
-    owners.map(async (userId) => {
-      const plan = await entitledPlanFor(userId).catch(() => null);
-      if (plan) {
-        planned.add(userId);
-      }
-    })
-  );
-  const due = pickDue(waiting, (userId) => planned.has(userId), 20);
+    .limit(5000);
+  // An owner without an active plan is not run. Each owner's plan is looked up once, and only as far as
+  // the hour's limit needs. A plan lookup failure counts as no plan.
+  const plans = new Map<string, Promise<boolean>>();
+  const isEntitled = (userId: string) => {
+    let known = plans.get(userId);
+    if (!known) {
+      known = entitledPlanFor(userId).then(Boolean, () => false);
+      plans.set(userId, known);
+    }
+    return known;
+  };
+  const due = await pickDue(waiting, isEntitled, 20);
 
   let ran = 0;
   for (const item of due) {
