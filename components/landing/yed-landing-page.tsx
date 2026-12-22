@@ -4,13 +4,17 @@ import { HomeFinalCta } from "./home-final-cta";
 import { HomeHero } from "./home-hero";
 import { HomePricingStrip } from "./home-pricing-strip";
 import { HomeProductPanel } from "./home-product-panel";
+import { HomeScenarios } from "./home-scenarios";
 import { HomeSignature } from "./home-signature";
 import { HomeTrimmings } from "./home-trimmings";
 import { HomeTrust } from "./home-trust";
 
 export function YedLandingPage() {
   return (
-    <div className="min-h-dvh bg-background text-foreground" id="top">
+    <div
+      className="yed-landing min-h-dvh bg-background text-foreground"
+      id="top"
+    >
       <a
         className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-background focus:px-4 focus:py-2 focus:text-foreground"
         href="#main"
@@ -22,6 +26,7 @@ export function YedLandingPage() {
         <HomeHero />
         <HomeProductPanel />
         <HomeSignature />
+        <HomeScenarios />
         <HomeBento />
         <HomeTrimmings />
         <HomeTrust />
