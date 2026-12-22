@@ -233,6 +233,135 @@ export function ProductPage() {
           </div>
         </section>
 
+        <section aria-labelledby="steps-title" className="product-steps">
+          <p className="landing-eyebrow font-mono">HOW IT WORKS</p>
+          <h2 id="steps-title">
+            From first setup to work done, in three steps.
+          </h2>
+          <ol className="product-step-list">
+            <li>
+              <span>1</span>
+              <h3>Tell Yed about your business</h3>
+              <p>
+                Add your business details, what your agents may and may not do,
+                and the apps they can use. Set the hours and the greeting for
+                each agent.
+              </p>
+            </li>
+            <li>
+              <span>2</span>
+              <h3>Connect your numbers and accounts</h3>
+              <p>
+                Get a phone number for your business, and link the accounts you
+                want Yed to work in. Each agent gets only the apps you assign
+                it.
+              </p>
+            </li>
+            <li>
+              <span>3</span>
+              <h3>Let it work, and approve what matters</h3>
+              <p>
+                Yed answers calls, joins meetings and runs missions on a
+                schedule. Payments, binding commitments and deletions wait for
+                your approval.
+              </p>
+            </li>
+          </ol>
+        </section>
+
+        <section
+          aria-labelledby="capabilities-title"
+          className="product-capabilities"
+        >
+          <p className="landing-eyebrow font-mono">WHAT IT CAN DO</p>
+          <h2 id="capabilities-title">
+            One teammate across the work you already do.
+          </h2>
+          <ul className="product-capability-list">
+            <li>
+              <h3>Answer your calls</h3>
+              <p>
+                An agent answers each business number with your greeting and
+                your rules. It can take a message, hand a caller to you, or end
+                the call. Outbound calls go out only when you approve them,
+                within your calling hours, and respect your do-not-call list.
+              </p>
+            </li>
+            <li>
+              <h3>Join your meetings</h3>
+              <p>
+                Yed joins Zoom, Google Meet, Microsoft Teams, Webex and GoTo
+                Meeting links when you ask. It can share a summary, post links
+                in the chat, and create tasks from what was agreed.
+              </p>
+            </li>
+            <li>
+              <h3>Run missions</h3>
+              <p>
+                Give Yed a goal and a schedule. Each cycle works through the
+                plan, updates the steps as they finish, and reports back. You
+                can pause, resume or stop a mission at any time.
+              </p>
+            </li>
+            <li>
+              <h3>Research the web</h3>
+              <p>
+                Yed searches the public web and reads the pages it needs, so its
+                answers are based on current sources. Anything it found is shown
+                with where it came from.
+              </p>
+            </li>
+            <li>
+              <h3>Work in your apps</h3>
+              <p>
+                Yed can use the apps you connect, such as your calendar, email
+                and documents, within the limits you set for each agent. It only
+                acts on the details you have agreed.
+              </p>
+            </li>
+          </ul>
+        </section>
+
+        <section aria-labelledby="trust-title" className="product-trust">
+          <p className="landing-eyebrow font-mono">YOUR DATA AND CONTROL</p>
+          <h2 id="trust-title">
+            You stay in charge of every account and every action.
+          </h2>
+          <ul className="product-trust-list">
+            <li>
+              <h3>Approval for sensitive actions</h3>
+              <p>
+                Payments, binding commitments and deletions are never done on
+                their own. Yed asks you first, and tells you what it will do.
+              </p>
+            </li>
+            <li>
+              <h3>Limits you set</h3>
+              <p>
+                Choose which apps each agent can use, what it may say, and when
+                it can call. Limits apply to every call and every mission, not
+                just the first one.
+              </p>
+            </li>
+            <li>
+              <h3>Credentials kept private</h3>
+              <p>
+                Account credentials are stored encrypted. Requests between our
+                services are signed, and calls from the phone network are
+                checked before they are accepted.
+              </p>
+            </li>
+            <li>
+              <h3>A record of what happened</h3>
+              <p>
+                Every call, meeting and mission keeps a history you can review.
+                Tasks and messages show what was done and when, so you can check
+                the work.
+              </p>
+            </li>
+          </ul>
+        </section>
+
         <section className="product-final-cta">
           <p className="landing-eyebrow font-mono">READY WHEN YOU ARE</p>
           <h2>Give your business a teammate that follows through.</h2>

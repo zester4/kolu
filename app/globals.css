@@ -1504,26 +1504,92 @@ textarea:focus-visible {
   background: var(--marketing-background);
 }
 
-.yed-landing,
-.yed-pricing,
-.yed-product {
-  --marketing-background: oklch(0.985 0 0);
-  --marketing-foreground: oklch(0.12 0 0);
-  --marketing-muted: oklch(0.48 0 0);
-  --marketing-border: oklch(0.9 0 0);
-  --marketing-accent: oklch(0.12 0 0);
-  --marketing-secondary: oklch(0.38 0 0);
-}
-
+/* One marketing palette for the home, product and pricing pages. The brand violet is the
+   accent in both modes, and the teal is for highlights. Dark mode uses a lighter violet so
+   text on it stays readable. */
 .dark .yed-landing,
 .dark .yed-pricing,
 .dark .yed-product {
-  --marketing-background: oklch(0.185 0.008 250);
-  --marketing-foreground: oklch(0.94 0.004 250);
-  --marketing-muted: oklch(0.62 0.008 250);
-  --marketing-border: oklch(0.275 0.009 250);
-  --marketing-accent: oklch(0.94 0 0);
-  --marketing-secondary: oklch(0.76 0.006 250);
+  --marketing-accent: oklch(0.74 0.16 292);
+  --marketing-secondary: oklch(0.8 0.13 190);
+}
+
+.yed-product .product-steps,
+.yed-product .product-capabilities,
+.yed-product .product-trust {
+  margin-top: 5.5rem;
+}
+
+.yed-product .product-step-list {
+  display: grid;
+  gap: 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 768px) {
+  .yed-product .product-step-list,
+  .yed-product .product-capability-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.yed-product .product-steps li,
+.yed-product .product-capabilities li,
+.yed-product .product-trust li {
+  padding: 1.5rem;
+  background: var(--marketing-background);
+  border: 1px solid var(--marketing-border);
+  border-radius: 1.25rem;
+}
+
+.yed-product .product-steps li span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  margin-bottom: 0.75rem;
+  font-weight: 600;
+  color: var(--marketing-background);
+  background: var(--marketing-accent);
+  border-radius: 9999px;
+}
+
+.yed-product .product-capability-list,
+.yed-product .product-trust-list {
+  display: grid;
+  gap: 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.yed-product .product-capability-list {
+  grid-template-columns: 1fr;
+}
+
+.yed-product .product-trust-list {
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 768px) {
+  .yed-product .product-trust-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.yed-product .product-steps h3,
+.yed-product .product-capabilities h3,
+.yed-product .product-trust h3 {
+  margin: 0 0 0.4rem;
+  font-weight: 600;
+}
+
+.yed-product .product-steps p,
+.yed-product .product-capabilities p,
+.yed-product .product-trust p {
+  margin: 0;
+  color: var(--marketing-muted);
 }
 
 .yed-landing .landing-header,
