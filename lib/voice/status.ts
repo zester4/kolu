@@ -2,11 +2,12 @@ import "server-only";
 
 import { callNeedsFollowup } from "@/lib/followups/rules";
 import { queueFollowupQuietly } from "@/lib/followups/service";
-import { mapTwilioStatus } from "@/lib/voice/call-status";
+import { isTerminal, mapTwilioStatus } from "@/lib/voice/call-status";
 import { recordCallMinutes } from "@/lib/voice/charge";
 import { decryptSecret } from "@/lib/voice/crypto";
 import { voiceMinutes, voiceSeconds } from "@/lib/voice/minutes";
 import { notifyOwner } from "@/lib/voice/notify";
+import { dispatchWaitingQuietly } from "@/lib/voice/queue";
 import {
   applyCallStatus,
   claimCallDuration,
@@ -80,6 +81,10 @@ export async function handleStatusCallback(input: {
       call.userId,
       `Outbound call${call.purpose ? ` (${call.purpose})` : ""} ended: ${mapped.endedReason}.`
     );
+  }
+  // A call that ended frees a slot, so the next waiting caller can be taken.
+  if (changed && isTerminal(mapped.status)) {
+    await dispatchWaitingQuietly();
   }
   return { ok: true };
 }
