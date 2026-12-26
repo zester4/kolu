@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { LiveRefresh } from "@/components/admin/live-refresh";
 import {
   AlertList,
@@ -42,7 +43,9 @@ function change(now: number, before: number) {
   };
 }
 
-export default async function OwnerPage() {
+// Everything on this page, including the header, is rendered here. The owner
+// check runs first, so nobody else gets any of it.
+async function OwnerDashboard() {
   await requirePlatformOwner();
   const now = new Date();
 
@@ -67,7 +70,7 @@ export default async function OwnerPage() {
     revenue.mrrUsd > 0 ? revenue.mrrUsd - costTotal * (30 / 14) : null;
 
   return (
-    <main className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6">
+    <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-muted-foreground text-xs uppercase tracking-widest">
@@ -168,9 +171,36 @@ export default async function OwnerPage() {
       </section>
 
       <footer className="pt-2 text-muted-foreground text-xs">
-        Revenue uses the price list in code. Cost is the sum of recorded usage
-        events.
+        Revenue uses the plan prices in the app, which match the live Polar
+        products. Cost is the sum of recorded usage events.
       </footer>
+    </div>
+  );
+}
+
+function DashboardSkeleton() {
+  return (
+    <div aria-busy="true" className="space-y-6">
+      <div className="h-16 w-64 animate-pulse rounded-xl bg-muted" />
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {Array.from({ length: 4 }, (_, i) => (
+          <div
+            className="h-28 animate-pulse rounded-2xl bg-muted"
+            // biome-ignore lint/suspicious/noArrayIndexKey: static placeholder
+            key={i}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export default function OwnerPage() {
+  return (
+    <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+      <Suspense fallback={<DashboardSkeleton />}>
+        <OwnerDashboard />
+      </Suspense>
     </main>
   );
 }

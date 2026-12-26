@@ -21,7 +21,7 @@ describe("revenueFromSubscriptions", () => {
     ]);
     assert.deepEqual(result.counts, { business: 0, growth: 1, starter: 1 });
     assert.equal(result.paying, 2);
-    assert.equal(result.mrrUsd, 59 + 199);
+    assert.equal(result.mrrUsd, 299 + 699);
   });
 
   it("returns zero for no subscriptions", () => {
