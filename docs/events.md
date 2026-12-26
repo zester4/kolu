@@ -27,7 +27,7 @@ Monthly automation allowances are in `lib/billing/allowances.ts`.
 
 ## Policy
 
-Event tools go through `gateEventTool` and the shared background gate. High-impact actions queue unless policy or the owner's approval mode allows them to run. Payments, deletions, calls, and meeting joins stay queued on this path even in `auto`. `approve_for_me` cannot lift a critical action.
+Event tools go through `gateEventTool` and the shared background gate. When decisions are on, the owner's approval mode decides, including payments, deletions, calls, and meeting joins. `approve_for_me` cannot lift a critical action. `auto` can run those actions when the injection guard is clear. When decisions are off, the previous event policy applies.
 
 ## Env
 

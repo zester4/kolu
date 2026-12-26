@@ -19,7 +19,6 @@ import {
   isMutatingTool,
   summarizeResult,
 } from "@/lib/meetings/think-actions";
-import { ACTION_CLASS } from "@/lib/missions/rules";
 import { createApproval } from "@/lib/missions/store";
 import { classifyBackgroundTool } from "@/lib/policy/classify";
 import { actionIdempotencyKey } from "@/lib/policy/hash";
@@ -119,27 +118,6 @@ export async function meetingThinkTools(
       execute: async (input: unknown, options: unknown) => {
         if (isDecisionsEnabled()) {
           const action = classifyBackgroundTool(name, input);
-          if (ACTION_CLASS[action] === "confirm") {
-            const approval = await createApproval({
-              action,
-              idempotencyKey: actionIdempotencyKey({
-                name,
-                payload: input,
-                scope: meetingId,
-                surface: "event",
-              }),
-              missionId: null,
-              payload: { input, meetingId, toolName: name },
-              reason: "This action always waits for the owner.",
-              summary: `${name} in a meeting`,
-              userId,
-            });
-            return {
-              approvalId: approval.id,
-              note: "Queued for the owner's approval. Do not retry this action.",
-              status: "queued_for_approval",
-            };
-          }
           const decision = await unifiedApprovalDecision({
             action,
             name,

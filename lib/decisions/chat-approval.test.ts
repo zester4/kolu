@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
+import { setApprovalModeForTests } from "@/lib/decisions/approval-mode";
 import { decideChatToolApproval } from "@/lib/decisions/chat-approval";
 import {
   enableDecisions,
@@ -26,6 +27,7 @@ describe("chat approval modes", () => {
     resetDecisionTransport();
     restoreEnv(saved);
     resetLoadedSkillsForTests();
+    setApprovalModeForTests(null);
   });
 
   it("keeps the previous chat waits when decisions are off", async () => {
@@ -92,6 +94,32 @@ describe("chat approval modes", () => {
       transport.calls.some((call) =>
         JSON.stringify(call.body).includes("send the invoice to a@b.co")
       )
+    );
+  });
+
+  it("lets auto mode run a chat purchase and a Composio send", async () => {
+    enableDecisions();
+    setApprovalModeForTests("auto");
+    mockDecisionTransport(() => ({
+      answers: [{ name: "injection", probability: 0.01, type: "predicate" }],
+    }));
+    assert.equal(
+      await decideChatToolApproval({
+        payload: { confirm: true },
+        toolName: "chusky_buy",
+        userId: "user-1",
+        userRequest: "buy the plan",
+      }),
+      "approved"
+    );
+    assert.equal(
+      await decideChatToolApproval({
+        payload: { to: "a@b.co" },
+        toolName: "GMAIL_SEND_EMAIL",
+        userId: "user-1",
+        userRequest: "send the invoice",
+      }),
+      "approved"
     );
   });
 

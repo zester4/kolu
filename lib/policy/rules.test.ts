@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { classifyBackgroundTool } from "@/lib/policy/classify";
 import {
+  backgroundActionMayRun,
   DEFAULT_BUSINESS_POLICY,
+  dailyCheckBlocks,
   evaluateBackgroundAction,
-  hardRestrictionHolds,
   parseBusinessPolicy,
 } from "@/lib/policy/rules";
 
@@ -87,10 +88,21 @@ describe("evaluateBackgroundAction", () => {
       surface: "daily-check",
     });
     assert.equal(result.decision, "queue");
-    assert.equal(hardRestrictionHolds(result), true);
+    assert.equal(dailyCheckBlocks("daily-check", result.action), true);
+    assert.equal(
+      backgroundActionMayRun({
+        dailyCheckBlocked: true,
+        decisionsEnabled: true,
+        held: false,
+        legacyDecision: result.decision,
+        legacyLifted: false,
+        unifiedAllow: true,
+      }),
+      false
+    );
   });
 
-  it("keeps payments and deletions queued even if a mode would allow them", () => {
+  it("lets auto mode run a background payment that legacy policy queues", () => {
     const result = evaluateBackgroundAction({
       name: "chusky_buy",
       payload: {},
@@ -98,6 +110,28 @@ describe("evaluateBackgroundAction", () => {
       surface: "event",
     });
     assert.equal(result.action, "pay");
-    assert.equal(hardRestrictionHolds(result), true);
+    assert.equal(result.decision, "queue");
+    assert.equal(
+      backgroundActionMayRun({
+        dailyCheckBlocked: false,
+        decisionsEnabled: true,
+        held: false,
+        legacyDecision: result.decision,
+        legacyLifted: false,
+        unifiedAllow: true,
+      }),
+      true
+    );
+    assert.equal(
+      backgroundActionMayRun({
+        dailyCheckBlocked: false,
+        decisionsEnabled: false,
+        held: false,
+        legacyDecision: result.decision,
+        legacyLifted: false,
+        unifiedAllow: true,
+      }),
+      false
+    );
   });
 });

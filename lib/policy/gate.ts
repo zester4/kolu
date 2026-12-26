@@ -12,8 +12,9 @@ import { actionIdempotencyKey } from "@/lib/policy/hash";
 import {
   approvalReason,
   approvalSummary,
+  backgroundActionMayRun,
+  dailyCheckBlocks,
   evaluateBackgroundAction,
-  hardRestrictionHolds,
   parseBusinessPolicy,
 } from "@/lib/policy/rules";
 import { loadBusinessPolicy } from "@/lib/policy/store";
@@ -80,24 +81,34 @@ export function gateOneTool(
         userRequest: context.userRequest,
       };
       const held = await shouldHoldForSafety(enforce);
-      if (hardRestrictionHolds(evaluated)) {
-        // Payments, deletions, calls, meeting joins, and daily-check blocks
-        // stay queued even when the approval mode would allow the action.
-      } else if (isDecisionsEnabled()) {
-        const unified = await unifiedApprovalDecision({
-          ...enforce,
-          userId: context.userId,
-        });
-        if (unified.allow) {
-          return original.execute?.(input, options);
-        }
-      } else {
-        if (!held && evaluated.decision === "run") {
-          return original.execute?.(input, options);
-        }
-        if (!held && (await shouldAutoApproveQueuedAction(enforce))) {
-          return original.execute?.(input, options);
-        }
+      const decisionsEnabled = isDecisionsEnabled();
+      const dailyCheckBlocked = dailyCheckBlocks(
+        context.surface,
+        evaluated.action
+      );
+      const unified =
+        decisionsEnabled && !dailyCheckBlocked
+          ? await unifiedApprovalDecision({
+              ...enforce,
+              userId: context.userId,
+            })
+          : null;
+      const legacyLifted =
+        !decisionsEnabled &&
+        !held &&
+        evaluated.decision !== "run" &&
+        (await shouldAutoApproveQueuedAction(enforce));
+      if (
+        backgroundActionMayRun({
+          dailyCheckBlocked,
+          decisionsEnabled,
+          held,
+          legacyDecision: evaluated.decision,
+          legacyLifted,
+          unifiedAllow: unified?.allow === true,
+        })
+      ) {
+        return original.execute?.(input, options);
       }
       const approval = await createApproval({
         action: evaluated.action,

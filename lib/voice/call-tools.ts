@@ -13,7 +13,6 @@ import { createTask, getUserTimeZone } from "@/lib/business/store";
 import type { VoiceCall } from "@/lib/db/schema";
 import { isDecisionsEnabled } from "@/lib/decisions/config";
 import { unifiedApprovalDecision } from "@/lib/decisions/unified";
-import { ACTION_CLASS } from "@/lib/missions/rules";
 import { createApproval } from "@/lib/missions/store";
 import { classifyBackgroundTool } from "@/lib/policy/classify";
 import { actionIdempotencyKey } from "@/lib/policy/hash";
@@ -253,27 +252,6 @@ async function callTools(call: VoiceCall): Promise<ToolSet> {
       execute: async (input: unknown, options: unknown) => {
         if (isDecisionsEnabled()) {
           const action = classifyBackgroundTool(name, input);
-          if (ACTION_CLASS[action] === "confirm") {
-            const approval = await createApproval({
-              action,
-              idempotencyKey: actionIdempotencyKey({
-                name,
-                payload: input,
-                scope: call.id,
-                surface: "event",
-              }),
-              missionId: null,
-              payload: { callId: call.id, input, toolName: name },
-              reason: "This action always waits for the owner.",
-              summary: `${name} on a call`,
-              userId: call.userId,
-            });
-            return {
-              approvalId: approval.id,
-              note: "Queued for the owner's approval. Do not retry this action.",
-              status: "queued_for_approval",
-            };
-          }
           const decision = await unifiedApprovalDecision({
             action,
             name,

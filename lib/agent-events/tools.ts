@@ -20,7 +20,6 @@ import {
   approvalReason,
   approvalSummary,
   evaluateBackgroundAction,
-  hardRestrictionHolds,
 } from "@/lib/policy/rules";
 import { loadBusinessPolicy } from "@/lib/policy/store";
 
@@ -83,13 +82,13 @@ export function gateEventTool(
       if (!run) {
         return;
       }
-      if (queueAlways || hardRestrictionHolds(evaluated)) {
-        // Calls, meeting joins, and confirm-class actions stay queued.
-      } else if (isDecisionsEnabled()) {
+      if (isDecisionsEnabled()) {
         const unified = await unifiedApprovalDecision(enforce);
         if (unified.allow) {
           return run(input, options);
         }
+      } else if (queueAlways) {
+        // Legacy subagent calls and meeting joins wait when decisions are off.
       } else if (evaluated.decision === "run") {
         if (!(await shouldHoldForSafety(enforce))) {
           return run(input, options);

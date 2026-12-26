@@ -207,7 +207,7 @@ The API requires a session. `GET` and `PATCH` return `{ approvalMode, decisionsE
 
 Durable chat uses `durableToolApprovalRules` with the turn's tool names and the latest user text.
 
-**Background tools.** [`lib/policy/gate.ts`](../lib/policy/gate.ts) evaluates business policy first. Confirm-class actions stay queued: payments, deletions, phone calls, and meeting joins. The daily check also queues every high-impact action. Those holds apply even when the owner's mode is `auto`. Other queued actions can run when the approval mode allows them and the injection guard is clear. Recipes, timers, autopilot, events, missions, calls, and meetings pass their task text into that check.
+**Background tools.** [`lib/policy/gate.ts`](../lib/policy/gate.ts) classifies the action, then asks [`unifiedApprovalDecision`](../lib/decisions/unified.ts). When decisions are on, that mode is the approval decision for events, recipes, timers, autopilot, channels, missions, subagents, calls, and meetings, including payments and deletions. `approve_for_me` still asks before critical actions. `auto` runs them when the injection guard is clear. When decisions are off, the previous background policy applies, and confirm-class actions still queue. The daily check stays read-only: high-impact actions on that surface never run, including in `auto`. Recipes, timers, autopilot, events, missions, calls, and meetings pass their task text into the approval check.
 
 ## Thresholds
 
