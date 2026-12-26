@@ -216,9 +216,13 @@ export async function planCycle({
           name,
           payload: input,
           userId: mission.userId,
+          userRequest: mission.goal,
         })
       : null;
-    if (unified ? unified.allow : autonomy === "auto") {
+    if (
+      autonomy !== "confirm" &&
+      (unified ? unified.allow : autonomy === "auto")
+    ) {
       const output = await run();
       if (action !== "research") {
         await recordMissionEvent({

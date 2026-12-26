@@ -64,6 +64,7 @@ async function runCheck(timer: AgentTimer): Promise<string> {
     chatId: timer.chatId,
     surface: "timer",
     userId: timer.userId,
+    userRequest: timer.payload,
   });
   const result = await generateText({
     instructions: await withRoutedSkill(

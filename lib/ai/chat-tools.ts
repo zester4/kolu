@@ -68,6 +68,8 @@ export type ChatToolContext = {
   // A turn from a text channel (Telegram, Slack and the rest). It gets the
   // event tools the channel agent has, on top of the chat tools.
   channel?: boolean;
+  // Current system instructions, including any pre-loaded skill body.
+  instructions?: string;
   includeChusky: boolean;
   modelId: string;
   providerOptions: SubagentProviderOptions;
@@ -150,7 +152,14 @@ export function buildChatTools({
     withStoredFileRefs(tools, userId),
     context.userType
   );
-  return withSkillGate(visible, { scope: chatId, userId });
+  return withSkillGate(visible, {
+    chatId,
+    get instructions() {
+      return context.instructions;
+    },
+    scope: chatId,
+    userId,
+  });
 }
 
 export async function rememberPreloadedSkill(

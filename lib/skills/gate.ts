@@ -1,11 +1,30 @@
 import type { ToolSet } from "ai";
+import { contextTextFromMessages } from "@/lib/skills/context";
 import { rememberSkill } from "@/lib/skills/loaded-store";
 import { requireSkillBeforeAction } from "@/lib/skills/require";
 
 export type SkillGateContext = {
+  chatId?: string | null;
+  instructions?: string;
   scope: string;
   userId: string;
 };
+
+function instructionsOf(context: SkillGateContext): string | undefined {
+  return context.instructions;
+}
+
+function messagesFrom(options: unknown): unknown[] | null {
+  if (
+    options &&
+    typeof options === "object" &&
+    "messages" in options &&
+    Array.isArray((options as { messages?: unknown }).messages)
+  ) {
+    return (options as { messages: unknown[] }).messages;
+  }
+  return null;
+}
 
 // Central skill rule: a relevant skill must be loaded before any other tool
 // runs. Skill tools themselves stay callable. The check stays on when
@@ -41,7 +60,13 @@ export function withSkillGate(
           return result;
         }
 
+        const messages = messagesFrom(options);
+        const live = Boolean(messages && messages.length > 0);
         const requirement = await requireSkillBeforeAction({
+          chatId: live ? null : context.chatId,
+          contextText:
+            live && messages ? contextTextFromMessages(messages) : undefined,
+          instructions: instructionsOf(context),
           payload: input,
           scope: context.scope,
           toolName: name,

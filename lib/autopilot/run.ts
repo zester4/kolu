@@ -120,7 +120,8 @@ const defaultModelCall: ModelCall = async ({
 export async function cycleTools(
   userId: string,
   autopilotId: string,
-  timeZone: string
+  timeZone: string,
+  userRequest?: string | null
 ): Promise<ToolSet> {
   const tools = {
     ...createBusinessTools(userId, timeZone),
@@ -136,6 +137,7 @@ export async function cycleTools(
     chatId: null,
     surface: "autopilot",
     userId,
+    userRequest,
   });
 }
 
@@ -193,7 +195,8 @@ async function runCycle(options: CycleOptions) {
     .limit(1);
   // The business's day and deadline are the owner's local dates, not UTC's.
   const zone = zoneOrUtc(await getUserTimeZone(userId));
-  const tools = options.tools ?? (await cycleTools(userId, autopilotId, zone));
+  const tools =
+    options.tools ?? (await cycleTools(userId, autopilotId, zone, status.goal));
   const today = localDay(now, zone);
 
   if (isWatchKind(status.kind)) {

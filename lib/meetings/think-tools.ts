@@ -19,6 +19,7 @@ import {
   isMutatingTool,
   summarizeResult,
 } from "@/lib/meetings/think-actions";
+import { ACTION_CLASS } from "@/lib/missions/rules";
 import { createApproval } from "@/lib/missions/store";
 import { classifyBackgroundTool } from "@/lib/policy/classify";
 import { actionIdempotencyKey } from "@/lib/policy/hash";
@@ -30,6 +31,28 @@ import { getBusinessFacts } from "@/lib/voice/store";
 // meeting's own chat and leave, and only the connected apps the meeting's agent
 // was given. A meeting with no agent gets no app tools (an empty list), never
 // every connected app.
+async function meetingRequest(meetingId: string): Promise<string> {
+  const [row] = await db
+    .select({
+      meetingUrl: meeting.meetingUrl,
+      transcript: meeting.transcript,
+    })
+    .from(meeting)
+    .where(eq(meeting.id, meetingId))
+    .limit(1);
+  if (!row) {
+    return `Meeting ${meetingId}`;
+  }
+  const recent = row.transcript
+    .slice(-8)
+    .map((line) => `${line.speaker}: ${line.text}`)
+    .join("\n");
+  return [`Meeting ${row.meetingUrl}`, recent]
+    .filter(Boolean)
+    .join("\n")
+    .slice(0, 4000);
+}
+
 export async function meetingThinkTools(
   userId: string,
   meetingId: string,
@@ -96,11 +119,33 @@ export async function meetingThinkTools(
       execute: async (input: unknown, options: unknown) => {
         if (isDecisionsEnabled()) {
           const action = classifyBackgroundTool(name, input);
+          if (ACTION_CLASS[action] === "confirm") {
+            const approval = await createApproval({
+              action,
+              idempotencyKey: actionIdempotencyKey({
+                name,
+                payload: input,
+                scope: meetingId,
+                surface: "event",
+              }),
+              missionId: null,
+              payload: { input, meetingId, toolName: name },
+              reason: "This action always waits for the owner.",
+              summary: `${name} in a meeting`,
+              userId,
+            });
+            return {
+              approvalId: approval.id,
+              note: "Queued for the owner's approval. Do not retry this action.",
+              status: "queued_for_approval",
+            };
+          }
           const decision = await unifiedApprovalDecision({
             action,
             name,
             payload: input,
             userId,
+            userRequest: await meetingRequest(meetingId),
           });
           if (!decision.allow) {
             const approval = await createApproval({

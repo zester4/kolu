@@ -58,9 +58,13 @@ export async function durableEventTurn(input: EventTurnInput) {
     const tools: ToolSet = withToolFinder({
       ...bridgeToolManifest(manifest, (args) =>
         runEventToolStep({
+          ...args,
           chatId: input.chatId,
           userId: input.userId,
-          ...args,
+          userRequest: `${input.triggerSlug}\n${input.eventJson}`.slice(
+            0,
+            4000
+          ),
         })
       ),
     });

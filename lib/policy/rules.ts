@@ -77,6 +77,12 @@ export function alwaysAsks(action: MissionAction): boolean {
   return ACTION_CLASS[action] === "confirm";
 }
 
+// Confirm-class actions and the daily-check block stay queued even when the
+// owner's approval mode would otherwise let the action run.
+export function hardRestrictionHolds(evaluated: EvaluatedAction): boolean {
+  return evaluated.autonomy === "confirm";
+}
+
 export function approvalReason(input: {
   action: MissionAction;
   name: string;

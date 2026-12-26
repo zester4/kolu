@@ -203,13 +203,11 @@ The API requires a session. `GET` and `PATCH` return `{ approvalMode, decisionsE
 
 ### Where the mode is enforced
 
-**Chat tool approvals.** When decisions are off, [`chat-approval.ts`](../lib/decisions/chat-approval.ts) still waits only for Chusky purchase tools and `callPlace`. When decisions are on, every tool on the turn is listed and `decideChatToolApproval` classifies it. Reads and drafts run. Mutating tools, including Composio sends and `COMPOSIO_MULTI_EXECUTE_TOOL`, follow the owner's mode. If a relevant skill is not loaded yet, the approval step returns `approved` so execute can return `skill_required` instead of asking the owner to approve an action that cannot run.
+**Chat tool approvals.** When decisions are off, [`chat-approval.ts`](../lib/decisions/chat-approval.ts) still waits only for Chusky purchase tools and `callPlace`. When decisions are on, every tool on the turn is listed and `decideChatToolApproval` classifies it. Reads and drafts run. Mutating tools, including Composio sends and `COMPOSIO_MULTI_EXECUTE_TOOL`, follow the owner's mode. The approval check receives the current user request, and falls back to the latest saved user message for that chat, so `approve_for_me` can ask Jev whether the action matches the request. If a relevant skill is not loaded yet, the approval step returns `approved` so execute can return `skill_required` instead of asking the owner to approve an action that cannot run.
 
-Durable chat uses `durableToolApprovalRules` with the turn's tool names.
+Durable chat uses `durableToolApprovalRules` with the turn's tool names and the latest user text.
 
-**Background tools.** [`lib/policy/gate.ts`](../lib/policy/gate.ts) evaluates business policy first. If safety holds, the action queues. If policy says run and safety is clear, it runs. If policy says queue, `shouldAutoApproveQueuedAction` may lift it.
-
-Policy still decides what is queued. Decisions never auto-approve an action the gate did not already consider.
+**Background tools.** [`lib/policy/gate.ts`](../lib/policy/gate.ts) evaluates business policy first. Confirm-class actions stay queued: payments, deletions, phone calls, and meeting joins. The daily check also queues every high-impact action. Those holds apply even when the owner's mode is `auto`. Other queued actions can run when the approval mode allows them and the injection guard is clear. Recipes, timers, autopilot, events, missions, calls, and meetings pass their task text into that check.
 
 ## Thresholds
 

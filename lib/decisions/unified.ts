@@ -2,6 +2,7 @@ import { evaluateApprovalGate } from "@/lib/decisions/approval-gate";
 import { loadApprovalMode } from "@/lib/decisions/approval-mode";
 import { isDecisionsEnabled } from "@/lib/decisions/config";
 import { shouldHoldForSafety } from "@/lib/decisions/enforce";
+import { resolveUserRequest } from "@/lib/decisions/request-context";
 import type { MissionAction } from "@/lib/missions/rules";
 import { classifyBackgroundTool } from "@/lib/policy/classify";
 
@@ -25,6 +26,10 @@ export async function unifiedApprovalDecision(input: {
   const action =
     (input.action as MissionAction | undefined) ??
     classifyBackgroundTool(input.name, input.payload);
+  const userRequest = await resolveUserRequest({
+    chatId: input.chatId,
+    userRequest: input.userRequest,
+  });
 
   if (!actionNeedsApprovalMode(action)) {
     const held = await shouldHoldForSafety({
@@ -35,7 +40,7 @@ export async function unifiedApprovalDecision(input: {
       payload: input.payload,
       untrustedContent: input.untrustedContent,
       userId: input.userId,
-      userRequest: input.userRequest,
+      userRequest,
     });
     return held
       ? { allow: false, reason: "Prompt-injection guard held this action." }
@@ -54,7 +59,7 @@ export async function unifiedApprovalDecision(input: {
     payload: input.payload,
     untrustedContent: input.untrustedContent,
     userId: input.userId,
-    userRequest: input.userRequest,
+    userRequest,
   });
   if (held) {
     return { allow: false, reason: "Prompt-injection guard held this action." };
@@ -68,9 +73,10 @@ export async function unifiedApprovalDecision(input: {
     missionId: input.missionId,
     name: input.name,
     payload: input.payload,
-    untrustedContent: input.untrustedContent,
+    untrustedContent:
+      input.untrustedContent ?? JSON.stringify(input.payload ?? {}),
     userId: input.userId,
-    userRequest: input.userRequest,
+    userRequest,
   });
   return { allow: gate.autoApprove, reason: gate.reason };
 }

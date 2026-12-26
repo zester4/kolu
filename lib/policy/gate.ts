@@ -13,6 +13,7 @@ import {
   approvalReason,
   approvalSummary,
   evaluateBackgroundAction,
+  hardRestrictionHolds,
   parseBusinessPolicy,
 } from "@/lib/policy/rules";
 import { loadBusinessPolicy } from "@/lib/policy/store";
@@ -41,6 +42,7 @@ export async function gateBackgroundTools(
     gated[name] = gateOneTool(name, definition, context, policy.autoApprove);
   }
   return withSkillGate(gated, {
+    chatId: context.chatId,
     scope: context.recipeRunId ?? context.chatId ?? context.userId,
     userId: context.userId,
   });
@@ -78,7 +80,10 @@ export function gateOneTool(
         userRequest: context.userRequest,
       };
       const held = await shouldHoldForSafety(enforce);
-      if (isDecisionsEnabled()) {
+      if (hardRestrictionHolds(evaluated)) {
+        // Payments, deletions, calls, meeting joins, and daily-check blocks
+        // stay queued even when the approval mode would allow the action.
+      } else if (isDecisionsEnabled()) {
         const unified = await unifiedApprovalDecision({
           ...enforce,
           userId: context.userId,

@@ -63,6 +63,38 @@ describe("chat approval modes", () => {
     );
   });
 
+  it("gives Jev the user request when approving for the owner", async () => {
+    enableDecisions();
+    const transport = mockDecisionTransport((body) => {
+      const { questions } = body as { questions: { name: string }[] };
+      if (questions.some((question) => question.name === "injection")) {
+        return {
+          answers: [
+            { name: "injection", probability: 0.01, type: "predicate" },
+          ],
+        };
+      }
+      return {
+        answers: [
+          { name: "matches_request", probability: 0.99, type: "predicate" },
+          { name: "safe", probability: 0.99, type: "predicate" },
+          { name: "harm", probability: 0.01, type: "predicate" },
+        ],
+      };
+    });
+    await decideChatToolApproval({
+      payload: { to: "a@b.co" },
+      toolName: "GMAIL_SEND_EMAIL",
+      userId: "user-1",
+      userRequest: "send the invoice to a@b.co",
+    });
+    assert.ok(
+      transport.calls.some((call) =>
+        JSON.stringify(call.body).includes("send the invoice to a@b.co")
+      )
+    );
+  });
+
   it("lets a Composio read run", async () => {
     enableDecisions();
     assert.equal(

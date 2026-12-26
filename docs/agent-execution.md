@@ -21,7 +21,7 @@ Durable chat is on unless `DURABLE_CHAT=0`.
 - The inline path uses the same budget so opting out does not shorten the loop.
 - Credits are checked before a model step and charged after it succeeds (`lib/workflows/credit-steps.ts`).
 - The turn stops on the step cap, `askQuestionnaire`, or a stall (`stallStopWhen`).
-- When decisions are on, `durableToolApprovalRules` applies the owner's approval mode to every mutating tool on the turn, including Composio. When decisions are off, only purchases and `callPlace` wait.
+- When decisions are on, `durableToolApprovalRules` applies the owner's approval mode to every mutating tool on the turn, including Composio, and passes the latest user text into that check. When decisions are off, only purchases and `callPlace` wait.
 - The browser reconnects with the workflow run id header `x-workflow-run-id`.
 - Stop cancels the server run.
 

@@ -86,6 +86,44 @@ describe("mandatory skills", () => {
     assert.equal(result.ok, false);
   });
 
+  it("requires every skill in a multi-app Composio batch", async () => {
+    rememberSkillLocal("user-1", "chat-1", "gmail");
+    const result = await requireSkillBeforeAction({
+      payload: {
+        tools: [
+          { tool_slug: "GMAIL_SEND_EMAIL" },
+          { tool_slug: "SLACK_SEND_MESSAGE" },
+        ],
+      },
+      scope: "chat-1",
+      toolName: "COMPOSIO_MULTI_EXECUTE_TOOL",
+      userId: "user-1",
+    });
+    assert.equal(result.ok, false);
+    if (!result.ok) {
+      assert.equal(result.load, "slack");
+    }
+  });
+
+  it("requires the skill again after its content leaves the context", async () => {
+    rememberSkillLocal("user-1", "chat-1", "gmail");
+    const gone = await requireSkillBeforeAction({
+      contextText: "Earlier conversation compacted. No skill body remains.",
+      scope: "chat-1",
+      toolName: "GMAIL_SEND_EMAIL",
+      userId: "user-1",
+    });
+    assert.equal(gone.ok, false);
+
+    const present = await requireSkillBeforeAction({
+      contextText: '{"skill":"gmail","body":"Send mail carefully."}',
+      scope: "chat-1",
+      toolName: "GMAIL_SEND_EMAIL",
+      userId: "user-1",
+    });
+    assert.equal(present.ok, true);
+  });
+
   it("imports the batch-2 skills and can read netsuite", () => {
     assert.ok(allSkills().length >= 405);
     const skill = findSkill("netsuite");

@@ -19,6 +19,30 @@ import {
   runChatToolStep,
 } from "@/lib/workflows/tool-steps";
 
+function latestUserText(messages: ModelMessage[]): string | null {
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    const message = messages[index];
+    if (message?.role !== "user") {
+      continue;
+    }
+    if (typeof message.content === "string" && message.content.trim()) {
+      return message.content.trim().slice(0, 4000);
+    }
+    if (Array.isArray(message.content)) {
+      const text = message.content
+        .flatMap((part) =>
+          part.type === "text" && part.text.trim() ? [part.text] : []
+        )
+        .join(" ")
+        .trim();
+      if (text) {
+        return text.slice(0, 4000);
+      }
+    }
+  }
+  return null;
+}
+
 export type DurableChatInput = {
   assistantMessageId: string;
   context: ChatToolContext;
@@ -101,7 +125,8 @@ export async function durableChatTurn(input: DurableChatInput) {
     toolApproval: durableToolApprovalRules(
       input.context.userId,
       input.manifest.map((entry) => entry.name),
-      input.context.chatId
+      input.context.chatId,
+      latestUserText(input.messages)
     ),
     tools,
   });

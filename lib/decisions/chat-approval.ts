@@ -20,11 +20,14 @@ export async function decideChatToolApproval(input: {
   chatId?: string | null;
   payload: Record<string, unknown>;
   toolName: string;
+  untrustedContent?: string | null;
   userId: string;
+  userRequest?: string | null;
 }): Promise<ApprovalDecision> {
   // If a relevant skill is not loaded, let execute return skill_required
   // instead of asking the owner to approve an action that cannot run yet.
   const skill = await requireSkillBeforeAction({
+    chatId: input.chatId,
     payload: input.payload,
     scope: input.chatId ?? input.userId,
     toolName: input.toolName,
@@ -45,7 +48,10 @@ export async function decideChatToolApproval(input: {
     chatId: input.chatId,
     name: input.toolName,
     payload: input.payload,
+    untrustedContent:
+      input.untrustedContent ?? JSON.stringify(input.payload ?? {}),
     userId: input.userId,
+    userRequest: input.userRequest,
   });
   return decision.allow ? "approved" : "user-approval";
 }
@@ -56,7 +62,8 @@ export async function decideChatToolApproval(input: {
 export function toolApprovalRulesFor(
   userId: string,
   toolNames: string[] = Object.keys(BASE_RULES),
-  chatId?: string | null
+  chatId?: string | null,
+  userRequest?: string | null
 ) {
   const names = isDecisionsEnabled()
     ? [...new Set([...Object.keys(BASE_RULES), ...toolNames])]
@@ -67,7 +74,13 @@ export function toolApprovalRulesFor(
   > = {};
   for (const name of names) {
     wrapped[name] = async (payload) =>
-      decideChatToolApproval({ chatId, payload, toolName: name, userId });
+      decideChatToolApproval({
+        chatId,
+        payload,
+        toolName: name,
+        userId,
+        userRequest,
+      });
   }
   return wrapped;
 }

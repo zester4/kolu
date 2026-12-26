@@ -20,6 +20,7 @@ import {
   approvalReason,
   approvalSummary,
   evaluateBackgroundAction,
+  hardRestrictionHolds,
 } from "@/lib/policy/rules";
 import { loadBusinessPolicy } from "@/lib/policy/store";
 
@@ -28,9 +29,11 @@ import { loadBusinessPolicy } from "@/lib/policy/store";
 export async function buildEventTools({
   userId,
   chatId,
+  userRequest,
 }: {
   userId: string;
   chatId: string;
+  userRequest?: string | null;
 }): Promise<ToolSet> {
   const tools: ToolSet = {
     ...nativeMissionTools(userId, "UTC"),
@@ -43,6 +46,7 @@ export async function buildEventTools({
     chatId,
     surface: "event",
     userId,
+    userRequest,
   });
 }
 
@@ -79,12 +83,14 @@ export function gateEventTool(
       if (!run) {
         return;
       }
-      if (isDecisionsEnabled() && !queueAlways) {
+      if (queueAlways || hardRestrictionHolds(evaluated)) {
+        // Calls, meeting joins, and confirm-class actions stay queued.
+      } else if (isDecisionsEnabled()) {
         const unified = await unifiedApprovalDecision(enforce);
         if (unified.allow) {
           return run(input, options);
         }
-      } else if (evaluated.decision === "run" && !queueAlways) {
+      } else if (evaluated.decision === "run") {
         if (!(await shouldHoldForSafety(enforce))) {
           return run(input, options);
         }

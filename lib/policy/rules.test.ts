@@ -4,6 +4,7 @@ import { classifyBackgroundTool } from "@/lib/policy/classify";
 import {
   DEFAULT_BUSINESS_POLICY,
   evaluateBackgroundAction,
+  hardRestrictionHolds,
   parseBusinessPolicy,
 } from "@/lib/policy/rules";
 
@@ -86,5 +87,17 @@ describe("evaluateBackgroundAction", () => {
       surface: "daily-check",
     });
     assert.equal(result.decision, "queue");
+    assert.equal(hardRestrictionHolds(result), true);
+  });
+
+  it("keeps payments and deletions queued even if a mode would allow them", () => {
+    const result = evaluateBackgroundAction({
+      name: "chusky_buy",
+      payload: {},
+      policy: parseBusinessPolicy({ autoApprove: ["pay"] }),
+      surface: "event",
+    });
+    assert.equal(result.action, "pay");
+    assert.equal(hardRestrictionHolds(result), true);
   });
 });

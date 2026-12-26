@@ -7,6 +7,7 @@ export async function chatToolApprovalStep(input: {
   payload: Record<string, unknown>;
   toolName: string;
   userId: string;
+  userRequest?: string | null;
 }): Promise<"user-approval" | "approved"> {
   "use step";
 

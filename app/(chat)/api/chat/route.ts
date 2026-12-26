@@ -336,6 +336,11 @@ export async function POST(request: Request) {
       });
     }
 
+    const latestUserText =
+      message?.role === "user"
+        ? historyMessageText(message as ChatMessage)
+        : "";
+
     const modelConfig = chatModels.find((m) => m.id === chatModel);
     const modelCapabilities = await getCapabilities();
     const capabilities = modelCapabilities[chatModel];
@@ -431,10 +436,6 @@ export async function POST(request: Request) {
         throw new Error("Hint-only tools cannot run.");
       });
       const contextParts = await loadAgentContextParts(session.user.id);
-      const latestUserText =
-        message?.role === "user"
-          ? historyMessageText(message as ChatMessage)
-          : "";
       const instructions = await withRoutedSkill(
         systemPrompt({
           agentContext: contextParts.stable,
@@ -457,6 +458,7 @@ export async function POST(request: Request) {
         { chatId: id, userId: session.user.id }
       );
       await rememberPreloadedSkill(session.user.id, id, instructions);
+      durableContext.instructions = instructions;
 
       const run = await start(durableChatTurn, [
         {
@@ -622,18 +624,20 @@ export async function POST(request: Request) {
         };
         // Every tool is registered here. The model sees hints for the rest
         // and loads full schemas with findTools (see lib/ai/tool-pool.ts).
+        const toolContext = {
+          chatId: id,
+          includeChusky: true,
+          instructions: "",
+          modelId: chatModel,
+          providerOptions,
+          supportsTools,
+          timeZone: userTimeZone ?? undefined,
+          userId: session.user.id,
+          userType,
+        };
         const registeredTools = buildChatTools({
           apps: appsTools,
-          context: {
-            chatId: id,
-            includeChusky: true,
-            modelId: chatModel,
-            providerOptions,
-            supportsTools,
-            timeZone: userTimeZone ?? undefined,
-            userId: session.user.id,
-            userType,
-          },
+          context: toolContext,
           dataStream,
           session,
         });
@@ -678,6 +682,7 @@ export async function POST(request: Request) {
               { chatId: id, userId: session.user.id }
             );
             await rememberPreloadedSkill(session.user.id, id, routed);
+            toolContext.instructions = routed;
             return routed;
           })(),
           messages: modelMessages,
@@ -812,7 +817,8 @@ export async function POST(request: Request) {
           toolApproval: toolApprovalRulesFor(
             session.user.id,
             Object.keys(tools),
-            id
+            id,
+            latestUserText
           ),
           tools,
         });
