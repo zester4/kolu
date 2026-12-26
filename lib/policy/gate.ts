@@ -1,10 +1,12 @@
 import "server-only";
 
 import type { ToolSet } from "ai";
+import { isDecisionsEnabled } from "@/lib/decisions/config";
 import {
   shouldAutoApproveQueuedAction,
   shouldHoldForSafety,
 } from "@/lib/decisions/enforce";
+import { unifiedApprovalDecision } from "@/lib/decisions/unified";
 import { createApproval } from "@/lib/missions/store";
 import { actionIdempotencyKey } from "@/lib/policy/hash";
 import {
@@ -15,6 +17,7 @@ import {
 } from "@/lib/policy/rules";
 import { loadBusinessPolicy } from "@/lib/policy/store";
 import type { BackgroundSurface } from "@/lib/policy/surfaces";
+import { withSkillGate } from "@/lib/skills/gate";
 
 type GateContext = {
   chatId: string | null;
@@ -37,7 +40,10 @@ export async function gateBackgroundTools(
   for (const [name, definition] of Object.entries(tools)) {
     gated[name] = gateOneTool(name, definition, context, policy.autoApprove);
   }
-  return gated;
+  return withSkillGate(gated, {
+    scope: context.recipeRunId ?? context.chatId ?? context.userId,
+    userId: context.userId,
+  });
 }
 
 export function gateOneTool(
@@ -72,11 +78,21 @@ export function gateOneTool(
         userRequest: context.userRequest,
       };
       const held = await shouldHoldForSafety(enforce);
-      if (!held && evaluated.decision === "run") {
-        return original.execute?.(input, options);
-      }
-      if (!held && (await shouldAutoApproveQueuedAction(enforce))) {
-        return original.execute?.(input, options);
+      if (isDecisionsEnabled()) {
+        const unified = await unifiedApprovalDecision({
+          ...enforce,
+          userId: context.userId,
+        });
+        if (unified.allow) {
+          return original.execute?.(input, options);
+        }
+      } else {
+        if (!held && evaluated.decision === "run") {
+          return original.execute?.(input, options);
+        }
+        if (!held && (await shouldAutoApproveQueuedAction(enforce))) {
+          return original.execute?.(input, options);
+        }
       }
       const approval = await createApproval({
         action: evaluated.action,

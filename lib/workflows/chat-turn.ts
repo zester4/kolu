@@ -98,7 +98,11 @@ export async function durableChatTurn(input: DurableChatInput) {
     // No telemetry integration is registered. With telemetry on, the SDK
     // sends each error to a step, and a gateway error object cannot be stored.
     telemetry: { isEnabled: false },
-    toolApproval: durableToolApprovalRules(input.context.userId),
+    toolApproval: durableToolApprovalRules(
+      input.context.userId,
+      input.manifest.map((entry) => entry.name),
+      input.context.chatId
+    ),
     tools,
   });
 

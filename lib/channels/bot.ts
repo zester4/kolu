@@ -533,13 +533,18 @@ async function runLegacyChannelTurn(
       userId: input.userId,
     }),
   };
+  const { withSkillGate } = await import("@/lib/skills/gate");
+  const gatedTools = withSkillGate(tools, {
+    scope: input.chatId,
+    userId: input.userId,
+  });
   const result = await generateText({
     instructions: input.instructions,
     messages: input.messages,
     model: getLanguageModel(unattendedModelId()),
     repairToolCall: repairInvalidToolInput,
     stopWhen: [stepCountIs(CHAT_MAX_STEPS), stallStopWhen()],
-    tools,
+    tools: gatedTools,
   });
   const reply =
     capHandoffNote({

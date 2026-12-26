@@ -28,10 +28,18 @@ Parser rules ([`lib/skills/parse.ts`](../lib/skills/parse.ts), [`lib/skills/buil
 
 - Always-on skills are inlined in every prompt.
 - Other skills are listed by name and description only as needed. The agent uses `find_skill`, `list_skills`, `load_skill`, and `read_skill_resource`.
-- Ordinary tool calls the model already knows do not need a skill lookup first.
+- Before any other tool runs, [`withSkillGate`](../lib/skills/gate.ts) requires a matching skill to be loaded. The refusal status is `skill_required`.
+- Skill tools, `findTools`, and a few bookkeeping tools are exempt.
+- A loaded skill is remembered for the task scope in `SkillLoad` (migration `0071`) and reused while that task continues.
+- If no skill matches, the agent may use professional judgment.
+- Jev can pick the skill when decisions are on. If Jev is off, times out, or is uncertain, keyword search is the fallback.
+- The skill rule stays on when `DECISIONS_ENABLED` is off.
 - Resource paths must stay inside the skill's own folders.
+- Skill names may start with a digit, so packs such as `1password` load.
 
-When decisions are on, Jev may pre-load one skill body into the instructions. See [decisions.md](decisions.md).
+The catalog currently holds 405 skills: the original 205 plus 200 from the batch-2 pack. There were no folder-name overlaps.
+
+When decisions are on, Jev may also pre-load one skill body into the instructions. See [decisions.md](decisions.md).
 
 ## Mission operator skill
 

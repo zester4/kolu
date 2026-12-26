@@ -56,6 +56,8 @@ import { withStoredFileRefs } from "@/lib/files/body-files";
 import { forgeEnabled } from "@/lib/forge/sdk";
 import { createProactiveTools } from "@/lib/proactive/tools";
 import { reachEnabled } from "@/lib/reach/sdk";
+import { withSkillGate } from "@/lib/skills/gate";
+import { rememberSkill } from "@/lib/skills/loaded-store";
 import { tinyfishEnabled } from "@/lib/tinyfish/client";
 import type { ChatMessage } from "@/lib/types";
 
@@ -144,5 +146,20 @@ export function buildChatTools({
     requestSuggestions: requestSuggestions({ dataStream, modelId, session }),
     updateDocument: updateDocument({ dataStream, modelId, session }),
   };
-  return toolsForUserType(withStoredFileRefs(tools, userId), context.userType);
+  const visible = toolsForUserType(
+    withStoredFileRefs(tools, userId),
+    context.userType
+  );
+  return withSkillGate(visible, { scope: chatId, userId });
+}
+
+export async function rememberPreloadedSkill(
+  userId: string,
+  chatId: string,
+  instructions: string
+): Promise<void> {
+  const match = instructions.match(/## Pre-loaded skill: ([a-z0-9-]+)/);
+  if (match?.[1]) {
+    await rememberSkill(userId, chatId, match[1]);
+  }
 }

@@ -44,7 +44,12 @@ async function eventTools(userId: string, chatId: string): Promise<ToolSet> {
     surface: "event",
     userId,
   });
-  return { ...extras, ...appTools };
+  const { skillTools } = await import("@/lib/ai/tools/skill-tools");
+  const { withSkillGate } = await import("@/lib/skills/gate");
+  return withSkillGate(
+    { ...skillTools, ...extras, ...appTools },
+    { scope: chatId, userId }
+  );
 }
 
 export async function resolveEventToolManifestStep({
