@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { PageFrame, PageSkeleton } from "@/components/admin/owner-page";
 import { GroupList, Kpi, number, Panel } from "@/components/admin/panels";
 import { requirePlatformOwner } from "@/lib/admin/guard";
 import { loadOperations } from "@/lib/admin/operations";
@@ -19,15 +20,7 @@ async function OperationsContent() {
   );
 
   return (
-    <div className="space-y-5">
-      <header>
-        <h1 className="font-semibold text-2xl tracking-tight">Operations</h1>
-        <p className="mt-1 text-muted-foreground text-sm">
-          What the agents are doing right now. Counts only, no message or
-          mission text.
-        </p>
-      </header>
-
+    <>
       <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Kpi
           label="Missions"
@@ -96,33 +89,19 @@ async function OperationsContent() {
           </p>
         </Panel>
       </section>
-    </div>
-  );
-}
-
-function OperationsSkeleton() {
-  return (
-    <div aria-busy="true" className="space-y-5">
-      <div className="h-14 w-64 animate-pulse rounded-xl bg-muted" />
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {Array.from({ length: 4 }, (_, i) => (
-          <div
-            className="h-24 animate-pulse rounded-xl bg-muted"
-            // biome-ignore lint/suspicious/noArrayIndexKey: static placeholder
-            key={i}
-          />
-        ))}
-      </div>
-    </div>
+    </>
   );
 }
 
 export default function OperationsPage() {
   return (
-    <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
-      <Suspense fallback={<OperationsSkeleton />}>
+    <PageFrame
+      description="What the agents are doing right now. Counts only, no message or mission text."
+      title="Operations"
+    >
+      <Suspense fallback={<PageSkeleton />}>
         <OperationsContent />
       </Suspense>
-    </main>
+    </PageFrame>
   );
 }

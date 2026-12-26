@@ -19,7 +19,7 @@ export async function OwnerShell({ children }: { children: React.ReactNode }) {
   return (
     <SidebarProvider defaultOpen={defaultOpen}>
       <OwnerSidebar />
-      <SidebarInset>
+      <SidebarInset className="min-w-0 overflow-x-hidden">
         <header className="sticky top-0 z-10 flex h-12 items-center gap-2 border-border border-b bg-background/95 px-3 backdrop-blur">
           <SidebarTrigger />
           <span className="font-medium text-sm">Owner</span>

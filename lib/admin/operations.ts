@@ -2,10 +2,9 @@ import "server-only";
 
 import { sql } from "drizzle-orm";
 import { db } from "@/lib/db/queries";
-import { maskEmail } from "./metrics";
 
-// Read-only owner queries for the Operations and Accounts pages. They return
-// counts and masked fields only: no message text, call transcripts, mission
+// Read-only owner queries for the Operations page. They return
+// counts only: no message text, call transcripts, mission
 // goals, meeting links, or lead contact details. Each runs only after the owner
 // check in the owner shell.
 
@@ -126,50 +125,4 @@ export async function loadOperations(): Promise<Operations> {
     touches7d,
     workspaceRoles,
   };
-}
-
-export type AccountRow = {
-  id: string;
-  email: string;
-  createdAt: Date;
-  onboarded: boolean;
-  verified: boolean;
-  plan: string | null;
-  status: string | null;
-  chats: number;
-  calls: number;
-  missions: number;
-};
-
-// The most recent accounts, newest first. Emails are masked, as on the overview.
-export async function loadAccounts(limit = 100): Promise<AccountRow[]> {
-  const result = await db.execute(sql`
-    select
-      u.id::text as id,
-      u.email as email,
-      u."createdAt" as "createdAt",
-      u."onboardedAt" is not null as onboarded,
-      u."emailVerified" as verified,
-      u."subscriptionPlan" as plan,
-      u."subscriptionStatus" as status,
-      (select count(*)::int from "Chat" c where c."userId" = u.id) as chats,
-      (select count(*)::int from "VoiceCall" v where v."userId" = u.id) as calls,
-      (select count(*)::int from "Mission" m where m."userId" = u.id) as missions
-    from "User" u
-    where u.email !~ '^guest-[0-9]+$'
-    order by u."createdAt" desc
-    limit ${limit}
-  `);
-  return rowsOf<Record<string, unknown>>(result).map((r) => ({
-    calls: Number(r.calls),
-    chats: Number(r.chats),
-    createdAt: new Date(r.createdAt as string),
-    email: maskEmail(String(r.email ?? "")),
-    id: String(r.id),
-    missions: Number(r.missions),
-    onboarded: Boolean(r.onboarded),
-    plan: (r.plan as string | null) ?? null,
-    status: (r.status as string | null) ?? null,
-    verified: Boolean(r.verified),
-  }));
 }

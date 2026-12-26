@@ -3,7 +3,6 @@
 import {
   ActivityIcon,
   BellIcon,
-  CreditCardIcon,
   FilterIcon,
   LayoutDashboardIcon,
   PhoneIcon,
@@ -13,6 +12,8 @@ import {
   WalletIcon,
 } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useCallback } from "react";
 import {
   Sidebar,
   SidebarContent,
@@ -23,24 +24,27 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
+  useSidebar,
 } from "@/components/ui/sidebar";
 
-// Owner-only navigation, separate from the chat sidebar. Some entries are pages;
-// the overview entries jump to panels on the overview page.
+// Owner-only navigation, separate from the chat sidebar. Each entry is its own page.
 const sections = [
   { href: "/yed/admin", icon: LayoutDashboardIcon, label: "Overview" },
   { href: "/yed/admin/accounts", icon: UsersIcon, label: "Accounts" },
+  { href: "/yed/admin/calls", icon: PhoneIcon, label: "Calls" },
+  { href: "/yed/admin/revenue", icon: WalletIcon, label: "Revenue" },
+  { href: "/yed/admin/alerts", icon: BellIcon, label: "Alerts" },
+  { href: "/yed/admin/funnel", icon: FilterIcon, label: "Funnel" },
+  { href: "/yed/admin/cohorts", icon: TableIcon, label: "Cohorts" },
+  { href: "/yed/admin/activity", icon: ActivityIcon, label: "Activity" },
   { href: "/yed/admin/operations", icon: ServerIcon, label: "Operations" },
-  { href: "/yed/admin#calls", icon: PhoneIcon, label: "Calls" },
-  { href: "/yed/admin#margin", icon: WalletIcon, label: "Margin" },
-  { href: "/yed/admin#plans", icon: CreditCardIcon, label: "Plans" },
-  { href: "/yed/admin#alerts", icon: BellIcon, label: "Alerts" },
-  { href: "/yed/admin#funnel", icon: FilterIcon, label: "Funnel" },
-  { href: "/yed/admin#cohorts", icon: TableIcon, label: "Cohorts" },
-  { href: "/yed/admin#activity", icon: ActivityIcon, label: "Live activity" },
 ];
 
 export function OwnerSidebar() {
+  const pathname = usePathname();
+  const { setOpenMobile } = useSidebar();
+  const closeDrawer = useCallback(() => setOpenMobile(false), [setOpenMobile]);
+
   return (
     <Sidebar>
       <SidebarHeader className="p-3">
@@ -55,10 +59,14 @@ export function OwnerSidebar() {
             <SidebarMenu>
               {sections.map((section) => {
                 const Icon = section.icon;
+                const active =
+                  section.href === "/yed/admin"
+                    ? pathname === "/yed/admin"
+                    : pathname.startsWith(section.href);
                 return (
-                  <SidebarMenuItem key={section.label}>
-                    <SidebarMenuButton asChild>
-                      <Link href={section.href}>
+                  <SidebarMenuItem key={section.href}>
+                    <SidebarMenuButton asChild isActive={active}>
+                      <Link href={section.href} onClick={closeDrawer}>
                         <Icon />
                         {section.label}
                       </Link>

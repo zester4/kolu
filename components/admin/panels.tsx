@@ -26,18 +26,20 @@ export function Panel({
 }: {
   id?: string;
   title: string;
-  note?: string;
+  note?: React.ReactNode;
   children: React.ReactNode;
   className?: string;
 }) {
   return (
     <section
-      className={`scroll-mt-16 rounded-xl border border-border bg-card p-4 shadow-sm ${className}`}
+      className={`min-w-0 scroll-mt-16 rounded-xl border border-border bg-card p-4 shadow-sm ${className}`}
       id={id}
     >
       <header className="mb-3 flex items-baseline justify-between gap-4">
         <h2 className="font-medium text-base">{title}</h2>
-        {note ? <p className="text-muted-foreground text-xs">{note}</p> : null}
+        {note ? (
+          <div className="text-muted-foreground text-xs">{note}</div>
+        ) : null}
       </header>
       {children}
     </section>

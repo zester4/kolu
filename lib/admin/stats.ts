@@ -9,20 +9,20 @@ import {
   cohortCell,
   type FeedItem,
   fillDays,
-  maskEmail,
   mergeFeed,
   revenueFromSubscriptions,
   type SubscriptionRow,
 } from "./metrics";
 
-// Every loader here runs only after requirePlatformOwner(). They read counts and
-// recent rows, never message text or call transcripts.
+// Every loader here runs only inside the owner shell, after requirePlatformOwner().
+// They read counts and recent rows, never message text or call transcripts.
+// Guest sessions create a User row with a guest-<digits> email. They are not
+// sign-ups, so every count below leaves them out. The guest count is kept apart.
 
 const GUEST = sql`${user.email} ~ '^guest-[0-9]+$'`;
+const REAL = sql`not (${GUEST})`;
 
-type Rows<T> = T[];
-
-function rowsOf<T>(result: unknown): Rows<T> {
+function rowsOf<T>(result: unknown): T[] {
   return Array.from(result as Iterable<T>);
 }
 
@@ -40,14 +40,14 @@ export type Totals = {
 export async function loadTotals(): Promise<Totals> {
   const [row] = await db
     .select({
-      accounts: sql<number>`count(*)::int`,
+      accounts: sql<number>`count(*) filter (where ${REAL})::int`,
       guests: sql<number>`count(*) filter (where ${GUEST})::int`,
-      newLast7Days: sql<number>`count(*) filter (where ${user.createdAt} > now() - interval '7 days')::int`,
-      newLast30Days: sql<number>`count(*) filter (where ${user.createdAt} > now() - interval '30 days')::int`,
-      newPrev7Days: sql<number>`count(*) filter (where ${user.createdAt} > now() - interval '14 days' and ${user.createdAt} <= now() - interval '7 days')::int`,
-      onboarded: sql<number>`count(*) filter (where ${user.onboardedAt} is not null)::int`,
+      newLast7Days: sql<number>`count(*) filter (where ${REAL} and ${user.createdAt} > now() - interval '7 days')::int`,
+      newLast30Days: sql<number>`count(*) filter (where ${REAL} and ${user.createdAt} > now() - interval '30 days')::int`,
+      newPrev7Days: sql<number>`count(*) filter (where ${REAL} and ${user.createdAt} > now() - interval '14 days' and ${user.createdAt} <= now() - interval '7 days')::int`,
+      onboarded: sql<number>`count(*) filter (where ${REAL} and ${user.onboardedAt} is not null)::int`,
       pendingDeletion: sql<number>`count(*) filter (where ${user.deletionRequestedAt} is not null)::int`,
-      verified: sql<number>`count(*) filter (where ${user.emailVerified} and not (${GUEST}))::int`,
+      verified: sql<number>`count(*) filter (where ${REAL} and ${user.emailVerified})::int`,
     })
     .from(user);
   return {
@@ -126,6 +126,7 @@ export async function loadCohorts(now: Date): Promise<CohortRow[]> {
       count(*) filter (where exists (select 1 from "Chat" c where c."userId" = u.id and c."createdAt" >= u."createdAt" + interval '21 days' and c."createdAt" < u."createdAt" + interval '28 days'))::int as w3
     from "User" u
     where u."createdAt" > now() - interval '8 weeks'
+      and u."email" !~ '^guest-[0-9]+$'
     group by 1
     order by 1
   `);
@@ -184,27 +185,30 @@ export async function loadAlerts(
   });
 }
 
-export async function loadFeed(limit = 40): Promise<FeedItem[]> {
+// Newest first. Each source is capped, then the merged list is capped again.
+// Emails are shown in full for now; masking is to be revisited.
+export async function loadFeed(limit = 300): Promise<FeedItem[]> {
   const result = await db.execute(sql`
     (select 'signup' as kind, u."createdAt" as at, u.email as who, 'New account' as detail
-       from "User" u where u."createdAt" > now() - interval '3 days'
-       order by u."createdAt" desc limit 20)
+       from "User" u
+       where u."createdAt" > now() - interval '30 days' and u.email !~ '^guest-[0-9]+$'
+       order by u."createdAt" desc limit 150)
     union all
     (select 'call' as kind, v."createdAt" as at, coalesce(u.email, '') as who,
        v."direction" || ' · ' || v."status" || coalesce(' · ' || v."endedReason", '') as detail
        from "VoiceCall" v left join "User" u on u.id = v."userId"
-       order by v."createdAt" desc limit 20)
+       order by v."createdAt" desc limit 150)
     union all
     (select 'failure' as kind, f."createdAt" as at, coalesce(u.email, '') as who,
-       f."source" || ': ' || left(f."error", 140) as detail
+       f."source" || ': ' || left(f."error", 160) as detail
        from "BackgroundFailure" f left join "User" u on u.id = f."userId"
-       order by f."createdAt" desc limit 20)
+       order by f."createdAt" desc limit 150)
   `);
   const items = rowsOf<Record<string, unknown>>(result).map((r) => ({
     at: new Date(r.at as string),
     detail: String(r.detail ?? ""),
     kind: r.kind as FeedItem["kind"],
-    who: maskEmail(String(r.who ?? "")),
+    who: String(r.who ?? ""),
   }));
   return mergeFeed(items, limit);
 }
