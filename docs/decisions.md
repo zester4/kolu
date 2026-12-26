@@ -13,7 +13,7 @@ The main chat model is slow and expensive for small yes/no or pick-one questions
 - Does this untrusted text look like prompt injection?
 - May this queued or approval-gated action run without asking the owner?
 
-Business policy in [`lib/policy/`](../lib/policy/) still runs first. Decisions can **lift** a queued action to run, or **hold** an otherwise automatic run when injection is detected. They do not replace the policy tables.
+`User.approvalMode` is the single source of truth for the three modes. When decisions are on, [`unifiedApprovalDecision`](../lib/decisions/unified.ts) decides whether a mutating action may run. Reads and drafts still run. When `DECISIONS_ENABLED` is off, the previous policy and the old chat waits (purchases and `callPlace`) return.
 
 ## Architecture
 
@@ -203,14 +203,9 @@ The API requires a session. `GET` and `PATCH` return `{ approvalMode, decisionsE
 
 ### Where the mode is enforced
 
-**Chat tool approvals.** [`chat-approval.ts`](../lib/decisions/chat-approval.ts) wraps only:
+**Chat tool approvals.** When decisions are off, [`chat-approval.ts`](../lib/decisions/chat-approval.ts) still waits only for Chusky purchase tools and `callPlace`. When decisions are on, every tool on the turn is listed and `decideChatToolApproval` classifies it. Reads and drafts run. Mutating tools, including Composio sends and `COMPOSIO_MULTI_EXECUTE_TOOL`, follow the owner's mode. If a relevant skill is not loaded yet, the approval step returns `approved` so execute can return `skill_required` instead of asking the owner to approve an action that cannot run.
 
-- `chusky_buy` (when `confirm === true`)
-- `chusky_pay_arm`
-- `chusky_pay_confirm_order`
-- `callPlace`
-
-If the base rule already returns `approved`, the gate is skipped. Otherwise `approve_for_me` or `auto` can turn `user-approval` into `approved`. Non-`callPlace` wrapped tools are passed to the gate as `action: "pay"`. Durable chat uses the same set through `durableToolApprovalRules`.
+Durable chat uses `durableToolApprovalRules` with the turn's tool names.
 
 **Background tools.** [`lib/policy/gate.ts`](../lib/policy/gate.ts) evaluates business policy first. If safety holds, the action queues. If policy says run and safety is clear, it runs. If policy says queue, `shouldAutoApproveQueuedAction` may lift it.
 
@@ -316,8 +311,8 @@ Related: `lib/ai/tool-approvals.test.ts` checks that chat routes use `toolApprov
 
 ## Known limitations
 
-- Chat Jev approvals apply only to the Chusky purchase tools and `callPlace`.
-- `auto` skips the critical blocklist.
+- `auto` skips the critical blocklist. The injection guard still applies.
+- Live voice and meeting tools queue a mutating action for later owner approval; they cannot show the chat Allow/Deny card during the call.
 - `always_ask` does not run the approval-gate safety call; background `shouldHoldForSafety` still can.
 - Event triage can skip `fyi` events, and it ignores the urgency score.
 - Skill categories are first-letter buckets.

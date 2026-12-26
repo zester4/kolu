@@ -15,7 +15,11 @@ import { createResumableStreamContext } from "resumable-stream";
 import { start } from "workflow/api";
 import { auth, type UserType } from "@/app/(auth)/auth";
 import { loadAgentContextParts } from "@/lib/ai/agent-context";
-import { buildChatTools, type ChatToolContext } from "@/lib/ai/chat-tools";
+import {
+  buildChatTools,
+  type ChatToolContext,
+  rememberPreloadedSkill,
+} from "@/lib/ai/chat-tools";
 import { compactDroppedHistory } from "@/lib/ai/cross-channel";
 import { maxMessagesPerHour } from "@/lib/ai/entitlements";
 import { generateTitleFromUserMessage } from "@/lib/ai/generate-title";
@@ -452,6 +456,7 @@ export async function POST(request: Request) {
         latestUserText,
         { chatId: id, userId: session.user.id }
       );
+      await rememberPreloadedSkill(session.user.id, id, instructions);
 
       const run = await start(durableChatTurn, [
         {
@@ -644,33 +649,37 @@ export async function POST(request: Request) {
           // Tool schemas go only to models the gateway reports as tool-capable
           // (see prepareStep). Sending them to a model without tool support
           // makes the provider reject the whole request.
-          instructions: await withRoutedSkill(
-            systemPrompt({
-              agentContext: (await loadAgentContextParts(session.user.id))
-                .stable,
-              currentTime: [
-                (await loadAgentContextParts(session.user.id)).currentTime,
-                compactedHistory,
-              ]
-                .filter(Boolean)
-                .join("\n\n"),
-              hasAppsTools: Object.keys(appsTools).length > 0,
-              isGuest: userType === "guest",
-              memoryFiles,
-              requestHints,
-              supportsTools,
-              toolHints: [
-                supportsTools && CHUSKY_ENABLED() ? CHUSKY_GUIDE : "",
-                toolHintsPrompt(tools),
-              ]
-                .filter(Boolean)
-                .join("\n"),
-            }),
-            message?.role === "user"
-              ? historyMessageText(message as ChatMessage)
-              : "",
-            { chatId: id, userId: session.user.id }
-          ),
+          instructions: await (async () => {
+            const routed = await withRoutedSkill(
+              systemPrompt({
+                agentContext: (await loadAgentContextParts(session.user.id))
+                  .stable,
+                currentTime: [
+                  (await loadAgentContextParts(session.user.id)).currentTime,
+                  compactedHistory,
+                ]
+                  .filter(Boolean)
+                  .join("\n\n"),
+                hasAppsTools: Object.keys(appsTools).length > 0,
+                isGuest: userType === "guest",
+                memoryFiles,
+                requestHints,
+                supportsTools,
+                toolHints: [
+                  supportsTools && CHUSKY_ENABLED() ? CHUSKY_GUIDE : "",
+                  toolHintsPrompt(tools),
+                ]
+                  .filter(Boolean)
+                  .join("\n"),
+              }),
+              message?.role === "user"
+                ? historyMessageText(message as ChatMessage)
+                : "",
+              { chatId: id, userId: session.user.id }
+            );
+            await rememberPreloadedSkill(session.user.id, id, routed);
+            return routed;
+          })(),
           messages: modelMessages,
           model: getLanguageModel(chatModel),
           onAbort() {
@@ -800,7 +809,11 @@ export async function POST(request: Request) {
             functionId: "stream-text",
             isEnabled: isProductionEnvironment,
           },
-          toolApproval: toolApprovalRulesFor(session.user.id),
+          toolApproval: toolApprovalRulesFor(
+            session.user.id,
+            Object.keys(tools),
+            id
+          ),
           tools,
         });
 

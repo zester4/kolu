@@ -1,17 +1,19 @@
-import { chuskyApprovalRules } from "@/lib/ai/tools/chuskybrowser/approval-rules";
 import { chatToolApprovalStep } from "@/lib/workflows/chat-approval-step";
 
-const TOOL_NAMES = [...Object.keys(chuskyApprovalRules), "callPlace"] as const;
-
-// Same tools as toolApprovalRules, but each decision can consult Jev when
-// DECISIONS_ENABLED is on. The step keeps database and gateway calls out of
-// the workflow body.
-export function durableToolApprovalRules(userId: string) {
+// Durable chat evaluates tool approval inside the workflow. The caller passes
+// every tool name on the turn so Composio and native writes use the same modes
+// as the legacy purchase and call tools.
+export function durableToolApprovalRules(
+  userId: string,
+  toolNames: string[] = [],
+  chatId?: string | null
+) {
+  const names = [...new Set(toolNames)];
   return Object.fromEntries(
-    TOOL_NAMES.map((toolName) => [
+    names.map((toolName) => [
       toolName,
       (payload: Record<string, unknown>) =>
-        chatToolApprovalStep({ payload, toolName, userId }),
+        chatToolApprovalStep({ chatId, payload, toolName, userId }),
     ])
   );
 }

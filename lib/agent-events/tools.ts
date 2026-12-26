@@ -6,10 +6,12 @@ import { getAppsAgentTools } from "@/lib/ai/tools/apps";
 import { createCalendarTools } from "@/lib/ai/tools/calendar";
 import { createMissionTools } from "@/lib/ai/tools/missions";
 import { createTimerTools } from "@/lib/ai/tools/timers";
+import { isDecisionsEnabled } from "@/lib/decisions/config";
 import {
   shouldAutoApproveQueuedAction,
   shouldHoldForSafety,
 } from "@/lib/decisions/enforce";
+import { unifiedApprovalDecision } from "@/lib/decisions/unified";
 import { nativeMissionTools } from "@/lib/missions/native-tools";
 import { createApproval } from "@/lib/missions/store";
 import { gateBackgroundTools } from "@/lib/policy/gate";
@@ -77,7 +79,12 @@ export function gateEventTool(
       if (!run) {
         return;
       }
-      if (evaluated.decision === "run" && !queueAlways) {
+      if (isDecisionsEnabled() && !queueAlways) {
+        const unified = await unifiedApprovalDecision(enforce);
+        if (unified.allow) {
+          return run(input, options);
+        }
+      } else if (evaluated.decision === "run" && !queueAlways) {
         if (!(await shouldHoldForSafety(enforce))) {
           return run(input, options);
         }
