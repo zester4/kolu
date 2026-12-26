@@ -42,6 +42,8 @@ import { getUserTimeZone } from "@/lib/business/store";
 import { localDay, zoneOrUtc } from "@/lib/dashboard/zone";
 import { db } from "@/lib/db/queries";
 import { autopilot } from "@/lib/db/schema";
+import { checkSafety } from "@/lib/decisions/safety-guard";
+import { withRoutedSkill } from "@/lib/decisions/skill-router";
 import { notifyOwnerNow } from "@/lib/owner/notify";
 import { gateBackgroundTools } from "@/lib/policy/gate";
 import { skillInstructions } from "@/lib/skills/catalog";
@@ -195,15 +197,21 @@ async function runCycle(options: CycleOptions) {
   const today = localDay(now, zone);
 
   if (isWatchKind(status.kind)) {
-    const { text, usage } = await generate({
-      instructions: CYCLE_INSTRUCTIONS,
-      prompt: buildWatchPrompt(status.kind as Exclude<AutopilotKind, "leads">, {
+    const watchPrompt = buildWatchPrompt(
+      status.kind as Exclude<AutopilotKind, "leads">,
+      {
         goal: status.goal,
         previousReport: status.lastReport,
         profile: row?.profile ?? {},
         sources: normalizeSources(profileSources(row?.profile)),
         today,
+      }
+    );
+    const { text, usage } = await generate({
+      instructions: await withRoutedSkill(CYCLE_INSTRUCTIONS, watchPrompt, {
+        userId,
       }),
+      prompt: watchPrompt,
       stopWhen: [stepCountIs(AUTOPILOT_MAX_STEPS), stallStopWhen()],
       tools,
     });
@@ -249,18 +257,28 @@ async function runCycle(options: CycleOptions) {
     return { ran: false as const, why: decision.why };
   }
 
+  const stagePrompt = buildStagePrompt(decision.stage as LeadStage, {
+    channels: row?.channels ?? [],
+    deadline: row?.deadline ? localDay(row.deadline, zone) : null,
+    goal: status.goal,
+    profile: row?.profile ?? {},
+    remaining: status.remaining,
+    sources: normalizeSources(profileSources(row?.profile)),
+    target: status.target,
+    today,
+  });
+  const leadSafety = await checkSafety(stagePrompt, { userId });
+  if (leadSafety.blocked) {
+    return {
+      ran: false as const,
+      why: "Lead content failed the injection guard.",
+    };
+  }
   const { text, usage } = await generate({
-    instructions: CYCLE_INSTRUCTIONS,
-    prompt: buildStagePrompt(decision.stage as LeadStage, {
-      channels: row?.channels ?? [],
-      deadline: row?.deadline ? localDay(row.deadline, zone) : null,
-      goal: status.goal,
-      profile: row?.profile ?? {},
-      remaining: status.remaining,
-      sources: normalizeSources(profileSources(row?.profile)),
-      target: status.target,
-      today,
+    instructions: await withRoutedSkill(CYCLE_INSTRUCTIONS, stagePrompt, {
+      userId,
     }),
+    prompt: stagePrompt,
     stopWhen: [stepCountIs(AUTOPILOT_MAX_STEPS), stallStopWhen()],
     tools,
   });

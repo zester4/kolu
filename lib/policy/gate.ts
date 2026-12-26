@@ -1,6 +1,10 @@
 import "server-only";
 
 import type { ToolSet } from "ai";
+import {
+  shouldAutoApproveQueuedAction,
+  shouldHoldForSafety,
+} from "@/lib/decisions/enforce";
 import { createApproval } from "@/lib/missions/store";
 import { actionIdempotencyKey } from "@/lib/policy/hash";
 import {
@@ -17,7 +21,9 @@ type GateContext = {
   missionId?: string | null;
   recipeRunId?: string | null;
   surface: BackgroundSurface;
+  untrustedContent?: string | null;
   userId: string;
+  userRequest?: string | null;
 };
 
 // Wraps every executable tool so high-impact actions are decided in code, not
@@ -55,7 +61,21 @@ export function gateOneTool(
         policy: parseBusinessPolicy({ autoApprove: [...autoApprove] }),
         surface: context.surface,
       });
-      if (evaluated.decision === "run") {
+      const enforce = {
+        action: evaluated.action,
+        chatId: context.chatId,
+        missionId: context.missionId,
+        name,
+        payload: input,
+        untrustedContent: context.untrustedContent,
+        userId: context.userId,
+        userRequest: context.userRequest,
+      };
+      const held = await shouldHoldForSafety(enforce);
+      if (!held && evaluated.decision === "run") {
+        return original.execute?.(input, options);
+      }
+      if (!held && (await shouldAutoApproveQueuedAction(enforce))) {
         return original.execute?.(input, options);
       }
       const approval = await createApproval({

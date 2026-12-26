@@ -8,6 +8,7 @@ import { skillTools } from "@/lib/ai/tools/skill-tools";
 import { skillInstructions } from "@/lib/skills/catalog";
 import { loadAgentContextStep } from "@/lib/workflows/agent-context-step";
 import { creditCheckStep } from "@/lib/workflows/credit-steps";
+import { routeSkillStep } from "@/lib/workflows/decision-steps";
 import {
   finishEventStep,
   handoffUnfinishedEventStep,
@@ -42,6 +43,11 @@ export async function durableEventTurn(input: EventTurnInput) {
   });
 
   const agentContext = await loadAgentContextStep(input.userId);
+  const routedSkill = await routeSkillStep({
+    chatId: input.chatId,
+    task: `${input.triggerSlug}\n${input.eventJson}`,
+    userId: input.userId,
+  });
   const modelId = unattendedModelId();
 
   let reply: string;
@@ -63,7 +69,7 @@ export async function durableEventTurn(input: EventTurnInput) {
 
     const agent = new WorkflowAgent({
       includeMessagesInToolExecution: false,
-      instructions: `${EVENT_INSTRUCTIONS}\n\n${skillInstructions()}\n\n${agentContext}\n\nTrigger: ${input.source} (${input.triggerSlug})\nEvent data:\n${input.eventJson}`,
+      instructions: `${EVENT_INSTRUCTIONS}\n\n${skillInstructions()}\n\n${agentContext}${routedSkill ? `\n\n${routedSkill}` : ""}\n\nTrigger: ${input.source} (${input.triggerSlug})\nEvent data:\n${input.eventJson}`,
       model: modelId,
       // Each model step takes credits from the plan, as a chat turn does. A step that finds none stops
       // the run, and the owner is told (see the catch below).
