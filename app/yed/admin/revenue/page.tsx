@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { PageFrame, PageSkeleton } from "@/components/admin/owner-page";
 import {
@@ -17,6 +18,7 @@ export const metadata: Metadata = {
 };
 
 async function RevenueContent() {
+  await connection();
   const now = new Date();
   const [revenue, cost] = await Promise.all([
     loadRevenue(),

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { PageFrame, PageSkeleton } from "@/components/admin/owner-page";
 import {
@@ -47,6 +48,8 @@ function MoreLink({ href, label }: { href: string; label: string }) {
 }
 
 async function OverviewContent() {
+  // Read request data first, so the current time is not taken at build time.
+  await connection();
   const now = new Date();
   const [totals, revenue, calls, feed] = await Promise.all([
     loadTotals(),
