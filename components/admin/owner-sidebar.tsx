@@ -7,7 +7,9 @@ import {
   FilterIcon,
   LayoutDashboardIcon,
   PhoneIcon,
+  ServerIcon,
   TableIcon,
+  UsersIcon,
   WalletIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -23,10 +25,12 @@ import {
   SidebarRail,
 } from "@/components/ui/sidebar";
 
-// Owner-only navigation. It is separate from the chat sidebar. Each entry jumps
-// to a panel on the overview; more owner pages are added here as they are built.
+// Owner-only navigation, separate from the chat sidebar. Some entries are pages;
+// the overview entries jump to panels on the overview page.
 const sections = [
   { href: "/yed/admin", icon: LayoutDashboardIcon, label: "Overview" },
+  { href: "/yed/admin/accounts", icon: UsersIcon, label: "Accounts" },
+  { href: "/yed/admin/operations", icon: ServerIcon, label: "Operations" },
   { href: "/yed/admin#calls", icon: PhoneIcon, label: "Calls" },
   { href: "/yed/admin#margin", icon: WalletIcon, label: "Margin" },
   { href: "/yed/admin#plans", icon: CreditCardIcon, label: "Plans" },

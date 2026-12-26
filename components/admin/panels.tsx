@@ -323,6 +323,29 @@ export function Feed({ items }: { items: FeedItem[] }) {
   );
 }
 
+// Count per status, largest first. Shows a plain line when there is nothing yet.
+export function GroupList({
+  groups,
+  empty = "Nothing yet",
+}: {
+  groups: { key: string; count: number }[];
+  empty?: string;
+}) {
+  if (groups.length === 0) {
+    return <p className="text-muted-foreground text-sm">{empty}</p>;
+  }
+  return (
+    <ul className="divide-y divide-border text-sm">
+      {groups.map((g) => (
+        <li className="flex justify-between py-2" key={g.key}>
+          <span>{g.key}</span>
+          <span className="tabular-nums">{number(g.count)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function PlanCards({
   plans,
 }: {
