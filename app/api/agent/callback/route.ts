@@ -26,6 +26,7 @@ import { armCalendarReminder } from "@/lib/calendar/service";
 import { postToOwnerChannel } from "@/lib/channels/owner-notify";
 import { saveMessages } from "@/lib/db/queries";
 import type { AgentTimer } from "@/lib/db/schema";
+import { withRoutedSkill } from "@/lib/decisions/skill-router";
 import { gateBackgroundTools } from "@/lib/policy/gate";
 import { alertOwnerFailure } from "@/lib/recovery/alerts";
 import { recordBackgroundFailure } from "@/lib/recovery/failures";
@@ -65,7 +66,11 @@ async function runCheck(timer: AgentTimer): Promise<string> {
     userId: timer.userId,
   });
   const result = await generateText({
-    instructions: `${CHECK_INSTRUCTIONS}\n\n${skillInstructions()}\n\n${toolPoolPrompt(toolHintsPrompt(tools))}`,
+    instructions: await withRoutedSkill(
+      `${CHECK_INSTRUCTIONS}\n\n${skillInstructions()}\n\n${toolPoolPrompt(toolHintsPrompt(tools))}`,
+      timer.payload,
+      { chatId: timer.chatId, userId: timer.userId }
+    ),
     model: getLanguageModel(unattendedModelId()),
     prepareStep: poolPrepareStep(tools),
     prompt: `Check on this: ${timer.payload}`,

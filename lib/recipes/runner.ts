@@ -15,6 +15,7 @@ import { repairInvalidToolInput } from "@/lib/ai/tool-repair";
 import { getAppsAgentTools } from "@/lib/ai/tools/apps";
 import { skillTools } from "@/lib/ai/tools/skill-tools";
 import { entitledPlanFor } from "@/lib/billing/subscriptions";
+import { withRoutedSkill } from "@/lib/decisions/skill-router";
 import { nativeMissionTools } from "@/lib/missions/native-tools";
 import { gateBackgroundTools } from "@/lib/policy/gate";
 import { RECIPES } from "@/lib/recipes/catalog";
@@ -106,7 +107,11 @@ export async function executeRecipeRun(runId: string): Promise<{
   try {
     const tools = await recipeTools(run.userId, run.id);
     const result = await generateText({
-      instructions: `${RECIPE_INSTRUCTIONS}\n\n${skillInstructions()}\n\n${await loadAgentContext(run.userId, new Date())}`,
+      instructions: await withRoutedSkill(
+        `${RECIPE_INSTRUCTIONS}\n\n${skillInstructions()}\n\n${await loadAgentContext(run.userId, new Date())}`,
+        buildRecipePrompt(recipe),
+        { userId: run.userId }
+      ),
       model: getLanguageModel(unattendedModelId()),
       prepareStep: poolPrepareStep(tools),
       prompt: [

@@ -32,6 +32,7 @@ import { collectAttention, weeklyCallCounts } from "@/lib/dashboard/attention";
 import { weekKey } from "@/lib/dashboard/trend-rules";
 import { db } from "@/lib/db/queries";
 import { user } from "@/lib/db/schema";
+import { withRoutedSkill } from "@/lib/decisions/skill-router";
 import { listPendingApprovals } from "@/lib/missions/store";
 import { notifyOwnerNow } from "@/lib/owner/notify";
 import { loadSurfacedAt, markSurfaced } from "@/lib/owner/surfaced";
@@ -313,7 +314,11 @@ async function reviewOwner(userId: string, now: Date, label: string) {
   ];
 
   const result = await generateText({
-    instructions: `${CHECK_INSTRUCTIONS}\n\n${skillInstructions()}\n\n${await loadAgentContext(userId, now)}`,
+    instructions: await withRoutedSkill(
+      `${CHECK_INSTRUCTIONS}\n\n${skillInstructions()}\n\n${await loadAgentContext(userId, now)}`,
+      lines.join("\n"),
+      { userId }
+    ),
     model: getLanguageModel(unattendedModelId()),
     prompt: `${label}. ${hasWork ? "Items to review" : "Nothing new to review. Check the connected apps for anything the owner should know about"}:\n${lines.join("\n")}`,
     repairToolCall: repairInvalidToolInput,

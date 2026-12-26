@@ -6,6 +6,10 @@ import { getAppsAgentTools } from "@/lib/ai/tools/apps";
 import { createCalendarTools } from "@/lib/ai/tools/calendar";
 import { createMissionTools } from "@/lib/ai/tools/missions";
 import { createTimerTools } from "@/lib/ai/tools/timers";
+import {
+  shouldAutoApproveQueuedAction,
+  shouldHoldForSafety,
+} from "@/lib/decisions/enforce";
 import { nativeMissionTools } from "@/lib/missions/native-tools";
 import { createApproval } from "@/lib/missions/store";
 import { gateBackgroundTools } from "@/lib/policy/gate";
@@ -62,8 +66,26 @@ export function gateEventTool(
         policy,
         surface: "event",
       });
-      if ((evaluated.decision === "run" && !queueAlways) || !original.execute) {
-        return original.execute?.(input, options);
+      const enforce = {
+        action: evaluated.action,
+        chatId,
+        name,
+        payload: input,
+        userId,
+      };
+      const run = original.execute;
+      if (!run) {
+        return;
+      }
+      if (evaluated.decision === "run" && !queueAlways) {
+        if (!(await shouldHoldForSafety(enforce))) {
+          return run(input, options);
+        }
+      } else if (
+        !queueAlways &&
+        (await shouldAutoApproveQueuedAction(enforce))
+      ) {
+        return run(input, options);
       }
       const approval = await createApproval({
         action: evaluated.action,
