@@ -9,7 +9,16 @@ import {
   isApprovalMode,
 } from "@/lib/decisions/types";
 
+let approvalModeForTests: ApprovalMode | null = null;
+
+export function setApprovalModeForTests(mode: ApprovalMode | null): void {
+  approvalModeForTests = mode;
+}
+
 export async function loadApprovalMode(userId: string): Promise<ApprovalMode> {
+  if (approvalModeForTests) {
+    return approvalModeForTests;
+  }
   try {
     const [row] = await db
       .select({ approvalMode: user.approvalMode })

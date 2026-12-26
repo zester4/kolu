@@ -521,6 +521,13 @@ async function runLegacyChannelTurn(
       chatId: input.chatId,
       surface: "channel",
       userId: input.userId,
+      userRequest: input.messages
+        .flatMap((entry) =>
+          entry.role === "user" && typeof entry.content === "string"
+            ? [entry.content]
+            : []
+        )
+        .at(-1),
     })),
     ...(await buildEventTools({
       chatId: input.chatId,
@@ -533,13 +540,20 @@ async function runLegacyChannelTurn(
       userId: input.userId,
     }),
   };
+  const { withSkillGate } = await import("@/lib/skills/gate");
+  const gatedTools = withSkillGate(tools, {
+    chatId: input.chatId,
+    instructions: input.instructions,
+    scope: input.chatId,
+    userId: input.userId,
+  });
   const result = await generateText({
     instructions: input.instructions,
     messages: input.messages,
     model: getLanguageModel(unattendedModelId()),
     repairToolCall: repairInvalidToolInput,
     stopWhen: [stepCountIs(CHAT_MAX_STEPS), stallStopWhen()],
-    tools,
+    tools: gatedTools,
   });
   const reply =
     capHandoffNote({

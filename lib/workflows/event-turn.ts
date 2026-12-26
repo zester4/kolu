@@ -4,7 +4,6 @@ import { EVENT_INSTRUCTIONS } from "@/lib/agent-events/instructions";
 import { EVENT_MAX_STEPS } from "@/lib/ai/budgets";
 import { unattendedModelId } from "@/lib/ai/models";
 import { poolPrepareStep, withToolFinder } from "@/lib/ai/tool-pool";
-import { skillTools } from "@/lib/ai/tools/skill-tools";
 import { skillInstructions } from "@/lib/skills/catalog";
 import { loadAgentContextStep } from "@/lib/workflows/agent-context-step";
 import { creditCheckStep } from "@/lib/workflows/credit-steps";
@@ -57,12 +56,15 @@ export async function durableEventTurn(input: EventTurnInput) {
       userId: input.userId,
     });
     const tools: ToolSet = withToolFinder({
-      ...skillTools,
       ...bridgeToolManifest(manifest, (args) =>
         runEventToolStep({
+          ...args,
           chatId: input.chatId,
           userId: input.userId,
-          ...args,
+          userRequest: `${input.triggerSlug}\n${input.eventJson}`.slice(
+            0,
+            4000
+          ),
         })
       ),
     });

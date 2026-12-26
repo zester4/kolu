@@ -4,13 +4,13 @@
 
 Signed-in chat builds tools in [`lib/ai/chat-tools.ts`](../lib/ai/chat-tools.ts). The model does not receive every schema on every step. [`lib/ai/tool-pool.ts`](../lib/ai/tool-pool.ts) keeps always-on tools plus recently loaded tools, capped at 120 active tools.
 
-`findTools` searches by keyword or exact name. Skill tools `find_skill`, `list_skills`, and `load_skill` are always on. `read_skill_resource` is not in `ALWAYS_ON_TOOLS`.
+`findTools` searches by keyword or exact name. Skill tools `find_skill`, `list_skills`, `load_skill`, and `read_skill_resource` are always on.
 
 Guests can use document tools and `getWeather` only.
 
 ## Chat approvals
 
-Purchases and outbound calls wait for the owner unless the decisions gate lifts the wait:
+When decisions are off, purchases and outbound calls wait for the owner. When decisions are on, every mutating chat tool, including Composio, follows the owner's approval mode. A `COMPOSIO_MULTI_EXECUTE_TOOL` batch needs the skill for each inner app. The chat approval check also sends the current user request to Jev:
 
 - `chusky_buy` when `confirm === true`
 - `chusky_pay_arm`

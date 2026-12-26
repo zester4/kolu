@@ -1823,3 +1823,30 @@ export const decisionLog = pgTable(
 );
 
 export type DecisionLog = InferSelectModel<typeof decisionLog>;
+
+// Skills the agent has already loaded for one task scope (chat, call, meeting,
+// mission, recipe). Reused while the task is open so the agent does not reload
+// the same skill before every tool call.
+export const skillLoad = pgTable(
+  "SkillLoad",
+  {
+    createdAt: timestamp("createdAt", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    id: uuid("id").primaryKey().notNull().defaultRandom(),
+    scope: varchar("scope", { length: 120 }).notNull(),
+    skillName: varchar("skillName", { length: 64 }).notNull(),
+    userId: uuid("userId")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+  },
+  (table) => [
+    uniqueIndex("SkillLoad_userId_scope_skillName_idx").on(
+      table.userId,
+      table.scope,
+      table.skillName
+    ),
+  ]
+);
+
+export type SkillLoad = InferSelectModel<typeof skillLoad>;

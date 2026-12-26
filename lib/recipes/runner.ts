@@ -36,7 +36,8 @@ const RECIPE_INSTRUCTIONS = `You are Yed running an installed business recipe. F
 
 export async function recipeTools(
   userId: string,
-  recipeRunId: string
+  recipeRunId: string,
+  userRequest?: string | null
 ): Promise<ToolSet> {
   const tools: ToolSet = withToolFinder({
     ...nativeMissionTools(userId, "UTC"),
@@ -48,6 +49,7 @@ export async function recipeTools(
     recipeRunId,
     surface: "recipe",
     userId,
+    userRequest,
   });
 }
 
@@ -105,7 +107,11 @@ export async function executeRecipeRun(runId: string): Promise<{
   });
 
   try {
-    const tools = await recipeTools(run.userId, run.id);
+    const tools = await recipeTools(
+      run.userId,
+      run.id,
+      buildRecipePrompt(recipe)
+    );
     const result = await generateText({
       instructions: await withRoutedSkill(
         `${RECIPE_INSTRUCTIONS}\n\n${skillInstructions()}\n\n${await loadAgentContext(run.userId, new Date())}`,

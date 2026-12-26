@@ -31,7 +31,7 @@ pnpm db:studio
 4. Run `pnpm db:check`.
 5. Apply locally with `pnpm db:migrate`.
 
-The latest migration on this tree is `0070_decisions_approval` (`User.approvalMode` and `DecisionLog`). See [decisions.md](decisions.md).
+The latest migration on this tree is `0071` (`SkillLoad`). `0070_decisions_approval` added `User.approvalMode` and `DecisionLog`. See [decisions.md](decisions.md) and [skills.md](skills.md).
 
 Mission docs that say "do not run migrations locally" are outdated. Local setup uses `pnpm db:migrate`.
 

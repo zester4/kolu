@@ -26,7 +26,7 @@ One-time and recurring timers. [`lib/timers/service.ts`](../lib/timers/service.t
 
 ## Daily check and proactive check-ins
 
-[`lib/agent-runs/daily-check.ts`](../lib/agent-runs/daily-check.ts) reviews tasks and messages the owner only when something needs them. Step cap: 16.
+[`lib/agent-runs/daily-check.ts`](../lib/agent-runs/daily-check.ts) reviews tasks and messages the owner only when something needs them. Step cap: 16. The daily check stays read-only for connected apps. High-impact actions are queued and never run, including when the owner's approval mode is `auto`.
 
 Users can set check-in times and days. Settings tools: `lib/proactive/tools.ts`.
 
