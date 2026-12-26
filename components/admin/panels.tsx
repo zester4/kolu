@@ -18,11 +18,13 @@ export function number(value: number) {
 }
 
 export function Panel({
+  id,
   title,
   note,
   children,
   className = "",
 }: {
+  id?: string;
   title: string;
   note?: string;
   children: React.ReactNode;
@@ -30,9 +32,10 @@ export function Panel({
 }) {
   return (
     <section
-      className={`rounded-2xl border border-border bg-card p-5 shadow-sm ${className}`}
+      className={`scroll-mt-16 rounded-xl border border-border bg-card p-4 shadow-sm ${className}`}
+      id={id}
     >
-      <header className="mb-4 flex items-baseline justify-between gap-4">
+      <header className="mb-3 flex items-baseline justify-between gap-4">
         <h2 className="font-medium text-base">{title}</h2>
         {note ? <p className="text-muted-foreground text-xs">{note}</p> : null}
       </header>
@@ -59,11 +62,11 @@ export function Kpi({
         ? "text-rose-600 dark:text-rose-400"
         : "text-muted-foreground";
   return (
-    <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+    <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
       <p className="text-muted-foreground text-xs uppercase tracking-wide">
         {label}
       </p>
-      <p className="mt-2 font-semibold text-3xl tabular-nums tracking-tight">
+      <p className="mt-1.5 font-semibold text-2xl tabular-nums tracking-tight">
         {value}
       </p>
       {sub ? <p className={`mt-1 text-xs ${subTone}`}>{sub}</p> : null}

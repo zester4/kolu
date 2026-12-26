@@ -70,13 +70,10 @@ async function OwnerDashboard() {
     revenue.mrrUsd > 0 ? revenue.mrrUsd - costTotal * (30 / 14) : null;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-muted-foreground text-xs uppercase tracking-widest">
-            Owner
-          </p>
-          <h1 className="font-semibold text-3xl tracking-tight">Platform</h1>
+          <h1 className="font-semibold text-2xl tracking-tight">Overview</h1>
           <p className="mt-1 text-muted-foreground text-sm">
             Every account and business, in one place. Only you can see this
             page.
@@ -113,12 +110,13 @@ async function OwnerDashboard() {
       <section className="grid gap-4 lg:grid-cols-3">
         <Panel
           className="lg:col-span-2"
+          id="calls"
           note="Last 14 days"
           title="Calls per day"
         >
           <BarChart label="Calls per day, last 14 days" points={calls} />
         </Panel>
-        <Panel note="Estimated" title="Margin">
+        <Panel id="margin" note="Estimated" title="Margin">
           <div className="space-y-3 text-sm">
             <div className="flex justify-between">
               <span className="text-muted-foreground">Revenue / month</span>
@@ -139,7 +137,7 @@ async function OwnerDashboard() {
       </section>
 
       <section className="grid gap-4 lg:grid-cols-3">
-        <Panel note="Live counts" title="Plans">
+        <Panel id="plans" note="Live counts" title="Plans">
           <PlanCards
             plans={PLANS.map((p) => ({
               count: revenue.counts[p.id],
@@ -149,10 +147,10 @@ async function OwnerDashboard() {
             }))}
           />
         </Panel>
-        <Panel note="Needs attention" title="Alerts">
+        <Panel id="alerts" note="Needs attention" title="Alerts">
           <AlertList alerts={alerts} />
         </Panel>
-        <Panel note="Account to paying" title="Funnel">
+        <Panel id="funnel" note="Account to paying" title="Funnel">
           <Funnel steps={funnel} />
         </Panel>
       </section>
@@ -160,12 +158,13 @@ async function OwnerDashboard() {
       <section className="grid gap-4 lg:grid-cols-3">
         <Panel
           className="lg:col-span-2"
+          id="cohorts"
           note="Share still active each week"
           title="Cohorts"
         >
           <CohortTable rows={cohorts} />
         </Panel>
-        <Panel note="Latest first" title="Live feed">
+        <Panel id="activity" note="Latest first" title="Live feed">
           <Feed items={feed} />
         </Panel>
       </section>
@@ -197,7 +196,7 @@ function DashboardSkeleton() {
 
 export default function OwnerPage() {
   return (
-    <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+    <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
       <Suspense fallback={<DashboardSkeleton />}>
         <OwnerDashboard />
       </Suspense>
