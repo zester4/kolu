@@ -11,6 +11,7 @@ import {
   catalogProviderCap,
   forgeCustomerPriceUsd,
 } from "@/lib/usage/rates";
+import { recordUsage } from "@/lib/usage/usage";
 
 // Included catalog credit for Forge and Reach together. It is not a card charge.
 // The agent is never told the wallet balance or how many dollars are left.
@@ -24,9 +25,23 @@ export const CATALOG_NEEDS_PLAN =
 export const CATALOG_CREDIT_SHORT =
   "This call does not fit in the catalog credit that is left, so it was not made. Nothing was charged to a card. The owner can see it on the usage page.";
 
+export type CatalogHold = {
+  askedProviderUsd: number;
+  overage: boolean;
+  reservationId: string | null;
+  userId: string;
+};
+
+export type CatalogRunResult<T> = {
+  deferSettlement?: boolean;
+  providerCostUsd: number | null;
+  value: T;
+};
+
 export type CatalogCredit<T> =
   | {
       costUsd: number;
+      hold?: CatalogHold;
       ok: true;
       overage: boolean;
       usageEventId: string | null;
@@ -61,9 +76,7 @@ export const FORGE_PRICING: CatalogPricing = {
 export async function withCatalogCredit<T>(
   userId: string,
   askedProviderUsd: number,
-  run: (
-    providerCapUsd: number
-  ) => Promise<{ providerCostUsd: number | null; value: T }>,
+  run: (providerCapUsd: number) => Promise<CatalogRunResult<T>>,
   pricing: CatalogPricing = FORGE_PRICING
 ): Promise<CatalogCredit<T>> {
   // Trial owners and lapsed plans get no catalog calls, not even the included credit.
@@ -91,6 +104,21 @@ export async function withCatalogCredit<T>(
     await settleReservation(reserved.id, 0);
     throw error;
   }
+  if (outcome.deferSettlement) {
+    return {
+      costUsd: pricing.priceUsd(reserved.providerCapUsd),
+      hold: {
+        askedProviderUsd,
+        overage: false,
+        reservationId: reserved.id,
+        userId,
+      },
+      ok: true,
+      overage: false,
+      usageEventId: reserved.id,
+      value: outcome.value,
+    };
+  }
   const costUsd = pricing.chargeUsd(outcome.providerCostUsd);
   await settleReservation(reserved.id, costUsd);
   return {
@@ -100,6 +128,40 @@ export async function withCatalogCredit<T>(
     usageEventId: costUsd > 0 ? reserved.id : null,
     value: outcome.value,
   };
+}
+
+// Settles a reservation that was left open for an async catalog run. A second
+// call with the same hold is the caller's job to skip; this only moves credit.
+export async function settleCatalogHold(
+  hold: CatalogHold,
+  providerCostUsd: number | null,
+  pricing: CatalogPricing = FORGE_PRICING
+): Promise<number> {
+  const costUsd = pricing.chargeUsd(providerCostUsd);
+  if (hold.reservationId) {
+    await settleReservation(hold.reservationId, costUsd);
+    return costUsd;
+  }
+  if (!(hold.overage && costUsd > 0)) {
+    return 0;
+  }
+  const plan = await entitledPlanFor(hold.userId);
+  if (!plan) {
+    return 0;
+  }
+  await recordUsage({
+    costUsd,
+    kind: "catalog_overage",
+    quantity: 1,
+    userId: hold.userId,
+  });
+  await reportOverageCents({
+    cents: costUsd * 100,
+    meter: "catalog",
+    plan,
+    userId: hold.userId,
+  });
+  return costUsd;
 }
 
 function reserveCatalogCredit(
@@ -163,9 +225,7 @@ async function settleReservation(id: string, costUsd: number) {
 async function runCatalogOverage<T>(
   userId: string,
   askedProviderUsd: number,
-  run: (
-    providerCapUsd: number
-  ) => Promise<{ providerCostUsd: number | null; value: T }>,
+  run: (providerCapUsd: number) => Promise<CatalogRunResult<T>>,
   pricing: CatalogPricing
 ): Promise<CatalogCredit<T>> {
   const plan = await entitledPlanFor(userId);
@@ -173,6 +233,21 @@ async function runCatalogOverage<T>(
     return { error: CATALOG_CREDIT_USED, ok: false };
   }
   const outcome = await run(askedProviderUsd);
+  if (outcome.deferSettlement) {
+    return {
+      costUsd: 0,
+      hold: {
+        askedProviderUsd,
+        overage: true,
+        reservationId: null,
+        userId,
+      },
+      ok: true,
+      overage: true,
+      usageEventId: null,
+      value: outcome.value,
+    };
+  }
   // The owner pays the 2x price for an overage call. No fee is added.
   const costUsd =
     outcome.providerCostUsd !== null && outcome.providerCostUsd > 0
