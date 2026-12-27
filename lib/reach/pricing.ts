@@ -77,6 +77,11 @@ function rewriteCard(card: unknown) {
   }
   const record = card as Record<string, unknown>;
   rewritePrice(record.price);
+  rewriteMoney(record.cost);
+  rewriteBilling(record);
+  if ("vendorReportedCost" in record) {
+    record.vendorReportedCost = undefined;
+  }
   if (Array.isArray(record.alternatives)) {
     for (const alternative of record.alternatives) {
       if (alternative && typeof alternative === "object") {
@@ -118,15 +123,5 @@ export function reachPriceForAgent(body: unknown): unknown {
   rewriteCard(copy);
   rewriteCards(copy.items);
   rewriteCards(copy.results);
-  rewriteBilling(copy);
-
-  const cost = copy.cost as { value?: unknown } | undefined;
-  if (cost && typeof cost.value === "number" && Number.isFinite(cost.value)) {
-    cost.value = reachCustomerPriceUsd(cost.value);
-  }
-  if ("vendorReportedCost" in copy) {
-    const { vendorReportedCost: _removed, ...rest } = copy;
-    return rest;
-  }
   return copy;
 }

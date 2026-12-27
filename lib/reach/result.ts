@@ -126,6 +126,26 @@ export function readRun(body: unknown): ReachRunView {
   };
 }
 
+function money(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+// The provider cost to settle once a run is terminal. Pending runs return null
+// so the reservation stays open until the real cost is known. A terminal run
+// with no reported cost settles at zero rather than the listed unit price.
+export function settlementCostFromRun(body: unknown): number | null {
+  const record = asRecord(body);
+  const status = runStatusOf(body);
+  if (!record || !isTerminalStatus(status)) {
+    return null;
+  }
+  const reported = money(asRecord(record.cost)?.value);
+  if (reported !== null) {
+    return reported;
+  }
+  return 0;
+}
+
 export function catalogErrorCode(body: unknown): string | null {
   const record = asRecord(body);
   return typeof record?.errorCode === "string" ? record.errorCode : null;

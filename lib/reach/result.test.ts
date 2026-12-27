@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { isEmptyCompletedOutput, readRun, runOutcomeOf } from "./result";
+import {
+  isEmptyCompletedOutput,
+  readRun,
+  runOutcomeOf,
+  settlementCostFromRun,
+} from "./result";
 
 describe("reach run result", () => {
   it("treats READY and RUNNING as pending", () => {
@@ -43,6 +48,17 @@ describe("reach run result", () => {
         status: "COMPLETED",
       }),
       false
+    );
+  });
+
+  it("settles the real cost only after the run is terminal", () => {
+    assert.equal(
+      settlementCostFromRun({ cost: { value: 0.04 }, status: "RUNNING" }),
+      null
+    );
+    assert.equal(
+      settlementCostFromRun({ cost: { value: 0.04 }, status: "COMPLETED" }),
+      0.04
     );
   });
 });

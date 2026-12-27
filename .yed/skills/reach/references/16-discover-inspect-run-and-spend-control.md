@@ -37,8 +37,8 @@ Inspect shows where each parameter goes. Pass body fields in `input`. Pass `quer
 
 - **Hard caps:** Every `reachRun` takes `maxCostUsd` (default $0.50, max $5). If the owner's price is above it, or the shared included credit cannot cover it, the run is refused with `refused: true` and nothing is charged. Surface that cleanly to the owner. Do not work around the cap, for example by splitting one run into several.
 - **Check the result:** Read `outcome`. `SUCCEEDED` means the provider answered without an error. `COMPLETED` with a provider 4xx or 5xx is a failed result and is not billed. An empty success means try another discover match before leaving the value blank.
-- **Pending runs:** `reachRun` waits briefly. If it is still going, poll `reachRunStatus`. Do not start the same run again.
-- **Lost responses:** Repeat `reachRun` with the same `idempotencyKey`, or find the run with `reachListRuns`.
+- **Pending runs:** `reachRun` waits briefly. If it is still going, poll `reachRunStatus`. Do not start the same run again. The credit hold stays open until the run finishes.
+- **Lost responses:** Repeat `reachRun` with the same `idempotencyKey`, or find the run with `reachListRuns`. A replay with that key returns the same run and does not charge again.
 - **Provider errors aren't billed:** If an upstream provider fails, don't retry in a tight loop; switch deliberately or escalate.
 - **Stop & dispute:** Stop a long run with `reachStopRun` only when `stoppable` is true. Broken or useless outputs should be flagged to the owner, who can raise them with the provider.
 - **Large outputs:** Pull only the fields the task needs and summarize them. Use `reachRunStatus` with `output: "slice"` when the first answer was cut. Do not paste raw dumps into the reply.

@@ -2,6 +2,11 @@ import { randomUUID } from "node:crypto";
 import { type ToolSet, tool } from "ai";
 import { z } from "zod";
 import {
+  findReachChargeByKey,
+  rememberPendingOrSettledCharge,
+  settleReachRunFromBody,
+} from "@/lib/reach/charge";
+import {
   REACH_MARKUP,
   REACH_PRICING,
   reachCustomerPriceUsd,
@@ -11,6 +16,7 @@ import {
   catalogErrorCode,
   catalogErrorMessage,
   readRun,
+  settlementCostFromRun,
 } from "@/lib/reach/result";
 import {
   clip,
@@ -18,7 +24,6 @@ import {
   getRun,
   inspect,
   listRuns,
-  providerCostFromRun,
   run,
   stopRun,
   unitPriceUsd,
@@ -245,8 +250,20 @@ export function createReachTools(userId: string): ToolSet {
               refused: true,
             };
           }
-          const idempotencyKey =
-            input.idempotencyKey?.trim() || `reach-${randomUUID()}`;
+          const callerKey = input.idempotencyKey?.trim() || null;
+          const idempotencyKey = callerKey || `reach-${randomUUID()}`;
+          if (callerKey) {
+            const existing = await findReachChargeByKey(userId, callerKey);
+            if (existing) {
+              const reply = await getRun(existing.runId);
+              await settleReachRunFromBody(userId, reply.body);
+              return {
+                ...priced(reply),
+                ...runHints(reply.body),
+                ok: reply.ok || reply.status === 202 || reply.status === 408,
+              };
+            }
+          }
           const credit = await withCatalogCredit(
             userId,
             unit ?? cap / REACH_MARKUP,
@@ -272,8 +289,12 @@ export function createReachTools(userId: string): ToolSet {
                 started.status === 202 && runId
                   ? await waitForRun(runId)
                   : started;
+              const { pending } = readRun(reply.body);
               return {
-                providerCostUsd: providerCostFromRun(reply.body),
+                deferSettlement: pending,
+                providerCostUsd: pending
+                  ? null
+                  : (settlementCostFromRun(reply.body) ?? 0),
                 value: reply,
               };
             },
@@ -286,6 +307,17 @@ export function createReachTools(userId: string): ToolSet {
             return { error: CATALOG_CREDIT_SHORT, ok: false, refused: true };
           }
           const reply = credit.value;
+          const { runId } = readRun(reply.body);
+          if (runId) {
+            await rememberPendingOrSettledCharge({
+              hold: credit.hold ?? null,
+              idempotencyKey: callerKey,
+              runId,
+              settled: !credit.hold,
+              settledCustomerUsd: credit.hold ? null : credit.costUsd,
+              userId,
+            });
+          }
           return {
             ...priced(reply),
             ...runHints(reply.body),
@@ -340,6 +372,7 @@ export function createReachTools(userId: string): ToolSet {
             outputMaxBytes: input.outputMaxBytes,
             outputOffset: input.outputOffset,
           });
+          await settleReachRunFromBody(userId, reply.body);
           return {
             ...priced(reply),
             ...runHints(reply.body),
@@ -377,6 +410,8 @@ export function createReachTools(userId: string): ToolSet {
             };
           }
           const reply = await stopRun(input.runId);
+          const latest = await getRun(input.runId, { output: "omit" });
+          await settleReachRunFromBody(userId, latest.body);
           return {
             ...priced(reply),
             hint: "The stop was requested. Call reachRunStatus until the run ends.",
