@@ -11,7 +11,6 @@ import {
   catalogProviderCap,
   forgeCustomerPriceUsd,
 } from "@/lib/usage/rates";
-import { recordUsage } from "@/lib/usage/usage";
 
 // Included catalog credit for Forge and Reach together. It is not a card charge.
 // The agent is never told the wallet balance or how many dollars are left.
@@ -26,7 +25,13 @@ export const CATALOG_CREDIT_SHORT =
   "This call does not fit in the catalog credit that is left, so it was not made. Nothing was charged to a card. The owner can see it on the usage page.";
 
 export type CatalogCredit<T> =
-  | { ok: true; costUsd: number; value: T }
+  | {
+      costUsd: number;
+      ok: true;
+      overage: boolean;
+      usageEventId: string | null;
+      value: T;
+    }
   | { ok: false; error: string };
 
 function monthStart(now: Date = new Date()) {
@@ -88,7 +93,13 @@ export async function withCatalogCredit<T>(
   }
   const costUsd = pricing.chargeUsd(outcome.providerCostUsd);
   await settleReservation(reserved.id, costUsd);
-  return { costUsd, ok: true, value: outcome.value };
+  return {
+    costUsd,
+    ok: true,
+    overage: false,
+    usageEventId: costUsd > 0 ? reserved.id : null,
+    value: outcome.value,
+  };
 }
 
 function reserveCatalogCredit(
@@ -167,11 +178,11 @@ async function runCatalogOverage<T>(
     outcome.providerCostUsd !== null && outcome.providerCostUsd > 0
       ? pricing.chargeUsd(outcome.providerCostUsd)
       : 0;
+  let usageEventId: string | null = null;
   if (costUsd > 0) {
-    await recordUsage({
+    usageEventId = await recordCatalogUsage({
       costUsd,
       kind: "catalog_overage",
-      quantity: 1,
       userId,
     });
     await reportOverageCents({
@@ -181,5 +192,28 @@ async function runCatalogOverage<T>(
       userId,
     });
   }
-  return { costUsd, ok: true, value: outcome.value };
+  return {
+    costUsd,
+    ok: true,
+    overage: costUsd > 0,
+    usageEventId,
+    value: outcome.value,
+  };
+}
+
+async function recordCatalogUsage(input: {
+  costUsd: number;
+  kind: "catalog_call" | "catalog_overage";
+  userId: string;
+}): Promise<string | null> {
+  const [row] = await db
+    .insert(usageEvent)
+    .values({
+      costUsd: input.costUsd,
+      kind: input.kind,
+      quantity: 1,
+      userId: input.userId,
+    })
+    .returning({ id: usageEvent.id });
+  return row?.id ?? null;
 }

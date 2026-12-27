@@ -53,6 +53,8 @@ Lead and enrichment departments spend catalog credit. Neither catalog is a separ
 
 Forge tools: `lib/ai/tools/forge.ts`, `lib/ai/tools/forge-routed.ts`. Reach tools: `lib/ai/tools/reach.ts`. Research agents do not receive these tools.
 
+Forge talks to Treg at `FORGE_BASE_URL` (default `https://treg.to`) with `FORGE_API_KEY` and optional `FORGE_ORG`. The server tags every call with `X-Treg-Meta: customer=<userId>`. Catalog search and get show the owner price, twice Treg's charge (`FORGE_MARKUP = 2`). `maxCostUsd` is that owner price; the provider ceiling sent to Treg is half of it. An idempotent replay bills the original charge only when that call was not already billed. Slow jobs reserve on the first call and settle later from `GET /calls/{callId}` `charged_micro`. `forgeCallResult` can page a stored answer, and `forgeResources` lists team provider objects without returning keys or wallet details.
+
 ## Browser tools
 
 [`lib/ai/tools/chuskybrowser/`](../lib/ai/tools/chuskybrowser/) wraps the chuskybrowser API. Enable with `CHUSKYBROWSER_API_KEY`.
