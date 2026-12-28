@@ -29,6 +29,7 @@ Recall's own guidance is to listen for status webhooks rather than poll the bot.
    - `bot.call_ended`
    - `bot.done`
    - `bot.fatal`
+   - `realtime_endpoint.failed`
 3. Subscribe to these Calendar V2 events on the same endpoint:
    - `calendar.sync_events`
    - `calendar.update`

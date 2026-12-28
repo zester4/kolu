@@ -39,6 +39,7 @@ import {
   MEETING_THINK_LIVE_PROVIDER,
   resolveMeetingModel,
 } from "@/lib/meetings/options";
+import { liveFailureMessage } from "@/lib/meetings/realtime-failure";
 import { applyParticipantEvent } from "@/lib/meetings/roster";
 import { storeScreenshareFrame } from "@/lib/meetings/screenshare-store";
 import { serializeMeetings } from "@/lib/meetings/serialize";
@@ -488,12 +489,53 @@ function recordingDeniedMessage(subCode?: string): string {
     : "Recording permission was denied. Yed will leave the meeting.";
 }
 
+// Recall has stopped live transcript for this bot. Record it on the meeting so the page says so.
+async function markLiveTranscriptFailed(
+  event: RecallEvent,
+  webhookId?: string
+): Promise<void> {
+  const botId = (event as { data?: { bot?: { id?: string } } }).data?.bot?.id;
+  if (!botId) {
+    console.error("[recall] realtime_endpoint.failed without a bot id", {
+      webhookId,
+    });
+    return;
+  }
+  const [item] = await db
+    .select()
+    .from(meeting)
+    .where(eq(meeting.botId, botId))
+    .limit(1);
+  if (!item) {
+    return;
+  }
+  const subCode = (event as { data?: { data?: { sub_code?: unknown } } }).data
+    ?.data?.sub_code;
+  await db
+    .update(meeting)
+    .set({
+      activity: appendActivity(
+        item.activity,
+        item.status,
+        "Live transcript stopped.",
+        webhookId
+      ),
+      error: liveFailureMessage(subCode),
+      updatedAt: new Date(),
+    })
+    .where(eq(meeting.id, item.id));
+}
+
 export async function processRecallEvent(
   event: RecallEvent,
   webhookId?: string
 ): Promise<void> {
   if (event.event === "video_separate_png.data") {
     await storeScreenshareFrame(event);
+    return;
+  }
+  if (event.event === "realtime_endpoint.failed") {
+    await markLiveTranscriptFailed(event, webhookId);
     return;
   }
   const botId = event.data?.bot?.id;

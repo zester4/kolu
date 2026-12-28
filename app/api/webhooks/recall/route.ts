@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { verifyRecallWebhookRequest } from "@/lib/meetings/recall-verify";
 import {
   enqueueRecallWebhook,
@@ -77,7 +78,23 @@ export async function POST(request: Request) {
       event.event === "transcript.data" ||
       event.event === "participant_events.chat_message"
     ) {
-      await processRecallEventInline(eventId, event);
+      // Acknowledge at once and do the database work after the response. Recall retries a slow
+      // reply, and a retry for a chunk still being processed came back as 503, so the
+      // retries made the transcript worse. If the background work fails, the event goes to
+      // the durable queue, so nothing is lost.
+      after(async () => {
+        try {
+          await processRecallEventInline(eventId, event);
+        } catch (error) {
+          console.error("[recall] background realtime event failed", {
+            error,
+            event: event.event,
+          });
+          await enqueueRecallWebhook(eventId, event).catch((queueError) =>
+            console.error("[recall] could not queue realtime event", queueError)
+          );
+        }
+      });
     } else if (event.event === "video_separate_png.data") {
       // Frames arrive about twice a second. Keep only the latest screenshare
       // and do not write every frame into the webhook inbox.
