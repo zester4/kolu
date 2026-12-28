@@ -10,7 +10,7 @@ NextAuth v5 lives in [`app/(auth)/auth.ts`](<../app/(auth)/auth.ts>). Routes: `/
 - Confirmation, reset, and invite mail use Resend when `RESEND_API_KEY` is set. `EMAIL_FROM` must be on a verified domain. Outside production, missing Resend writes the message to the server log.
 - Links use `APP_URL`, then `PUBLIC_API_BASE_URL`, then the Vercel URL. See [`lib/auth/app-url.ts`](../lib/auth/app-url.ts).
 
-Guests are created by the guest credential provider. `proxy.ts` bootstraps a guest on pages. Guest chat is limited. See [models.md](models.md).
+Guests are created by the guest credential provider. `proxy.ts` bootstraps a guest on pages. The six legal routes (`/terms`, `/privacy`, `/subprocessors`, `/acceptable-use`, `/dpa`, `/security`) stay public with no session. Guest chat is limited. See [models.md](models.md) and [legal-pages.md](legal-pages.md).
 
 ## Workspaces
 

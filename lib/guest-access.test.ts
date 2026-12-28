@@ -17,7 +17,18 @@ describe("isMemberOnlyPage", () => {
   });
 
   it("leaves chat, documents and sign-in open", () => {
-    for (const path of ["/", "/chat/abc", "/login", "/register"]) {
+    for (const path of [
+      "/",
+      "/chat/abc",
+      "/login",
+      "/register",
+      "/terms",
+      "/privacy",
+      "/subprocessors",
+      "/acceptable-use",
+      "/dpa",
+      "/security",
+    ]) {
       assert.equal(isMemberOnlyPage(path), false, path);
     }
   });

@@ -119,6 +119,28 @@ function LoginForm() {
             Sign up
           </Link>
         </p>
+        <p className="text-center text-[12px] text-muted-foreground leading-relaxed">
+          <Link
+            className="text-foreground underline-offset-4 hover:underline"
+            href="/terms"
+          >
+            Terms
+          </Link>
+          {" · "}
+          <Link
+            className="text-foreground underline-offset-4 hover:underline"
+            href="/privacy"
+          >
+            Privacy
+          </Link>
+          {" · "}
+          <Link
+            className="text-foreground underline-offset-4 hover:underline"
+            href="/security"
+          >
+            Security
+          </Link>
+        </p>
       </AuthForm>
     </>
   );

@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { LegalContact } from "@/components/legal/legal-contact";
 import { LegalPage, type LegalSection } from "@/components/legal/legal-page";
+import { legalConfig } from "@/lib/legal/config";
 
 export const metadata: Metadata = {
   description: "How Yed collects, uses, shares and protects your information.",
@@ -10,9 +13,30 @@ const sections: LegalSection[] = [
   {
     body: [
       <p key="a">
-        Yed runs this service. This policy explains what personal information we
-        handle, why, and what choices you have. It applies to the Yed website
-        and app.
+        {legalConfig.entityName} ("Yed", "we", "us") operates the Yed website
+        and app. This Privacy Policy explains what personal information we
+        handle, why we handle it, and the choices you have. It applies to
+        visitors, account holders, workspace members, and people whose
+        information appears in a customer's workspace because the customer
+        connected an app, placed a call, or joined a meeting.
+      </p>,
+      <p key="b">
+        For customer workspace content, the customer is usually the controller
+        and Yed is the processor. Our{" "}
+        <Link
+          className="underline underline-offset-4 hover:text-foreground"
+          href="/dpa"
+        >
+          Data Processing Addendum
+        </Link>{" "}
+        covers that relationship. Our current{" "}
+        <Link
+          className="underline underline-offset-4 hover:text-foreground"
+          href="/subprocessors"
+        >
+          sub-processor list
+        </Link>{" "}
+        names the providers that help us run the service.
       </p>,
     ],
     id: "who-we-are",
@@ -22,34 +46,44 @@ const sections: LegalSection[] = [
     body: [
       <ul className="list-disc space-y-1 pl-5" key="a">
         <li>
-          <strong>Account details:</strong> your name, email address, password
-          (stored only as a hash), time zone, and the business details you
-          enter.
+          <strong>Account details:</strong> name, email address, password
+          (stored only as a hash), time zone, workspace role, and the business
+          details you enter.
         </li>
         <li>
-          <strong>Your content:</strong> chats, messages, files, knowledge you
-          add, and the working hours and proactive settings you choose.
+          <strong>Chat and workspace content:</strong> chats, messages, files,
+          knowledge, memory, tasks, plans, workbook data, and the working hours
+          and proactive settings you choose.
         </li>
         <li>
-          <strong>Connected apps:</strong> data Yed reads or sends in the apps
-          you connect. Connection tokens are held by the connector provider.
+          <strong>Connected app data:</strong> information Yed reads or writes
+          in apps you connect through Composio, including Google, Microsoft,
+          Slack, and other catalog apps, plus calendar events if you connect
+          Google Calendar or Microsoft Outlook for meeting scheduling.
         </li>
         <li>
-          <strong>Channels:</strong> messages you send to Yed over iMessage,
-          Telegram, Slack or WhatsApp.
+          <strong>Channels:</strong> messages and attachments you send to Yed
+          over Slack, Telegram, WhatsApp, or iMessage.
         </li>
         <li>
-          <strong>Calls and meetings:</strong> call audio, transcripts and
-          recordings, where you use those features.
+          <strong>Meetings:</strong> meeting audio, video, transcripts, chat,
+          participant events, and screenshare frames when you ask Yed to join a
+          meeting through Recall.ai. Transcription uses Deepgram.
         </li>
         <li>
-          <strong>Usage and billing:</strong> how much of each allowance you
-          use, subscription status and invoices. Card details are handled by
-          Polar, not stored by us.
+          <strong>Calls:</strong> call audio, transcripts, recordings, phone
+          numbers, and related telephony metadata when you use Twilio voice
+          calling. Speech recognition and synthesis use Deepgram.
+        </li>
+        <li>
+          <strong>Billing metadata:</strong> plan, subscription status, usage
+          meters, invoices, and Polar customer identifiers. Polar handles
+          payment card details. Yed does not store full card numbers.
         </li>
         <li>
           <strong>Technical data:</strong> sign-in sessions, device and browser
-          details, and error logs.
+          details, IP address, error logs, and product analytics described
+          below.
         </li>
       </ul>,
     ],
@@ -60,19 +94,22 @@ const sections: LegalSection[] = [
     body: [
       <ul className="list-disc space-y-1 pl-5" key="a">
         <li>
-          to provide Yed, including running the agent, connected apps, channels,
-          calls and meetings;
+          to provide Yed, including chat, connected apps, channels, calls,
+          meetings, the agent computer, and catalog lookups;
         </li>
         <li>
-          to run proactive check-ins and daily digests, if you turn them on;
+          to run proactive check-ins, daily digests, timers, recipes, and
+          missions if you turn them on;
         </li>
-        <li>to meter usage, bill plans and send invoices;</li>
-        <li>to secure accounts, prevent abuse and fix problems;</li>
+        <li>to meter usage, bill plans, and send invoices through Polar;</li>
+        <li>to secure accounts, prevent abuse, and fix problems;</li>
         <li>to answer support questions and send service messages.</li>
       </ul>,
       <p key="b">
-        We do not use your information, including your conversations, your files
-        or data from your connected apps, to train AI models.
+        We use customer information, including conversations, files, connected
+        app data, call and meeting content, and Google user data, only to
+        provide, secure, and support Yed. We do not use that information to
+        develop, improve, or train generalized AI or machine-learning models.
       </p>,
     ],
     id: "how-we-use",
@@ -81,21 +118,62 @@ const sections: LegalSection[] = [
   {
     body: [
       <p key="a">
-        We share information only with service providers that help us run Yed,
-        and only as far as they need it:
+        Yed's use and transfer of information received from Google APIs adheres
+        to the{" "}
+        <a
+          className="underline underline-offset-4 hover:text-foreground"
+          href="https://developers.google.com/terms/api-services-user-data-policy"
+          rel="noopener noreferrer"
+          target="_blank"
+        >
+          Google API Services User Data Policy
+        </a>
+        , including the Limited Use requirements.
       </p>,
-      <ul className="list-disc space-y-1 pl-5" key="b">
-        <li>Neon (database) and Vercel (hosting);</li>
-        <li>Polar (payments, invoices and tax);</li>
-        <li>Composio (connections to the apps you choose);</li>
-        <li>Recall.ai (meetings), Twilio and Deepgram (calls and speech);</li>
-        <li>Photon, Telegram, Slack and WhatsApp (channel messages);</li>
-        <li>AI model providers and a browser automation provider;</li>
-        <li>Upstash QStash (scheduled work).</li>
-      </ul>,
+      <p key="b">
+        When you connect Google Calendar, Yed requests read-only access to
+        calendar events and your Google account email so it can see upcoming
+        meetings and, if you turn auto-join on, schedule a meeting bot. We use
+        that Google user data only to provide those user-facing meeting
+        features, to keep the connection working, and to meet security or legal
+        obligations.
+      </p>,
       <p key="c">
-        We may also disclose information if the law requires it, or in a sale or
-        merger of the business, with notice to you.
+        Google Workspace data is never used to develop, improve, or train
+        generalized AI or machine-learning models. We do not sell Google user
+        data, use it for advertising, or allow humans to read it except with
+        your consent, for security, to comply with law, or as otherwise
+        permitted by the Limited Use requirements.
+      </p>,
+    ],
+    id: "google-api",
+    title: "Google API Services User Data Policy",
+  },
+  {
+    body: [
+      <p key="a">
+        We share information with service providers that help us run Yed, and
+        only as far as they need it. The current list, including purpose, data
+        processed, and location, is on the{" "}
+        <Link
+          className="underline underline-offset-4 hover:text-foreground"
+          href="/subprocessors"
+        >
+          Sub-processors
+        </Link>{" "}
+        page. Those providers include hosting, databases, caches, model
+        inference, connected-app execution, meetings, speech, telephony,
+        billing, email, sandboxes, optional catalogs, and optional messaging
+        channels.
+      </p>,
+      <p key="b">
+        Model providers receive content through the Vercel AI Gateway for
+        inference. We do not permit them to train on customer data.
+      </p>,
+      <p key="c">
+        We may also disclose information if the law requires it, to protect
+        rights and safety, or in a sale or merger of the business, with notice
+        where the law requires it.
       </p>,
     ],
     id: "sharing",
@@ -105,42 +183,76 @@ const sections: LegalSection[] = [
     body: [
       <p key="a">
         While your account is open, we keep its data so Yed can work for you.
-        When you close your account, we stop using it and remove it in a purge
-        that runs within 30 days of the request. Some records, such as invoices
-        and tax records, are kept for as long as the law requires. You can also
-        delete your information at any time from within Yed.
+        You can delete information from within Yed at any time, including by
+        downloading a copy or closing the account from profile settings.
+      </p>,
+      <p key="b">
+        When you close your account, we stop using it for the service and purge
+        the account data within 30 days of the request. We may keep a narrow set
+        of records for longer where the law requires it, such as invoices, tax
+        records, and billing records, or where we need a record to resolve a
+        dispute or enforce our terms.
       </p>,
     ],
     id: "retention",
-    title: "How long we keep it",
-  },
-  {
-    body: [
-      <ul className="list-disc space-y-1 pl-5" key="a">
-        <li>
-          <strong>Download a copy:</strong> from the profile settings, under
-          "Your data".
-        </li>
-        <li>
-          <strong>Close your account:</strong> from the profile settings, under
-          "Delete account".
-        </li>
-        <li>
-          <strong>Correct or ask about your information:</strong> write to us at
-          the address below.
-        </li>
-      </ul>,
-    ],
-    id: "your-rights",
-    title: "Your choices and rights",
+    title: "Retention and deletion",
   },
   {
     body: [
       <p key="a">
-        Data is encrypted in transit with HTTPS. Access to production systems is
-        limited to people who need it, and connection tokens are kept with the
-        provider that issued them. No system is perfectly secure, so we cannot
-        promise absolute security.
+        Depending on where you live, including under the GDPR, UK GDPR, and
+        CCPA, you may have the right to access, correct, delete, or receive a
+        copy of your personal information, to object to or restrict certain
+        processing, and to opt out of sale or sharing. Yed does not sell
+        personal information and does not share it for cross-context behavioral
+        advertising.
+      </p>,
+      <ul className="list-disc space-y-1 pl-5" key="b">
+        <li>
+          <strong>Download a copy:</strong> from profile settings, under "Your
+          data".
+        </li>
+        <li>
+          <strong>Close your account:</strong> from profile settings, under
+          "Delete account".
+        </li>
+        <li>
+          <strong>Access, correct, delete, port, or object:</strong> email{" "}
+          {legalConfig.contactEmail}. We will respond within the period the
+          applicable law requires.
+        </li>
+      </ul>,
+      <p key="c">
+        If Yed processes personal information on a customer's behalf, we will
+        help that customer respond to the request. See the{" "}
+        <Link
+          className="underline underline-offset-4 hover:text-foreground"
+          href="/dpa"
+        >
+          Data Processing Addendum
+        </Link>
+        .
+      </p>,
+    ],
+    id: "your-rights",
+    title: "Your rights",
+  },
+  {
+    body: [
+      <p key="a">
+        Data is encrypted in transit with TLS 1.2 or higher. Production
+        databases and object storage use encryption at rest provided by our
+        hosting providers. Twilio subaccount tokens are encrypted with
+        AES-256-GCM before they are stored. Access to production systems is
+        limited to people who need it. More detail is on the{" "}
+        <Link
+          className="underline underline-offset-4 hover:text-foreground"
+          href="/security"
+        >
+          Security
+        </Link>{" "}
+        page. No system is perfectly secure, so we cannot promise absolute
+        security.
       </p>,
     ],
     id: "security",
@@ -150,8 +262,15 @@ const sections: LegalSection[] = [
     body: [
       <p key="a">
         Our providers may process information outside your country, including in
-        the United States. Where the law requires it, we rely on the safeguards
-        those providers offer.
+        the United States. Where the law requires it, we rely on appropriate
+        safeguards, including Standard Contractual Clauses. See the{" "}
+        <Link
+          className="underline underline-offset-4 hover:text-foreground"
+          href="/dpa"
+        >
+          Data Processing Addendum
+        </Link>
+        .
       </p>,
     ],
     id: "transfers",
@@ -160,12 +279,15 @@ const sections: LegalSection[] = [
   {
     body: [
       <p key="a">
-        Yed sets the session cookies needed to keep you signed in. We do not use
-        advertising trackers.
+        Yed sets session cookies needed to keep you signed in and to protect the
+        sign-in flow. The public site also loads Vercel Analytics
+        (`@vercel/analytics`) so we can understand aggregate traffic and page
+        performance. Vercel Analytics is not used for advertising, and we do not
+        use advertising trackers.
       </p>,
     ],
     id: "cookies",
-    title: "Cookies",
+    title: "Cookies and analytics",
   },
   {
     body: [
@@ -181,20 +303,15 @@ const sections: LegalSection[] = [
     body: [
       <p key="a">
         We may update this policy. If the change is material, we will tell you
-        before it applies.
+        before it applies. The effective date and last updated date appear at
+        the top of this page.
       </p>,
     ],
     id: "changes",
     title: "Changes to this policy",
   },
   {
-    body: [
-      <p key="a">
-        Questions or requests about your information are welcome. Reach us
-        through the support option in the Yed app, and we will respond as soon
-        as we can.
-      </p>,
-    ],
+    body: [<LegalContact key="a" topic="privacy questions or requests" />],
     id: "contact",
     title: "Contact",
   },
@@ -203,15 +320,15 @@ const sections: LegalSection[] = [
 export default function Page() {
   return (
     <LegalPage
+      currentHref="/privacy"
       intro={
         <p>
-          We collect only what Yed needs to work for you, and we tell you what
-          we do with it.
+          We collect what Yed needs to work for you, we do not train AI models
+          on customer data, and we tell you who helps us run the service.
         </p>
       }
       sections={sections}
       title="Privacy Policy"
-      updated="December 8, 2026"
     />
   );
 }

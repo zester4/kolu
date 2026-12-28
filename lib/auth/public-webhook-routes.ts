@@ -1,3 +1,5 @@
+import { isPublicLegalRoute, isPublicStaticAsset } from "../legal/pages";
+
 // Routes that QStash, Polar, and other providers call with no browser session.
 // Each handler verifies its own signature before it does any work. The proxy
 // must let these through; otherwise it answers 401 before that check runs.
@@ -31,7 +33,8 @@ export function isPublicWebhookRoute(routePath: string): boolean {
 }
 
 // Unauthenticated page visits start a guest session. HEAD and OPTIONS probes
-// should not, and API calls get a 401 instead of a redirect.
+// should not, and API calls get a 401 instead of a redirect. Public legal
+// pages stay readable with no session so reviewers and buyers can open them.
 export function shouldBootstrapGuest(input: {
   hasToken: boolean;
   method: string;
@@ -41,6 +44,12 @@ export function shouldBootstrapGuest(input: {
     return false;
   }
   if (input.routePath.startsWith("/api/")) {
+    return false;
+  }
+  if (isPublicLegalRoute(input.routePath)) {
+    return false;
+  }
+  if (isPublicStaticAsset(input.routePath)) {
     return false;
   }
   const method = input.method.toUpperCase();

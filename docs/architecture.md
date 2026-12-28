@@ -4,7 +4,7 @@ Yed is a Next.js 16 App Router application. The UI talks to route handlers. Thos
 
 ## Request gate
 
-[`proxy.ts`](../proxy.ts) is the request gate. Pages without a session can bootstrap a guest. API routes without a session return 401. Public exceptions include signed webhooks, the voice bridge, file share links, and meeting tool callbacks. The allowlist is [`lib/auth/public-webhook-routes.ts`](../lib/auth/public-webhook-routes.ts).
+[`proxy.ts`](../proxy.ts) is the request gate. Pages without a session can bootstrap a guest. API routes without a session return 401. Public exceptions include the six legal pages, signed webhooks, the voice bridge, file share links, and meeting tool callbacks. The webhook allowlist is [`lib/auth/public-webhook-routes.ts`](../lib/auth/public-webhook-routes.ts). Legal routes are listed in [`lib/legal/pages.ts`](../lib/legal/pages.ts).
 
 `GET /ping` returns `pong`.
 
