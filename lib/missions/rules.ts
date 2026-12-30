@@ -71,8 +71,9 @@ export type MissionRules = {
   quietHours: QuietHours | null;
 };
 
-// Payments, deletions, calls, and meeting joins always stop for the owner.
-// Sends and other ordinary writes run.
+// When decisions are off, payments, deletions, calls, and meeting joins stop
+// for the owner. Sends and other ordinary writes run on that legacy path.
+// When decisions are on, outbound sends also follow the owner's approval mode.
 export const DEFAULT_MISSION_RULES: MissionRules = {
   autoApprove: [],
   cycleEveryMinutes: 1440,
