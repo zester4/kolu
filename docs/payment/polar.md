@@ -83,5 +83,5 @@ Production (real money):
 - [ ] Run the $1 production test, then remove the test plan.
 - [ ] Point the sandbox webhook at a reachable preview address and resend failed deliveries.
 - [ ] Decide whether to give a grace period for past-due subscriptions before removing access.
-- [ ] Build the purge that removes data of closed accounts (`deletionRequestedAt`). Most tables do not cascade on user delete.
+- [x] Build the purge that removes data of closed accounts (`deletionRequestedAt`). The daily QStash job `/api/agent/account-purge` deletes accounts after a 30-day grace period. Pass `dryRun=1` to list due accounts without deleting.
 - [ ] Confirm overage events reach Polar after the first live subscription.
