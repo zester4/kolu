@@ -60,6 +60,16 @@ export async function getMemoryFile(
 
 export type MemoryFileWriter = "agent" | "onboarding" | "owner" | "seed";
 
+export const MEMORY_FILE_EXISTS_ERROR =
+  "A memory file with that name already exists";
+
+export class MemoryFileExistsError extends Error {
+  constructor() {
+    super(MEMORY_FILE_EXISTS_ERROR);
+    this.name = "MemoryFileExistsError";
+  }
+}
+
 export async function writeMemoryFile({
   userId,
   rawName,
@@ -120,6 +130,62 @@ export async function writeMemoryFile({
       target: [agentMemoryFile.userId, agentMemoryFile.name],
     })
     .returning();
+  const { indexMemoryFile } = await import("@/lib/memory/index-write");
+  await indexMemoryFile({
+    content: saved.content,
+    fileId: saved.id,
+    userId,
+  }).catch(() => undefined);
+  return saved;
+}
+
+// Owner create. Unlike writeMemoryFile, this never replaces a file that already
+// uses the same normalized name.
+export async function createMemoryFile({
+  userId,
+  rawName,
+  description,
+  content,
+  writtenBy = "owner",
+}: {
+  userId: string;
+  rawName: string;
+  description?: string;
+  content: string;
+  writtenBy?: MemoryFileWriter;
+}): Promise<AgentMemoryFile> {
+  const name = normalizeFileName(rawName);
+  if (content.length > MAX_FILE_CHARS) {
+    throw new Error(
+      `This file would be ${content.length} characters. The limit is ${MAX_FILE_CHARS}. Shorten it or split it into another file.`
+    );
+  }
+  if (await getMemoryFile(userId, name)) {
+    throw new MemoryFileExistsError();
+  }
+  const count = await db
+    .select({ value: sql<number>`count(*)::int` })
+    .from(agentMemoryFile)
+    .where(eq(agentMemoryFile.userId, userId));
+  if ((count[0]?.value ?? 0) >= MAX_FILES_PER_USER) {
+    throw new Error(
+      `You can keep at most ${MAX_FILES_PER_USER} memory files. Delete one first.`
+    );
+  }
+  const [saved] = await db
+    .insert(agentMemoryFile)
+    .values({
+      content,
+      description: description?.trim() || "",
+      name,
+      userId,
+      writtenBy,
+    })
+    .onConflictDoNothing()
+    .returning();
+  if (!saved) {
+    throw new MemoryFileExistsError();
+  }
   const { indexMemoryFile } = await import("@/lib/memory/index-write");
   await indexMemoryFile({
     content: saved.content,

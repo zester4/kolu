@@ -1,9 +1,10 @@
 import { z } from "zod";
 import {
+  createMemoryFile,
   ensureDefaultMemoryFiles,
   listMemoryFiles,
   MAX_FILE_CHARS,
-  writeMemoryFile,
+  MemoryFileExistsError,
 } from "@/lib/business/memory-files";
 import { badInput, currentPlanOwner, unauthorized } from "@/lib/voice/api-auth";
 
@@ -39,10 +40,9 @@ export async function POST(request: Request) {
     return badInput("Check the file name and content.");
   }
   try {
-    const saved = await writeMemoryFile({
+    const saved = await createMemoryFile({
       content: parsed.data.content,
       description: parsed.data.description,
-      mode: "replace",
       rawName: parsed.data.name,
       userId,
       writtenBy: "owner",
@@ -59,6 +59,9 @@ export async function POST(request: Request) {
       { status: 201 }
     );
   } catch (error) {
+    if (error instanceof MemoryFileExistsError) {
+      return Response.json({ error: error.message }, { status: 409 });
+    }
     return badInput(
       error instanceof Error ? error.message : "That file could not be saved."
     );
