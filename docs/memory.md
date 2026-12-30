@@ -22,7 +22,7 @@ Automatic memory is on by default. The owner can turn it off in Settings → Pro
 
 ## Business memory
 
-Workbook "memory" rows live in `businessMemory` ([`lib/business/store.ts`](../lib/business/store.ts)). The UI is the workbook memory tab. Delete: `DELETE /api/workbook/memory/[id]`. Missions can write business memory.
+Workbook "memory" rows live in `businessMemory` ([`lib/business/store.ts`](../lib/business/store.ts)). The UI is the workbook memory tab. Edit: `PATCH /api/workbook/memory/[id]`. Delete: `DELETE /api/workbook/memory/[id]`. An owner edit marks the row as owner-written. Missions can write business memory.
 
 Approval decisions stay on `missionApproval`. They are not written to business memory. Leftover `decision:%` rows are hidden from `listMemory` and the Memory tab. To delete those leftover rows, run the opt-in script (it does not run on deploy):
 
@@ -49,7 +49,7 @@ Structured entries the agent searches before stating a policy, price, hours rule
 | Table | `knowledgeEntry` |
 | Limit | 500 entries per owner |
 | Tools | knowledge tools from `createKnowledgeTools` |
-| HTTP | `/api/knowledge/*` |
+| HTTP | `/api/knowledge/*`. The owner can edit an entry with `PATCH /api/knowledge/[id]`. |
 
 Voice and meetings also expose `knowledgeSearch`. The in-meeting agent can also search, read and write memory files. It cannot delete a memory file or forget a business memory during a meeting. See `lib/voice/prompt.ts` and `lib/meetings/meeting-guide.ts`.
 
