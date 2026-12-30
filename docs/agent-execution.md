@@ -29,7 +29,7 @@ Durable chat is on unless `DURABLE_CHAT=0`.
 - The browser reconnects with the workflow run id header `x-workflow-run-id`.
 - Stop cancels the server run.
 - Durable chat and event turns record telemetry without storing model inputs, outputs, or raw gateway errors in workflow state.
-- CI runs the golden conversation checks, channel tests, agent-context tests, and a thin Playwright chat path. The chat path waits until the composer has hydrated and focused before it types.
+- CI runs the golden conversation checks, channel tests, agent-context tests, and a thin Playwright chat path. The chat path waits until the composer has hydrated and focused before it types. Stacked `cursor/**` pull requests run the same CI job.
 - One chat runs one turn at a time. A second POST while a turn is in flight gets HTTP 409. The claim clears when the reply is saved, or after ten minutes if a run dies.
 
 Known limit: department (`delegate`) work runs inside one parent step, so a long sub-agent task can hit that step's time limit. Title and some status updates are not resent on reconnect.
