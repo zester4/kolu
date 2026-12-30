@@ -130,6 +130,22 @@ describe("read-only chat tools never ask in always_ask", () => {
       );
       assert.equal(
         await decideChatToolApproval({
+          payload: { name: "hours.pdf" },
+          toolName: "sendFile",
+          userId: "user-1",
+        }),
+        "approved"
+      );
+      assert.equal(
+        await decideChatToolApproval({
+          payload: { subject: "Hours" },
+          toolName: "GMAIL_CREATE_EMAIL_DRAFT",
+          userId: "user-1",
+        }),
+        "approved"
+      );
+      assert.equal(
+        await decideChatToolApproval({
           payload: { amount: 20 },
           toolName: "STRIPE_CREATE_REFUND",
           userId: "user-1",
