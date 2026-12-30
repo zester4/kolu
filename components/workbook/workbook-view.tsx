@@ -33,6 +33,10 @@ import {
   type KnowledgeProposal,
   type KnowledgeRow,
 } from "@/components/workbook/knowledge-panel";
+import {
+  type MemoryFileSummaryView,
+  MemoryFilesPanel,
+} from "@/components/workbook/memory-files-panel";
 import { PlansList, type PlanView } from "@/components/workbook/plans-list";
 import { TasksBoard, type TaskView } from "@/components/workbook/task-board";
 import type { AutopilotStatus } from "@/lib/autopilot/status";
@@ -448,6 +452,7 @@ export function WorkbookView({
   autopilots,
   knowledge = [],
   memory,
+  memoryFiles = [],
   plans,
   proposals = [],
   reminders = [],
@@ -460,6 +465,7 @@ export function WorkbookView({
   autopilots?: AutopilotStatus[];
   knowledge?: KnowledgeRow[];
   memory: MemoryView[];
+  memoryFiles?: MemoryFileSummaryView[];
   plans: PlanView[];
   proposals?: KnowledgeProposal[];
   reminders?: ReminderView[];
@@ -556,6 +562,8 @@ export function WorkbookView({
               text="What Yed has saved about you and your business."
               title="Memory"
             />
+            <MemoryFilesPanel files={memoryFiles} />
+            <h2 className="font-medium text-lg">Facts</h2>
             <MemoryList memory={memory} />
           </>
         ) : null}

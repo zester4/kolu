@@ -23,4 +23,4 @@ Knowledge proposals have no mission id. Missions and the dashboard send those it
 
 Past calendar events stay on their day and are labelled Past. They are not listed under Next up.
 
-Memory-file editing is a separate owner surface. This page covers business-memory facts only.
+The Memory tab shows memory files from the owner file manager, then business-memory facts. Fact edit and delete stay on this page.
