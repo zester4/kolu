@@ -6,6 +6,15 @@ import { db } from "@/lib/db/queries";
 
 export const ACCOUNT_PURGE_GRACE_DAYS = 30;
 
+export function accountPurgeEnabled() {
+  return process.env.ACCOUNT_PURGE_ENABLED === "true";
+}
+
+// Live deletion stays off until ACCOUNT_PURGE_ENABLED=true.
+export function accountPurgeDryRun(requestedDryRun: boolean) {
+  return requestedDryRun || !accountPurgeEnabled();
+}
+
 type DueUser = { id: string };
 
 export async function ownersDueForPurge(now = new Date()): Promise<DueUser[]> {
@@ -39,7 +48,13 @@ export async function purgeClosedAccount(
 ) {
   const tables = await userOwnedTables();
   if (options.dryRun) {
-    return { deleted: false, dryRun: true, tables: tables.length, userId };
+    return {
+      deleted: false,
+      dryRun: true,
+      failures: [],
+      tables: tables.length,
+      userId,
+    };
   }
   let remaining = [...tables];
   for (
@@ -53,8 +68,13 @@ export async function purgeClosedAccount(
         await db.execute(
           sql`DELETE FROM ${sql.identifier(table)} WHERE "userId" = ${userId}`
         );
-      } catch {
+      } catch (error) {
         failed.push(table);
+        console.error("[account] purge could not clear table", {
+          message: error instanceof Error ? error.message : String(error),
+          table,
+          userId,
+        });
       }
     }
     if (failed.length === remaining.length) {
@@ -62,8 +82,27 @@ export async function purgeClosedAccount(
     }
     remaining = failed;
   }
+  if (remaining.length > 0) {
+    console.error("[account] purge left the user row in place", {
+      failures: remaining,
+      userId,
+    });
+    return {
+      deleted: false,
+      dryRun: false,
+      failures: remaining,
+      tables: tables.length,
+      userId,
+    };
+  }
   await db.execute(sql`DELETE FROM "User" WHERE id = ${userId}`);
-  return { deleted: true, dryRun: false, tables: tables.length, userId };
+  return {
+    deleted: true,
+    dryRun: false,
+    failures: [],
+    tables: tables.length,
+    userId,
+  };
 }
 
 export async function purgeDueAccounts(options: { dryRun?: boolean } = {}) {

@@ -313,7 +313,7 @@ export async function getPlan({
     .select()
     .from(planStep)
     .where(and(eq(planStep.planId, planId), eq(planStep.userId, userId)))
-    .orderBy(asc(planStep.position));
+    .orderBy(asc(planStep.position), asc(planStep.id));
   return { plan: found, steps };
 }
 
@@ -433,7 +433,7 @@ export async function replanSteps({
       .select()
       .from(planStep)
       .where(and(eq(planStep.planId, planId), eq(planStep.userId, userId)))
-      .orderBy(asc(planStep.position));
+      .orderBy(asc(planStep.position), asc(planStep.id));
 
     const offset = kept.reduce((max, step) => Math.max(max, step.position), 0);
     const added = steps.length

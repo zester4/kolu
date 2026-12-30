@@ -296,10 +296,7 @@ export const planStep = pgTable(
   (table) => [
     index("PlanStep_planId_idx").on(table.planId),
     index("PlanStep_userId_idx").on(table.userId),
-    uniqueIndex("PlanStep_planId_position_idx").on(
-      table.planId,
-      table.position
-    ),
+    index("PlanStep_planId_position_idx").on(table.planId, table.position),
   ]
 );
 
