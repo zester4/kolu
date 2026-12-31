@@ -48,3 +48,26 @@ The HubSpot actions for contacts, companies, deals, tasks and notes through Comp
 - The default HubSpot app is unverified. Expect a consent warning when the owner connects.
 - `HUBSPOT_SEARCH_OWNERS` is not in this toolkit. Use `HUBSPOT_RETRIEVE_OWNERS`.
 - Tasks and notes without `hs_timestamp` fail. Always set it.
+
+## More actions (phase 2)
+
+Confirmed on the Composio HubSpot toolkit page. The toolkit has several hundred actions; these are the ones a business uses most. Check the schema before the first use.
+
+| Job | Action | Notes |
+| --- | --- | --- |
+| Confirm the account | `HUBSPOT_WHO_AM_I`, `HUBSPOT_GET_ACCOUNT_INFO` | Use to confirm which HubSpot portal is connected. |
+| Update a record | `HUBSPOT_UPDATE_CONTACT`, `HUBSPOT_UPDATE_COMPANY`, `HUBSPOT_UPDATE_DEAL` | Partial update of one record by ID. |
+| Insert or update in one call | `HUBSPOT_UPSERT_CONTACTS`, `HUBSPOT_UPSERT_COMPANIES` | Matches on the unique property and updates or creates. Use for imports the owner approved. |
+| Read deals | `HUBSPOT_GET_DEALS`, `HUBSPOT_LIST_DEAL_ACTIVITIES`, `HUBSPOT_LIST_DEAL_MEETINGS` | Activity for a deal before a follow-up. |
+| Read companies | `HUBSPOT_LIST_COMPANIES`, `HUBSPOT_LIST_COMPANY_ACTIVITIES`, `HUBSPOT_LIST_COMPANY_CALLS` | Use to see the full history of an account. |
+| Support tickets | `HUBSPOT_CREATE_TICKET`, `HUBSPOT_SEARCH_TICKETS`, `HUBSPOT_GET_TICKET`, `HUBSPOT_UPDATE_TICKET`, `HUBSPOT_LIST_TICKETS` | For customer problems that need a tracked fix. |
+| Associations | `HUBSPOT_CREATE_ASSOCIATION`, `HUBSPOT_LIST_OBJECT_ASSOCIATIONS`, `HUBSPOT_LIST_ASSOCIATION_TYPES` | Link a contact to a company or deal. Read the association types before you pick one. |
+| Remove an association | `HUBSPOT_REMOVE_ASSOCIATION` | Ask first. |
+| Notes and emails | `HUBSPOT_LIST_CONTACT_NOTES`, `HUBSPOT_LIST_EMAILS`, `HUBSPOT_READ_EMAIL` | Read the history before writing to a customer. |
+| Lists | `HUBSPOT_CREATE_LIST`, `HUBSPOT_GET_CRM_LIST`, `HUBSPOT_SEARCH_CRM_LISTS` | Static lists for a campaign or a follow-up group. |
+| Pipelines | `HUBSPOT_RETRIEVE_ALL_PIPELINES_FOR_SPECIFIED_OBJECT_TYPE`, `HUBSPOT_RETRIEVE_PIPELINE_STAGES` | Read stage IDs before you move a deal. |
+| Quotes and line items | `HUBSPOT_CREATE_QUOTE_OBJECT`, `HUBSPOT_LIST_QUOTES`, `HUBSPOT_CREATE_LINE_ITEM` | For a quote the owner has approved. |
+| Form submissions | `HUBSPOT_LIST_FORM_SUBMISSIONS` | Use to find new enquiries from website forms. |
+| Sequences | `HUBSPOT_ENROLL_CONTACT_IN_SEQUENCE` | Ask first. Starts automated emails to the contact. |
+| Email subscriptions | `HUBSPOT_GET_EMAIL_SUBSCRIPTION_STATUS`, `HUBSPOT_UPDATE_EMAIL_SUBSCRIPTIONS` | Read before any marketing send. Changing a subscription is ask-first. |
+| Merge duplicates | `HUBSPOT_MERGE_CONTACTS`, `HUBSPOT_MERGE_COMPANIES`, `HUBSPOT_MERGE_DEALS` | Ask first. A merge cannot be simply undone. |

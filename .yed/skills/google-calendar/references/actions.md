@@ -38,3 +38,23 @@ The exact Calendar actions, what each is for, and what to check first. Slugs are
 - `GOOGLECALENDAR_DUPLICATE_CALENDAR` makes a calendar, not a copy of its events. Check its schema and output before using it for anything the owner expects to contain events.
 - Workspace-only actions (buildings, resources, working location) fail on a personal account. Check the account type before you use them.
 - A 401 means the owner's Google connection needs renewing. Share the connect link, do not retry.
+
+## More actions (phase 2)
+
+Confirmed on the Composio Google Calendar toolkit page. Check the schema before the first use.
+
+| Job | Action | Notes |
+| --- | --- | --- |
+| Turn a sentence into an event | `GOOGLECALENDAR_QUICK_ADD` | "Lunch with Dana Friday 1pm". Fast, but read the result for the time and zone before you rely on it. |
+| Take someone off an event | `GOOGLECALENDAR_REMOVE_ATTENDEE` | Use this, not a full attendee rewrite, so the rest of the guest list is untouched. |
+| Edit an event | `GOOGLECALENDAR_UPDATE_EVENT` | Full update. Read the event first and send every field you want kept. |
+| Make a calendar | `GOOGLECALENDAR_CREATE_CALENDAR` | For a new team or location calendar. |
+| List calendars | `GOOGLECALENDAR_LIST_CALENDARS`, `GOOGLECALENDAR_CALENDAR_LIST_LIST` | Shows calendars the account can see, with their IDs. |
+| Change how a calendar shows | `GOOGLECALENDAR_CALENDAR_LIST_PATCH` | Colour and visibility for a calendar in the list. |
+| Read sharing | `GOOGLECALENDAR_ACL_LIST`, `GOOGLECALENDAR_ACL_GET` | Check who can see a calendar before you change sharing. |
+| Share a calendar | `GOOGLECALENDAR_ACL_INSERT` | Ask first. Gives someone access to the owner's calendar. |
+| Colour and settings | `GOOGLECALENDAR_COLORS_GET`, `GOOGLECALENDAR_SETTINGS_LIST` | Read for the calendar's time zone and default settings. |
+| Import events | `GOOGLECALENDAR_EVENTS_IMPORT` | For moving events in from an export. Ask before a large import. |
+| Sync a calendar | `GOOGLECALENDAR_SYNC_EVENTS` | Pulls changes since the last sync. Use for "what changed since this morning". |
+
+Calendar triggers (for example new or updated events, event starting soon) exist in the toolkit. They are for watching a calendar, not for changing it, and are not set up by this reference.

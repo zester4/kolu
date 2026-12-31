@@ -56,3 +56,23 @@ Some actions need specific integration capabilities (update content, insert cont
 
 - Deprecated: `NOTION_ADD_PAGE_CONTENT`, `NOTION_APPEND_BLOCK_CHILDREN`, `NOTION_GET_ABOUT_ME`. Use the replacements above.
 - Read the action's schema (composio search, then schema lookup) before the first write to a database. Property names and types must match exactly.
+
+## More actions (phase 2)
+
+Confirmed on the Composio Notion toolkit page. Check the schema before the first use.
+
+| Job | Action | Notes |
+| --- | --- | --- |
+| Check the connection | `NOTION_WHO_AM_I` | Confirms which workspace and integration is connected. |
+| Update page properties | `NOTION_UPDATE_PAGE` | Change title, status or other properties without touching the body. |
+| Replace a page as Markdown | `NOTION_UPDATE_PAGE_MARKDOWN` | Read the page first, then rewrite the section. |
+| Upsert a database row | `NOTION_UPSERT_ROW_DATABASE` | Updates the row that matches a key, or adds one. Use it for the pipeline list. |
+| Update a database row | `NOTION_UPDATE_ROW_DATABASE` | Change properties on a known row. |
+| Read a row's comment | `NOTION_RETRIEVE_COMMENT`, `NOTION_UPDATE_COMMENT` | Read before replying; edit only your own comment. |
+| Page metadata | `NOTION_FETCH_BLOCK_METADATA` | Lighter than a full block read when you only need the type and count. |
+| Database templates | `NOTION_LIST_DATA_SOURCE_TEMPLATES` | Use the owner's template when creating a recurring page. |
+| Views | `NOTION_CREATE_VIEW_QUERY`, `NOTION_GET_VIEW_QUERY_RESULTS`, `NOTION_UPDATE_VIEW` | Read a filtered view's results without rebuilding the filter. |
+| Layout | `NOTION_APPEND_LAYOUT_BLOCKS` | Columns and layout blocks for a page the owner wants laid out. |
+| File uploads | `NOTION_CREATE_FILE_UPLOAD`, `NOTION_SEND_FILE_UPLOAD`, `NOTION_COMPLETE_FILE_UPLOAD`, `NOTION_RETRIEVE_FILE_UPLOAD`, `NOTION_LIST_FILE_UPLOADS` | The upload runs in three steps: create, send, complete. Do not skip one. |
+| Schema changes | `NOTION_UPDATE_SCHEMA_DATABASE` | Ask first. Changing a property breaks every view and formula that uses it. |
+| Delete a view | `NOTION_DELETE_VIEW`, `NOTION_DELETE_VIEW_QUERY` | Ask first. |

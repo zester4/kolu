@@ -49,3 +49,27 @@ The exact Gmail actions, what each is for, and what to check first. Slugs are fr
 - `is:unread label:inbox`, `is:starred`
 - `after:2026/12/01 before:2026/12/31`
 - Combine with spaces. Quote phrases.
+
+## More actions (phase 2)
+
+Confirmed on the Composio Gmail toolkit page. Check the schema before the first use.
+
+| Job | Action | Notes |
+| --- | --- | --- |
+| Who the mailbox belongs to | `GMAIL_WHO_AM_I` | Use before any action that depends on the connected address. |
+| Restore from Trash | `GMAIL_UNTRASH_MESSAGE`, `GMAIL_UNTRASH_THREAD` | The undo for a trashed message or thread. |
+| Edit a saved draft | `GMAIL_UPDATE_DRAFT` | Change a draft the owner has not yet approved, rather than making a second one. |
+| Read or rename a label | `GMAIL_GET_LABEL`, `GMAIL_PATCH_LABEL`, `GMAIL_UPDATE_LABEL` | Use when a triage label needs renaming. |
+| Remove a label from a message | `GMAIL_REMOVE_LABEL` | The opposite of adding one. |
+| Read a filter | `GMAIL_GET_FILTER` | Check an existing rule before creating a duplicate. |
+| Remove a filter | `GMAIL_DELETE_FILTER` | Ask first. A removed filter stops sorting mail the owner relies on. |
+| Auto-forwarding | `GMAIL_GET_AUTO_FORWARDING` | Read to confirm whether mail leaves the business. Changing it is owner-only. |
+| Send-as addresses | `GMAIL_LIST_SEND_AS`, `GMAIL_LIST_FORWARDING_ADDRESSES` | Confirm which address a reply will come from. |
+| Change vacation settings | `GMAIL_UPDATE_VACATION_SETTINGS` | Changes what every customer hears when away. Ask first. |
+| Language and display | `GMAIL_GET_LANGUAGE_SETTINGS`, `GMAIL_UPDATE_LANGUAGE_SETTINGS` | Read first; change only on request. |
+| Contacts | `GMAIL_GET_PEOPLE`, `GMAIL_UPDATE_CONTACT` | Read the person before updating their details. |
+| Insert or import a message | `GMAIL_INSERT_MESSAGE`, `GMAIL_IMPORT_MESSAGE` | Adds a message to the mailbox without sending it. Use for importing an old thread. |
+| Delete a label | `GMAIL_DELETE_LABEL` | Ask first. Removes the label from every message. |
+| Stop a watch | `GMAIL_STOP_WATCH` | Stops mail notifications. Ask first. |
+
+`GMAIL_LIST_MESSAGES` appears in the toolkit but is the older listing action. Use `GMAIL_FETCH_EMAILS` (phase 1) for mail search.
