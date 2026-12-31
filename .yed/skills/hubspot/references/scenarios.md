@@ -22,6 +22,10 @@ Search open deals with last activity older than 21 days. Group them for the owne
 
 Show both records. Do not merge automatically. After approval, update the surviving record and archive the duplicate, with a note saying why.
 
+## Owner asks: open a support ticket / enroll this contact in a sequence
+
+Search tickets first so you do not open a duplicate. Creating a ticket can wait for the owner's ask. Enrolling a contact in a sequence sends automated email and follows the approval mode. Read email subscription status before any marketing send.
+
 ## A customer asks to be removed
 
 Find every record for that email. For a normal opt-out, update marketing status rather than deleting. A formal erasure request goes to the owner first.

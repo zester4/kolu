@@ -26,6 +26,10 @@ Find each Sheets action with the composio-apps discovery workflow. Search by job
 
 Search or look up the invoice number. If nothing matches, say so. Do not create a row to fill the gap.
 
+## Owner asks: find and replace a status, or delete a tab
+
+Read the matching cells first and state how many will change. Find-and-replace, deleting rows, and deleting a tab follow the approval mode.
+
 ## Owner asks: export a page for the accountant
 
 Export the summary tab to PDF, then draft the email. The send follows the approval mode.

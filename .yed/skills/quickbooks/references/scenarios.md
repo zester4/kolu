@@ -17,6 +17,10 @@ Find each QuickBooks action with the composio-apps discovery workflow. Search by
 3. Show the draft lines and total. Create the invoice after approval.
 4. Send the invoice only if the owner asked and the approval mode allows it.
 
+## Owner asks: send Dana a quote / pay this supplier bill
+
+A quote is an estimate, not an invoice. Draft it, then send only after the approval mode allows it. Paying a bill records money leaving the bank and follows the approval mode. Search vendors before creating one.
+
 ## A customer paid by cheque
 
 Find the customer's open invoices, match the amount, and ask if two invoices could match. Record the payment after approval, then re-read the balance.

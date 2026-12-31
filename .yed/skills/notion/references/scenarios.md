@@ -20,6 +20,10 @@ Find each Notion action with the composio-apps discovery workflow. Search by job
 
 Search Notion for pricing install, read the latest matching page, and quote the decision and date. If two pages disagree, ask which is current.
 
+## Owner asks: attach this file to the client page
+
+Search for the page, then follow the upload steps the schema returns: create, send, complete. Do not skip a step. Changing a database property or deleting a view follows the approval mode.
+
 ## Owner asks: update the SOP after a policy change
 
 Read the page, change the sentence that moved, and add a dated line at the top. Do not silently rewrite history. A full-page replace asks first.

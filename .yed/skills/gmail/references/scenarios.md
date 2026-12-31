@@ -29,7 +29,11 @@ This is not a Gmail job. Use `timerSet` and `createTask`. Put the person, number
 
 ## Owner asks: trash this thread / delete this mail
 
-Trash and delete follow the approval mode. Prefer trash over permanent delete. Confirm the exact messages first.
+Trash and delete follow the approval mode. Prefer trash over permanent delete. Confirm the exact messages first. To undo a trash, search for restore from trash.
+
+## Owner asks: turn on the vacation reply / change a filter
+
+Read the current vacation text or filter first. Changing vacation mail, deleting a filter, or turning on auto-forward follows the approval mode. Confirm which send-as address a reply will use.
 
 ## Gotchas
 

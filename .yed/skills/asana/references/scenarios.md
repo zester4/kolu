@@ -21,6 +21,10 @@ Search incomplete tasks with a due date in the past. Group by assignee. Do not c
 
 Read the subtasks. If all are complete, tell the owner the parent can close. Close it only after the owner says so.
 
+## Owner asks: start this job from the install template / log two hours
+
+Search project templates, then create the project from the template after confirming the name. Log time against the task only when the owner asked. Adding or removing team members follows the approval mode.
+
 ## Owner asks: weekly status for a big project
 
 Read the project, last status, and what moved this week. Draft three sentences. Post the status after the owner approves.

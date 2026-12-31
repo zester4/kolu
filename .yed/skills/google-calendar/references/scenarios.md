@@ -25,6 +25,10 @@ Find each Calendar action with the composio-apps discovery workflow. This is the
 4. After approval, update each event and notify attendees.
 5. Record what moved.
 
+## Owner asks: share this calendar with Dana / take Sam off the invite
+
+Read who can already see the calendar, or read the event's attendees. Sharing a calendar and removing an attendee follow the approval mode. Remove one attendee rather than rewriting the whole guest list.
+
 ## Owner asks: join the 15:00 client call
 
 Read the event, build a short brief, then `meetingJoin` only when the owner asked for that meeting.
