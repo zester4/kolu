@@ -1,9 +1,46 @@
+import { after } from "next/server";
+import { meetingAgentLog } from "@/lib/meetings/agent-log";
 import { verifyRecallWebhookRequest } from "@/lib/meetings/recall-verify";
 import {
-  enqueueRecallWebhook,
+  acceptRecallWebhook,
   processRecallEventInline,
 } from "@/lib/meetings/recall-webhooks";
-import { storeScreenshareFrame } from "@/lib/meetings/screenshare-store";
+
+function recallEventName(
+  raw: string,
+  parsed?: Record<string, unknown>
+): string {
+  if (typeof parsed?.event === "string" && parsed.event) {
+    return parsed.event;
+  }
+  try {
+    const value: unknown = JSON.parse(raw);
+    if (
+      value &&
+      typeof value === "object" &&
+      "event" in value &&
+      typeof value.event === "string" &&
+      value.event
+    ) {
+      return value.event;
+    }
+  } catch {
+    // Signature failures can still carry a readable event name.
+  }
+  return "unknown";
+}
+
+function recallBotId(event: Record<string, unknown>): string | null {
+  const { data } = event;
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    return null;
+  }
+  const bot = "bot" in data ? data.bot : null;
+  if (!bot || typeof bot !== "object" || Array.isArray(bot) || !("id" in bot)) {
+    return null;
+  }
+  return typeof bot.id === "string" ? bot.id : null;
+}
 
 export async function POST(request: Request) {
   const raw = await request.text();
@@ -14,7 +51,10 @@ export async function POST(request: Request) {
       payload: raw,
     });
   } catch (error) {
-    console.error("[recall] rejected webhook", error);
+    console.error("[recall] rejected webhook", {
+      error,
+      event: recallEventName(raw),
+    });
     return Response.json(
       { error: "Invalid webhook signature." },
       { status: 401 }
@@ -45,24 +85,53 @@ export async function POST(request: Request) {
     );
   }
 
+  const eventName = recallEventName(raw, event);
+  console.info("[recall] webhook received", {
+    botId: recallBotId(event),
+    event: eventName,
+    eventId,
+  });
+  const agentLog = meetingAgentLog(event);
+  if (
+    agentLog &&
+    (agentLog.level === "error" || agentLog.level === "warning")
+  ) {
+    console.error("[recall] voice agent event", {
+      botId: agentLog.botId,
+      event: agentLog.event,
+      eventId,
+      level: agentLog.level,
+      message: agentLog.message,
+    });
+  }
+
   try {
-    if (
-      event.event === "transcript.data" ||
-      event.event === "participant_events.chat_message"
-    ) {
-      await processRecallEventInline(eventId, event);
-    } else if (event.event === "video_separate_png.data") {
-      // Frames arrive about twice a second. Keep only the latest screenshare
-      // and do not write every frame into the webhook inbox.
-      await storeScreenshareFrame(event);
-    } else {
-      await enqueueRecallWebhook(eventId, event);
+    // Live transcript and chat are written before this response. A 200 on
+    // this route then means the Meetings page can already read the line.
+    // Other events are queued, and after() is only a faster path for those.
+    const accepted = await acceptRecallWebhook(eventId, event);
+    if (accepted.queued) {
+      after(async () => {
+        try {
+          await processRecallEventInline(eventId, event);
+        } catch (error) {
+          console.error("[recall] background event failed", {
+            error,
+            event: eventName,
+            eventId,
+          });
+        }
+      });
     }
     return Response.json({ received: true });
   } catch (error) {
-    // Do not acknowledge an event that has not been handed to durable
-    // processing. Recall can retry; the inbox primary key deduplicates it.
-    console.error("[recall] failed to persist or enqueue webhook", error);
+    // Do not acknowledge an event that has not been stored or queued.
+    // Recall can retry; the inbox primary key deduplicates it.
+    console.error("[recall] failed to persist or enqueue webhook", {
+      error,
+      event: eventName,
+      eventId,
+    });
     return Response.json(
       { error: "Webhook temporarily unavailable." },
       { status: 503 }

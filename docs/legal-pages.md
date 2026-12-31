@@ -43,6 +43,10 @@ mailbox such as `legal@<domain>` in `LEGAL_CONTACT_EMAIL` before launch.
 Effective date and last updated date are both `December 28, 2026` until the
 next material revision.
 
+The Privacy Policy still describes closed accounts as purged within 30 days.
+Live deletion stays off until `ACCOUNT_PURGE_ENABLED=true`. Confirm that flag
+before treating the promise as live.
+
 ## Already decided
 
 - Yed does not use customer information, including Google Workspace data, to

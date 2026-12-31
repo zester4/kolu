@@ -14,69 +14,120 @@ import {
   uniqueIndex,
   uuid,
   varchar,
+  vector,
 } from "drizzle-orm/pg-core";
 import { CHANNEL_PROVIDERS } from "@/lib/channels/providers";
 
-export const user = pgTable("User", {
-  // always_ask | approve_for_me | auto. Used only while DECISIONS_ENABLED is on.
-  approvalMode: varchar("approvalMode", { length: 20 })
-    .notNull()
-    .default("always_ask"),
-  checkInDays: integer("checkInDays")
-    .array()
-    .notNull()
-    .default([1, 2, 3, 4, 5, 6, 7]),
-  // When the agent checks on the owner's open work: the times of day, on a 15-minute grid,
-  // and the ISO weekdays they apply to (1 is Monday). No times means off.
-  checkInTimes: text("checkInTimes").array().notNull().default([]),
-  createdAt: timestamp("createdAt").notNull().defaultNow(),
-  // Set when the owner asks to delete the account. The account is closed and its data is removed by a follow-up purge.
-  deletionRequestedAt: timestamp("deletionRequestedAt", { withTimezone: true }),
-  email: varchar("email", { length: 64 }).notNull(),
-  emailVerified: boolean("emailVerified").notNull().default(false),
-  id: uuid("id").primaryKey().notNull().defaultRandom(),
-  // The chat the user last sent a message in. Proactive results are posted
-  // here, so they appear where the user was working.
-  image: text("image"),
-  isAnonymous: boolean("isAnonymous").notNull().default(false),
-  lastChatId: uuid("lastChatId"),
-  lastCheckInAt: timestamp("lastCheckInAt", { withTimezone: true }),
-  // When the daily check last ran for this owner. Keeps the check to once a day.
-  name: text("name"),
-  // Set when the owner finishes or skips onboarding; the setup dialog shows until then.
-  onboardedAt: timestamp("onboardedAt", { withTimezone: true }),
-  password: varchar("password", { length: 64 }),
-  // Polar's subscription for this owner, kept in step by the Polar webhook.
-  polarSubscriptionId: varchar("polarSubscriptionId", { length: 64 }),
-  // Passes that failed in a row, and when the last one failed. A few failures pause the
-  // owner's passes for a day.
-  proactiveFailedAt: timestamp("proactiveFailedAt", { withTimezone: true }),
-  proactiveFailures: integer("proactiveFailures").notNull().default(0),
-  // When the paid period ends, and whether the owner has cancelled to end it then.
-  subscriptionCancelAtPeriodEnd: boolean("subscriptionCancelAtPeriodEnd")
-    .notNull()
-    .default(false),
-  // Polar's timestamp of the last subscription event applied. Older events are ignored.
-  subscriptionEventAt: timestamp("subscriptionEventAt", { withTimezone: true }),
-  subscriptionPeriodEndsAt: timestamp("subscriptionPeriodEndsAt", {
-    withTimezone: true,
-  }),
-  // Start of the current billing cycle, from Polar. Credits reset on this day each month.
-  subscriptionPeriodStartsAt: timestamp("subscriptionPeriodStartsAt", {
-    withTimezone: true,
-  }),
-  subscriptionPlan: varchar("subscriptionPlan", { length: 20 }),
-  subscriptionStatus: varchar("subscriptionStatus", { length: 30 }),
-  subscriptionTrialEndsAt: timestamp("subscriptionTrialEndsAt", {
-    withTimezone: true,
-  }),
-  timeZone: varchar("timeZone", { length: 100 }),
-  updatedAt: timestamp("updatedAt").notNull().defaultNow(),
-});
+export const user = pgTable(
+  "User",
+  {
+    // always_ask | approve_for_me | auto. Used only while DECISIONS_ENABLED is on.
+    approvalMode: varchar("approvalMode", { length: 20 })
+      .notNull()
+      .default("always_ask"),
+    // When true, idle conversations can propose durable business-memory facts.
+    autoMemoryEnabled: boolean("autoMemoryEnabled").notNull().default(true),
+    checkInDays: integer("checkInDays")
+      .array()
+      .notNull()
+      .default([1, 2, 3, 4, 5, 6, 7]),
+    // When the agent checks on the owner's open work: the times of day, on a 15-minute grid,
+    // and the ISO weekdays they apply to (1 is Monday). No times means off.
+    checkInTimes: text("checkInTimes").array().notNull().default([]),
+    createdAt: timestamp("createdAt").notNull().defaultNow(),
+    // Set when the owner asks to delete the account. The account is closed and its data is removed by a follow-up purge.
+    deletionRequestedAt: timestamp("deletionRequestedAt", {
+      withTimezone: true,
+    }),
+    email: varchar("email", { length: 64 }).notNull(),
+    emailVerified: boolean("emailVerified").notNull().default(false),
+    // Owner-enabled retries for unanswered, busy, or failed outbound calls.
+    followupCallRetriesEnabled: boolean("followupCallRetriesEnabled")
+      .notNull()
+      .default(false),
+    // Chase cadence for open commitments: standard (+1 day, +3 days) or relaxed.
+    followupChaseCadence: varchar("followupChaseCadence", {
+      enum: ["standard", "relaxed"],
+      length: 16,
+    })
+      .notNull()
+      .default("standard"),
+    // When true, Yed chases outside-party commitments. Sends still follow approvalMode.
+    followupChasersEnabled: boolean("followupChasersEnabled")
+      .notNull()
+      .default(true),
+    // hangup_draft: hang up and draft a text follow-up. leave_message: leave a short script.
+    followupVoicemailBehavior: varchar("followupVoicemailBehavior", {
+      enum: ["hangup_draft", "leave_message"],
+      length: 24,
+    })
+      .notNull()
+      .default("hangup_draft"),
+    id: uuid("id").primaryKey().notNull().defaultRandom(),
+    // The chat the user last sent a message in. Proactive results are posted
+    // here, so they appear where the user was working.
+    image: text("image"),
+    isAnonymous: boolean("isAnonymous").notNull().default(false),
+    lastChatId: uuid("lastChatId"),
+    lastCheckInAt: timestamp("lastCheckInAt", { withTimezone: true }),
+    // When the daily check last ran for this owner. Keeps the check to once a day.
+    name: text("name"),
+    // Set when the owner finishes or skips onboarding; the setup dialog shows until then.
+    onboardedAt: timestamp("onboardedAt", { withTimezone: true }),
+    password: varchar("password", { length: 64 }),
+    // Polar's subscription for this owner, kept in step by the Polar webhook.
+    polarSubscriptionId: varchar("polarSubscriptionId", { length: 64 }),
+    // Used when both Gmail and Outlook are connected. Default Gmail.
+    preferredGmailAccountId: varchar("preferredGmailAccountId", { length: 80 }),
+    preferredMailApp: varchar("preferredMailApp", {
+      enum: ["gmail", "outlook"],
+      length: 16,
+    })
+      .notNull()
+      .default("gmail"),
+    preferredOutlookAccountId: varchar("preferredOutlookAccountId", {
+      length: 80,
+    }),
+    // Passes that failed in a row, and when the last one failed. A few failures pause the
+    // owner's passes for a day.
+    proactiveFailedAt: timestamp("proactiveFailedAt", { withTimezone: true }),
+    proactiveFailures: integer("proactiveFailures").notNull().default(0),
+    // When the paid period ends, and whether the owner has cancelled to end it then.
+    subscriptionCancelAtPeriodEnd: boolean("subscriptionCancelAtPeriodEnd")
+      .notNull()
+      .default(false),
+    // Polar's timestamp of the last subscription event applied. Older events are ignored.
+    subscriptionEventAt: timestamp("subscriptionEventAt", {
+      withTimezone: true,
+    }),
+    subscriptionPeriodEndsAt: timestamp("subscriptionPeriodEndsAt", {
+      withTimezone: true,
+    }),
+    // Start of the current billing cycle, from Polar. Credits reset on this day each month.
+    subscriptionPeriodStartsAt: timestamp("subscriptionPeriodStartsAt", {
+      withTimezone: true,
+    }),
+    subscriptionPlan: varchar("subscriptionPlan", { length: 20 }),
+    subscriptionStatus: varchar("subscriptionStatus", { length: 30 }),
+    subscriptionTrialEndsAt: timestamp("subscriptionTrialEndsAt", {
+      withTimezone: true,
+    }),
+    timeZone: varchar("timeZone", { length: 100 }),
+    updatedAt: timestamp("updatedAt").notNull().defaultNow(),
+  },
+  (table) => [
+    index("User_isAnonymous_idx").on(table.isAnonymous),
+    index("User_isAnonymous_id_idx").on(table.isAnonymous, table.id),
+  ]
+);
 
 export type User = InferSelectModel<typeof user>;
 
 export const chat = pgTable("Chat", {
+  // One in-flight turn per chat. A second POST is refused until this clears
+  // or the claim goes stale.
+  activeTurnId: varchar("activeTurnId", { length: 80 }),
+  activeTurnStartedAt: timestamp("activeTurnStartedAt", { withTimezone: true }),
   createdAt: timestamp("createdAt").notNull(),
   id: uuid("id").primaryKey().notNull().defaultRandom(),
   title: text("title").notNull(),
@@ -214,7 +265,10 @@ export const plan = pgTable(
       .notNull()
       .references(() => user.id),
   },
-  (table) => [index("Plan_userId_idx").on(table.userId)]
+  (table) => [
+    index("Plan_userId_idx").on(table.userId),
+    index("Plan_userId_updatedAt_idx").on(table.userId, table.updatedAt),
+  ]
 );
 
 export type Plan = InferSelectModel<typeof plan>;
@@ -239,7 +293,11 @@ export const planStep = pgTable(
       .notNull()
       .references(() => user.id),
   },
-  (table) => [index("PlanStep_planId_idx").on(table.planId)]
+  (table) => [
+    index("PlanStep_planId_idx").on(table.planId),
+    index("PlanStep_userId_idx").on(table.userId),
+    index("PlanStep_planId_position_idx").on(table.planId, table.position),
+  ]
 );
 
 export type PlanStep = InferSelectModel<typeof planStep>;
@@ -273,6 +331,9 @@ export const task = pgTable(
   },
   (table) => [
     index("Task_userId_status_idx").on(table.userId, table.status),
+    index("Task_userId_dueAt_idx").on(table.userId, table.dueAt),
+    index("Task_planId_idx").on(table.planId),
+    index("Task_userId_updatedAt_idx").on(table.userId, table.updatedAt),
     uniqueIndex("Task_userId_idempotencyKey_idx").on(
       table.userId,
       table.idempotencyKey
@@ -285,8 +346,11 @@ export type Task = InferSelectModel<typeof task>;
 export const businessMemory = pgTable(
   "BusinessMemory",
   {
+    autoSaved: boolean("autoSaved").notNull().default(false),
     content: text("content").notNull(),
+    contentHash: text("contentHash"),
     createdAt: timestamp("createdAt").notNull().defaultNow(),
+    embedding: vector("embedding", { dimensions: 1536 }),
     id: uuid("id").primaryKey().notNull().defaultRandom(),
     key: text("key").notNull(),
     kind: varchar("kind", {
@@ -294,6 +358,8 @@ export const businessMemory = pgTable(
     })
       .notNull()
       .default("fact"),
+    source: varchar("source", { length: 32 }),
+    sourceId: text("sourceId"),
     updatedAt: timestamp("updatedAt").notNull().defaultNow(),
     userId: uuid("userId")
       .notNull()
@@ -433,7 +499,9 @@ export const agentTimer = pgTable(
     firedAt: timestamp("firedAt", { withTimezone: true }),
     id: uuid("id").primaryKey().notNull().defaultRandom(),
     idempotencyKey: text("idempotencyKey"),
-    kind: varchar("kind", { enum: ["reminder", "check", "arm", "call"] })
+    kind: varchar("kind", {
+      enum: ["reminder", "check", "arm", "call", "followup"],
+    })
       .notNull()
       .default("reminder"),
     label: text("label").notNull(),
@@ -478,6 +546,8 @@ export const calendarEvent = pgTable(
     cancelledAt: timestamp("cancelledAt", { withTimezone: true }),
     createdAt: timestamp("createdAt").notNull().defaultNow(),
     id: uuid("id").primaryKey().notNull().defaultRandom(),
+    // Set when a follow-up creates the event, so a retry reuses the same row.
+    idempotencyKey: text("idempotencyKey"),
     notes: text("notes"),
     remindAt: timestamp("remindAt", { withTimezone: true }),
     source: varchar("source", { enum: ["agent", "owner"] })
@@ -498,6 +568,10 @@ export const calendarEvent = pgTable(
   },
   (table) => [
     index("CalendarEvent_userId_startsAt_idx").on(table.userId, table.startsAt),
+    uniqueIndex("CalendarEvent_userId_idempotencyKey_idx").on(
+      table.userId,
+      table.idempotencyKey
+    ),
   ]
 );
 
@@ -517,7 +591,10 @@ export const agentMemoryFile = pgTable(
     updatedAt: timestamp("updatedAt").notNull().defaultNow(),
     userId: uuid("userId")
       .notNull()
-      .references(() => user.id),
+      .references(() => user.id, { onDelete: "cascade" }),
+    // seed | onboarding | agent | owner. Agent and owner writes are never
+    // overwritten by onboarding fill.
+    writtenBy: varchar("writtenBy", { length: 16 }),
   },
   (table) => [
     uniqueIndex("AgentMemoryFile_userId_name_idx").on(table.userId, table.name),
@@ -525,6 +602,53 @@ export const agentMemoryFile = pgTable(
 );
 
 export type AgentMemoryFile = InferSelectModel<typeof agentMemoryFile>;
+
+export const memoryFileChunk = pgTable(
+  "MemoryFileChunk",
+  {
+    chunkIndex: integer("chunkIndex").notNull(),
+    content: text("content").notNull(),
+    contentHash: text("contentHash").notNull(),
+    embedding: vector("embedding", { dimensions: 1536 }),
+    fileId: uuid("fileId")
+      .notNull()
+      .references(() => agentMemoryFile.id, { onDelete: "cascade" }),
+    id: uuid("id").primaryKey().notNull().defaultRandom(),
+    updatedAt: timestamp("updatedAt").notNull().defaultNow(),
+    userId: uuid("userId")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+  },
+  (table) => [
+    uniqueIndex("MemoryFileChunk_fileId_chunkIndex_idx").on(
+      table.fileId,
+      table.chunkIndex
+    ),
+    index("MemoryFileChunk_userId_idx").on(table.userId),
+  ]
+);
+
+export const memoryExtractCursor = pgTable(
+  "MemoryExtractCursor",
+  {
+    extractedThrough: timestamp("extractedThrough", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    id: uuid("id").primaryKey().notNull().defaultRandom(),
+    source: varchar("source", { length: 32 }).notNull(),
+    sourceId: text("sourceId").notNull(),
+    userId: uuid("userId")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+  },
+  (table) => [
+    uniqueIndex("MemoryExtractCursor_user_source_idx").on(
+      table.userId,
+      table.source,
+      table.sourceId
+    ),
+  ]
+);
 export type MeetingUtterance = {
   id: string;
   speaker: string;
@@ -652,6 +776,10 @@ export const meeting = pgTable(
       .$type<MeetingParticipant[]>()
       .notNull()
       .default([]),
+    // Short public topic spoken when Yed joins. Null on older rows.
+    purpose: text("purpose"),
+    // Fuller private instructions for the speaking agent. Not read out.
+    purposeInstructions: text("purposeInstructions"),
     screenshareFrame: jsonb(
       "screenshareFrame"
     ).$type<MeetingScreenshareFrame | null>(),
@@ -814,6 +942,10 @@ export const composioTriggerEvent = pgTable(
       table.status,
       table.updatedAt
     ),
+    index("ComposioTriggerEvent_userId_createdAt_idx").on(
+      table.userId,
+      table.createdAt
+    ),
   ]
 );
 
@@ -963,6 +1095,9 @@ export const channelLinkAttempt = pgTable(
 export type MissionRulesJson = {
   autoApprove: string[];
   cycleEveryMinutes: number;
+  // When true, messages and outreach wait for the owner even though they
+  // normally run alone. Set on missions started from a meeting or call.
+  holdExternalSends?: boolean;
   maxCycles: number;
   quietHours: { endHour: number; startHour: number; timeZone: string } | null;
 };
@@ -978,6 +1113,8 @@ export const mission = pgTable(
     cycles: integer("cycles").notNull().default(0),
     goal: text("goal").notNull(),
     id: uuid("id").primaryKey().notNull().defaultRandom(),
+    // Set when a follow-up starts the mission, so a retry reuses the same row.
+    idempotencyKey: text("idempotencyKey"),
     lastError: text("lastError"),
     modelId: varchar("modelId", { length: 120 })
       .notNull()
@@ -1009,7 +1146,14 @@ export const mission = pgTable(
       .references(() => user.id),
     waitKey: text("waitKey"),
   },
-  (table) => [index("Mission_userId_status_idx").on(table.userId, table.status)]
+  (table) => [
+    index("Mission_userId_status_idx").on(table.userId, table.status),
+    index("Mission_status_runId_idx").on(table.status, table.runId),
+    uniqueIndex("Mission_userId_idempotencyKey_idx").on(
+      table.userId,
+      table.idempotencyKey
+    ),
+  ]
 );
 
 // One row per side-effecting action a mission cycle takes. The key is derived from what
@@ -1083,13 +1227,25 @@ export const missionEvent = pgTable(
       .references(() => mission.id, { onDelete: "cascade" }),
     summary: text("summary").notNull(),
   },
-  (table) => [index("MissionEvent_missionId_idx").on(table.missionId)]
+  (table) => [
+    index("MissionEvent_missionId_idx").on(table.missionId),
+    index("MissionEvent_missionId_createdAt_idx").on(
+      table.missionId,
+      table.createdAt
+    ),
+  ]
 );
 
 export const missionApproval = pgTable(
   "MissionApproval",
   {
     action: varchar("action", { length: 40 }).notNull(),
+    approvalMode: varchar("approvalMode", { length: 20 }),
+    approvalReason: text("approvalReason"),
+    approvedBy: varchar("approvedBy", {
+      enum: ["owner", "yed"],
+      length: 16,
+    }),
     createdAt: timestamp("createdAt", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -1108,6 +1264,8 @@ export const missionApproval = pgTable(
     reason: text("reason"),
     // Last time the owner was reminded, so reminders can be counted.
     remindedAt: timestamp("remindedAt", { withTimezone: true }),
+    // Set when a send is claimed. The sweep marks a stale "sending" row unknown.
+    sendingAt: timestamp("sendingAt", { withTimezone: true }),
     // "sending" is set before an approved action is sent, so a repeated run cannot
     // send it again. "sent", "failed" and "unknown" record the outcome.
     status: varchar("status", {
@@ -1215,6 +1373,8 @@ export const voicePhoneNumber = pgTable(
     agentId: uuid("agentId").references(() => voiceAgent.id, {
       onDelete: "set null",
     }),
+    // ISO country the number was bought in. Existing rows default to US.
+    country: varchar("country", { length: 2 }).notNull().default("US"),
     createdAt: timestamp("createdAt", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -1267,6 +1427,8 @@ export const voiceCall = pgTable(
     agentId: uuid("agentId").references(() => voiceAgent.id, {
       onDelete: "set null",
     }),
+    // Twilio AMD AnsweredBy, when detection ran.
+    answeredBy: varchar("answeredBy", { length: 32 }),
     // For outbound calls: the structured brief the owner approved, and its purpose.
     brief: json("brief").$type<VoiceBrief | null>(),
     // Set once the voice bridge takes the call for its media stream. Single use.
@@ -1288,6 +1450,8 @@ export const voiceCall = pgTable(
       onDelete: "set null",
     }),
     purpose: varchar("purpose", { length: 300 }),
+    retryCount: integer("retryCount").notNull().default(0),
+    retryOfId: uuid("retryOfId"),
     startedAt: timestamp("startedAt", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -1310,6 +1474,7 @@ export const voiceCall = pgTable(
     userId: uuid("userId")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
+    voicemail: boolean("voicemail").notNull().default(false),
   },
   (table) => [
     index("VoiceCall_userId_startedAt_idx").on(table.userId, table.startedAt),
@@ -1348,9 +1513,11 @@ export const knowledgeEntry = pgTable(
   "KnowledgeEntry",
   {
     content: text("content").notNull(),
+    contentHash: text("contentHash"),
     createdAt: timestamp("createdAt", { withTimezone: true })
       .notNull()
       .defaultNow(),
+    embedding: vector("embedding", { dimensions: 1536 }),
     id: uuid("id").primaryKey().notNull().defaultRandom(),
     source: varchar("source", { enum: ["owner", "approved"], length: 16 })
       .notNull()
@@ -1364,7 +1531,13 @@ export const knowledgeEntry = pgTable(
       .notNull()
       .references(() => user.id),
   },
-  (table) => [index("KnowledgeEntry_userId_idx").on(table.userId)]
+  (table) => [
+    index("KnowledgeEntry_userId_idx").on(table.userId),
+    index("KnowledgeEntry_userId_updatedAt_idx").on(
+      table.userId,
+      table.updatedAt
+    ),
+  ]
 );
 
 export type KnowledgeEntry = InferSelectModel<typeof knowledgeEntry>;
@@ -1561,6 +1734,17 @@ export const chatSteer = pgTable(
   (table) => [index("ChatSteer_chatId_idx").on(table.chatId, table.consumedAt)]
 );
 
+export type FollowupOutcome = {
+  evidence: string;
+  openQuestions: string[];
+  result: "achieved" | "partial" | "not_achieved" | "unknown";
+};
+
+export type FollowupRecap = {
+  body: string;
+  subject: string;
+};
+
 // One row per meeting or call that is due a follow-up. The key (kind and id) is the
 // primary key, so the same interaction can be queued only once, even when a webhook
 // is retried. status moves queued, then running, then done or failed.
@@ -1575,12 +1759,47 @@ export const interactionFollowup = pgTable(
     createdAt: timestamp("createdAt", { withTimezone: true })
       .notNull()
       .defaultNow(),
+    // Decisions recorded from the conversation. Empty until the plan is made.
+    decisions: json("decisions").$type<string[]>().notNull().default([]),
     // How many times the run waited for a transcript that was still changing.
     deferrals: integer("deferrals").notNull().default(0),
     error: text("error"),
     key: text("key").primaryKey(),
+    lastReplyAt: timestamp("lastReplyAt", { withTimezone: true }),
+    lastReplySummary: text("lastReplySummary"),
+    // Last time the hourly sweep inspected this row for a missing transcript.
+    // Separate from updatedAt so a waiting row can still look stuck.
+    lastSweptAt: timestamp("lastSweptAt", { withTimezone: true }),
+    loopStage: varchar("loopStage", {
+      enum: ["extracted", "dispatched", "sent", "chasing", "replied", "done"],
+      length: 16,
+    }),
+    memoryNoteWrittenAt: timestamp("memoryNoteWrittenAt", {
+      withTimezone: true,
+    }),
+    // Goal result for this interaction. Null until the plan is made.
+    outcome: json("outcome").$type<FollowupOutcome | null>(),
     // The agent's plan, saved before anything runs, so a retry uses the same plan.
     plan: json("plan"),
+    // Participant recap drafted in the same extraction call. Null until planned.
+    recap: json("recap").$type<FollowupRecap | null>(),
+    recapApprovalMode: varchar("recapApprovalMode", { length: 20 }),
+    recapApprovalReason: text("recapApprovalReason"),
+    recapApprovedBy: varchar("recapApprovedBy", {
+      enum: ["owner", "yed"],
+      length: 16,
+    }),
+    recapStatus: varchar("recapStatus", {
+      enum: [
+        "drafted",
+        "awaiting_approval",
+        "sent",
+        "failed",
+        "owner_task",
+        "skipped",
+      ],
+      length: 24,
+    }),
     // Steps begun. Recorded before each step runs, so a crash mid-step is detected on
     // retry instead of the step being run again.
     startedSteps: json("startedSteps").$type<number[]>().notNull().default([]),
@@ -1590,6 +1809,10 @@ export const interactionFollowup = pgTable(
     })
       .notNull()
       .default("queued"),
+    unresolvedParticipants: json("unresolvedParticipants")
+      .$type<string[]>()
+      .notNull()
+      .default([]),
     updatedAt: timestamp("updatedAt", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -1597,7 +1820,219 @@ export const interactionFollowup = pgTable(
       .notNull()
       .references(() => user.id),
   },
-  (table) => [index("InteractionFollowup_userId_idx").on(table.userId)]
+  (table) => [
+    index("InteractionFollowup_userId_idx").on(table.userId),
+    index("InteractionFollowup_userId_createdAt_idx").on(
+      table.userId,
+      table.createdAt
+    ),
+  ]
+);
+
+// One commitment extracted from a meeting or call. Phase 2 and 3 read this
+// table for recaps and chasers. chaseCount and lastChasedAt stay at their
+// defaults until then.
+export const interactionCommitment = pgTable(
+  "InteractionCommitment",
+  {
+    acknowledgedAt: timestamp("acknowledgedAt", { withTimezone: true }),
+    approvalId: uuid("approvalId").references(() => missionApproval.id, {
+      onDelete: "set null",
+    }),
+    assignee: text("assignee"),
+    assigneeType: varchar("assigneeType", {
+      enum: ["yed", "owner", "teammate", "external"],
+      length: 16,
+    })
+      .notNull()
+      .default("owner"),
+    blockedReason: text("blockedReason"),
+    calendarEventId: uuid("calendarEventId").references(
+      () => calendarEvent.id,
+      {
+        onDelete: "set null",
+      }
+    ),
+    chaseCount: integer("chaseCount").notNull().default(0),
+    chaseStage: varchar("chaseStage", { length: 24 }),
+    contactId: uuid("contactId").references(() => contact.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("createdAt", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    description: text("description").notNull(),
+    dueAt: timestamp("dueAt", { withTimezone: true }),
+    escalatedAt: timestamp("escalatedAt", { withTimezone: true }),
+    escalationTaskId: uuid("escalationTaskId").references(() => task.id, {
+      onDelete: "set null",
+    }),
+    evidenceQuote: text("evidenceQuote"),
+    followupKey: text("followupKey")
+      .notNull()
+      .references(() => interactionFollowup.key, { onDelete: "cascade" }),
+    id: uuid("id").primaryKey().notNull().defaultRandom(),
+    key: text("key").notNull(),
+    lastChasedAt: timestamp("lastChasedAt", { withTimezone: true }),
+    missionId: uuid("missionId").references(() => mission.id, {
+      onDelete: "set null",
+    }),
+    priority: varchar("priority", {
+      enum: ["low", "medium", "high", "urgent"],
+      length: 16,
+    })
+      .notNull()
+      .default("medium"),
+    repliedAt: timestamp("repliedAt", { withTimezone: true }),
+    sourceId: text("sourceId").notNull(),
+    sourceKind: varchar("sourceKind", {
+      enum: ["meeting", "call"],
+      length: 16,
+    }).notNull(),
+    status: varchar("status", {
+      enum: ["open", "done", "cancelled", "escalated", "blocked"],
+      length: 16,
+    })
+      .notNull()
+      .default("open"),
+    taskId: uuid("taskId").references(() => task.id, { onDelete: "set null" }),
+    updatedAt: timestamp("updatedAt", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    userId: uuid("userId")
+      .notNull()
+      .references(() => user.id),
+  },
+  (table) => [
+    uniqueIndex("InteractionCommitment_userId_key_idx").on(
+      table.userId,
+      table.key
+    ),
+    index("InteractionCommitment_followupKey_idx").on(table.followupKey),
+    index("InteractionCommitment_userId_status_idx").on(
+      table.userId,
+      table.status
+    ),
+  ]
+);
+
+export type InteractionCommitment = InferSelectModel<
+  typeof interactionCommitment
+>;
+
+export const CONTACT_SOURCES = [
+  "call_number",
+  "calendar_attendee",
+  "owner_confirmed",
+  "existing_lead",
+] as const;
+export type ContactSource = (typeof CONTACT_SOURCES)[number];
+
+// One person per business. Identifiers live on ContactIdentifier so a later CRM
+// can keep the same row when a person has both a phone and an email.
+export const contact = pgTable(
+  "Contact",
+  {
+    company: varchar("company", { length: 200 }),
+    createdAt: timestamp("createdAt", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    id: uuid("id").primaryKey().notNull().defaultRandom(),
+    leadId: uuid("leadId").references(() => autopilotLead.id, {
+      onDelete: "set null",
+    }),
+    name: varchar("name", { length: 200 }),
+    source: varchar("source", {
+      enum: [
+        "call_number",
+        "calendar_attendee",
+        "owner_confirmed",
+        "existing_lead",
+      ],
+      length: 32,
+    }).notNull(),
+    updatedAt: timestamp("updatedAt", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    userId: uuid("userId")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    verified: boolean("verified").notNull().default(true),
+    verifiedAt: timestamp("verifiedAt", { withTimezone: true }),
+  },
+  (table) => [
+    index("Contact_userId_idx").on(table.userId),
+    index("Contact_leadId_idx").on(table.leadId),
+  ]
+);
+export type Contact = InferSelectModel<typeof contact>;
+
+export const contactIdentifier = pgTable(
+  "ContactIdentifier",
+  {
+    contactId: uuid("contactId")
+      .notNull()
+      .references(() => contact.id, { onDelete: "cascade" }),
+    createdAt: timestamp("createdAt", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    id: uuid("id").primaryKey().notNull().defaultRandom(),
+    kind: varchar("kind", { enum: ["email", "phone"], length: 16 }).notNull(),
+    userId: uuid("userId")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    // Lowercased email or E.164 phone. Unique per business so two people
+    // cannot share the same address.
+    value: varchar("value", { length: 320 }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("ContactIdentifier_userId_value_idx").on(
+      table.userId,
+      table.value
+    ),
+    index("ContactIdentifier_contactId_idx").on(table.contactId),
+  ]
+);
+export type ContactIdentifier = InferSelectModel<typeof contactIdentifier>;
+
+export const contactInteraction = pgTable(
+  "ContactInteraction",
+  {
+    contactId: uuid("contactId")
+      .notNull()
+      .references(() => contact.id, { onDelete: "cascade" }),
+    createdAt: timestamp("createdAt", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    followupKey: text("followupKey")
+      .notNull()
+      .references(() => interactionFollowup.key, { onDelete: "cascade" }),
+    kind: varchar("kind", {
+      enum: ["meeting", "call", "reply", "chase"],
+      length: 16,
+    })
+      .notNull()
+      .default("meeting"),
+    occurredAt: timestamp("occurredAt", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    replyText: text("replyText"),
+    summary: text("summary"),
+    userId: uuid("userId")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+  },
+  (table) => [
+    uniqueIndex("ContactInteraction_contact_followup_idx").on(
+      table.contactId,
+      table.followupKey
+    ),
+    index("ContactInteraction_followupKey_idx").on(table.followupKey),
+    index("ContactInteraction_contactId_occurredAt_idx").on(
+      table.contactId,
+      table.occurredAt
+    ),
+  ]
 );
 
 // One row per item the agent has reviewed for the owner, keyed by what the item was
@@ -1737,7 +2172,10 @@ export const autopilotTouch = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
   },
-  (table) => [index("AutopilotTouch_leadId_idx").on(table.leadId)]
+  (table) => [
+    index("AutopilotTouch_leadId_idx").on(table.leadId),
+    index("AutopilotTouch_userId_idx").on(table.userId),
+  ]
 );
 
 // A document a department specialist wrote for the owner: a report, a draft, or a table.

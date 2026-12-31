@@ -1,21 +1,13 @@
 import { evaluateApprovalGate } from "@/lib/decisions/approval-gate";
 import { loadApprovalMode } from "@/lib/decisions/approval-mode";
+import { actionNeedsApprovalMode } from "@/lib/decisions/approval-policy";
 import { isDecisionsEnabled } from "@/lib/decisions/config";
 import { shouldHoldForSafety } from "@/lib/decisions/enforce";
 import { resolveUserRequest } from "@/lib/decisions/request-context";
 import type { MissionAction } from "@/lib/missions/rules";
 import { classifyBackgroundTool } from "@/lib/policy/classify";
 
-const APPROVAL_ACTIONS = new Set<MissionAction>([
-  "delete",
-  "join_meeting",
-  "pay",
-  "place_call",
-]);
-
-export function actionNeedsApprovalMode(action: MissionAction): boolean {
-  return APPROVAL_ACTIONS.has(action);
-}
+export { actionNeedsApprovalMode } from "@/lib/decisions/approval-policy";
 
 // Single source of truth for the three approval modes. When decisions are off,
 // callers keep their previous policy and this returns ask=false only for the
@@ -23,6 +15,7 @@ export function actionNeedsApprovalMode(action: MissionAction): boolean {
 export async function unifiedApprovalDecision(input: {
   action?: MissionAction | string | null;
   chatId?: string | null;
+  holdExternalSends?: boolean;
   missionId?: string | null;
   name: string;
   payload?: unknown;
@@ -37,6 +30,31 @@ export async function unifiedApprovalDecision(input: {
     chatId: input.chatId,
     userRequest: input.userRequest,
   });
+
+  const payloadRecord =
+    input.payload && typeof input.payload === "object"
+      ? (input.payload as {
+          followupRecap?: unknown;
+          sourceKey?: unknown;
+        })
+      : null;
+  const followupSend =
+    payloadRecord?.followupRecap === true ||
+    (typeof payloadRecord?.sourceKey === "string" &&
+      /^(meeting|call):/.test(payloadRecord.sourceKey)) ||
+    (Boolean(input.missionId) &&
+      input.holdExternalSends === true &&
+      (input.action === "send_followup" || input.action === "send_outreach"));
+  if (followupSend) {
+    const { decideFollowupSend } = await import("@/lib/followups/approval");
+    const decision = await decideFollowupSend({
+      missionId: input.missionId,
+      payload: (input.payload ?? {}) as Record<string, unknown>,
+      untrustedContent: input.untrustedContent,
+      userId: input.userId,
+    });
+    return { allow: decision.allow, reason: decision.reason };
+  }
 
   if (!actionNeedsApprovalMode(action)) {
     const held = await shouldHoldForSafety({
@@ -53,7 +71,8 @@ export async function unifiedApprovalDecision(input: {
       ? { allow: false, reason: "Prompt-injection guard held this action." }
       : {
           allow: true,
-          reason: "Not a payment, deletion, call, or meeting join.",
+          reason:
+            "Not a payment, deletion, call, meeting join, or outbound send.",
         };
   }
 

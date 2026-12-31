@@ -13,6 +13,8 @@ const BASE_RULES: Record<
 > = {
   ...chuskyApprovalRules,
   callPlace: () => "user-approval",
+  deleteMemoryFile: () => "user-approval",
+  forgetMemory: () => "user-approval",
 };
 
 export async function decideChatToolApproval(input: {
@@ -23,6 +25,12 @@ export async function decideChatToolApproval(input: {
   userId: string;
   userRequest?: string | null;
 }): Promise<ApprovalDecision> {
+  if (
+    input.toolName === "forgetMemory" ||
+    input.toolName === "deleteMemoryFile"
+  ) {
+    return "user-approval";
+  }
   if (!isDecisionsEnabled()) {
     const base = BASE_RULES[input.toolName];
     return base ? base(input.payload) : "approved";
@@ -43,8 +51,8 @@ export async function decideChatToolApproval(input: {
 }
 
 // Chat tools that wait for the owner. When decisions are off, this is the
-// same map as toolApprovalRules. When they are on, only payments, deletions,
-// calls, and meeting joins follow the owner's approval mode.
+// same map as toolApprovalRules. When they are on, payments, deletions,
+// calls, meeting joins, and outbound sends follow the owner's approval mode.
 export function toolApprovalRulesFor(
   userId: string,
   toolNames: string[] = Object.keys(BASE_RULES),

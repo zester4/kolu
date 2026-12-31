@@ -50,6 +50,7 @@ Connected apps stay with the main agent. Composio searches the catalog and runs 
 | Connected apps | `lib/composio`, `lib/ai/tools/apps.ts` | Available when `COMPOSIO_API_KEY` is set |
 | Computer | `lib/sandbox` | Available when a computer provider key is set |
 | Calls and meetings | `lib/voice`, `lib/meetings` | Available when Twilio/Recall env is set |
+| Follow-ups after meetings and calls | `lib/followups`, `/workbook?tab=followups` | Available; see [docs/follow-through.md](docs/follow-through.md) |
 | Channels | `lib/channels` | Slack, Telegram, WhatsApp, iMessage |
 | Billing | `lib/billing`, Polar | Available when Polar env is set |
 | Owner dashboard | `/yed/admin` | `PLATFORM_OWNER_EMAIL` only |
@@ -125,7 +126,7 @@ Read [docs/architecture.md](docs/architecture.md) and [docs/agent-execution.md](
 - Chat turns run as workflow runs by default. Set `DURABLE_CHAT=0` to use the inline path.
 - Each model call and each tool call is a step with its own retries. The browser reconnects after the 300-second route limit.
 - Stop cancels the run on the server.
-- When decisions are on, only payments, deletions, phone calls, and meeting joins wait or run according to the owner's approval mode. Sends and other ordinary writes run. When decisions are off, purchases and `callPlace` still wait. See [docs/decisions.md](docs/decisions.md).
+- When decisions are on, payments, deletions, phone calls, meeting joins, and outbound sends wait or run according to the owner's approval mode. Other ordinary writes run. When decisions are off, purchases and `callPlace` still wait. See [docs/decisions.md](docs/decisions.md).
 - Agents can load a matching skill before acting. Skill tools stay available, and a missing skill never blocks a tool. See [docs/skills.md](docs/skills.md).
 - `DURABLE_CHAT_MAX_STEPS` sets how many steps one turn may take (default 48).
 - Sub-agent work runs inside one parent step, so a long department task can hit the step time limit.
@@ -153,7 +154,7 @@ Set `COMPUTER_PROVIDER_API_KEY` (or `DAYTONA_API_KEY`) and optionally `COMPUTER_
 | `lib/workflows` | Durable chat, event, and recipe turns |
 | `lib/missions` | Long-running missions |
 | `lib/agent-events` | Composio trigger queue and worker |
-| `lib/skills` | Runtime skill catalog (`generated.ts` is built, not hand-edited) |
+| `lib/skills` | Runtime skill index (`generated.ts` is built, not hand-edited). Bodies load from `bodies.json`. |
 | `.yed/skills` | Skill source files the agent loads |
 | `lib/composio` | Connected-app errors and write verification |
 | `lib/channels` | Slack, Telegram, WhatsApp, iMessage |
@@ -175,14 +176,14 @@ Copy [`.env.example`](.env.example). That file is the full list. Groups:
 | Redis | `REDIS_URL` | Channels |
 | Decisions | `DECISIONS_ENABLED`, `DECISIONS_SHADOW_MODE`, `DECISION_MODEL`, `DECISION_TIMEOUT_MS` | Skill routing, triage, approval modes |
 | Durable chat | `DURABLE_CHAT`, `DURABLE_CHAT_MAX_STEPS`, `UNATTENDED_CHAT_MODEL` | Chat and background loops |
-| QStash | `QSTASH_TOKEN`, signing keys, optional `QSTASH_WORKER_BASE_URL` | Timers, missions, events, daily check |
+| QStash | `QSTASH_TOKEN`, signing keys, optional `QSTASH_WORKER_BASE_URL`, optional `ACCOUNT_PURGE_ENABLED` | Timers, missions, events, daily check, closed-account purge |
 | Apps | `COMPOSIO_API_KEY` | Connected apps and triggers |
 | Catalogs | `FORGE_API_KEY`, `REACH_API_KEY` | Lead and enrichment tools |
 | Computer | `COMPUTER_PROVIDER_API_KEY` or `DAYTONA_API_KEY` | Sandbox and desktop |
 | Browser | `CHUSKYBROWSER_API_KEY` | Browser and purchase tools |
 | Channels | Slack, Telegram, WhatsApp, Photon vars | Messaging channels |
 | Voice | Twilio, `VOICE_BRIDGE_*`, `VOICE_ENCRYPTION_KEY` | Calls |
-| Meetings | `RECALL_API_KEY`, Recall webhook secrets, optional Calendar V2 OAuth | Meeting bots, scheduled join, calendar auto-join |
+| Meetings | `RECALL_API_KEY`, Recall webhook secrets, optional Calendar V2 OAuth | Meeting bots, scheduled join, optional calendar auto-join |
 | Billing | Polar tokens and product IDs | Paid plans |
 | Owner | `PLATFORM_OWNER_EMAIL` | `/yed/admin` |
 
@@ -206,9 +207,12 @@ pnpm test:decisions
 pnpm test:workflows
 pnpm test:missions
 pnpm test:tools
+pnpm test:golden
+pnpm test:agent-context
 pnpm test:policy
 pnpm test:composio
 pnpm test:channels
+pnpm exec playwright test tests/e2e/chat-path.test.ts
 pnpm test:voice
 pnpm test:meetings
 pnpm test:billing
@@ -251,7 +255,7 @@ Channel, voice, meeting, and Polar setup live in the operator docs linked from [
 
 ## Documentation
 
-The [documentation index](docs/README.md) lists current guides, operator runbooks, and historical plans.
+The [documentation index](docs/README.md) lists current guides, operator runbooks, and historical plans. The 29–30 December 2026 batch is summarized in [docs/changes-2026-12-29-30.md](docs/changes-2026-12-29-30.md).
 
 When you add or change a feature, update the matching doc in the same change. See [CONTRIBUTING.md](CONTRIBUTING.md).
 

@@ -37,7 +37,7 @@ async function anyDueAfter(
   afterId: string | undefined,
   now: Date
 ): Promise<boolean> {
-  const next = await ownersToReview(afterId);
+  const next = await ownersToReview(afterId, now);
   return next.some((owner) => {
     if (
       isSuspended({
@@ -64,7 +64,7 @@ async function handler(): Promise<Response> {
 
   while (!paused) {
     // biome-ignore lint/performance/noAwaitInLoops: pages are walked in order
-    const page = await ownersToReview(afterId);
+    const page = await ownersToReview(afterId, now);
     if (page.length === 0) {
       break;
     }
@@ -100,9 +100,42 @@ async function handler(): Promise<Response> {
         }
       } catch (error) {
         clean = false;
-        console.error("[proactive] pass failed", {
-          errorName: error instanceof Error ? error.name : "UnknownError",
-        });
+        // Drizzle wraps driver errors: the Postgres code lives on `error.cause`.
+        // Log truncated names and messages only; never the payload or secrets.
+        const cause =
+          error instanceof Error && error.cause instanceof Error
+            ? error.cause
+            : undefined;
+        let errorCode: string | undefined;
+        if (
+          error instanceof Error &&
+          "code" in error &&
+          typeof error.code === "string"
+        ) {
+          errorCode = error.code;
+        }
+        if (
+          errorCode === undefined &&
+          cause &&
+          "code" in cause &&
+          typeof cause.code === "string"
+        ) {
+          errorCode = cause.code;
+        }
+        const errorDetails =
+          error instanceof Error
+            ? {
+                causeMessage: cause?.message.slice(0, 300),
+                causeName: cause?.name,
+                errorCode,
+                errorMessage: error.message.slice(0, 300),
+                errorName: error.name,
+              }
+            : {
+                errorMessage: String(error).slice(0, 300),
+                errorName: "UnknownError",
+              };
+        console.error("[proactive] pass failed", errorDetails);
       }
       if (clean && owner.proactiveFailures > 0) {
         await clearOwnerFailures(owner.id);

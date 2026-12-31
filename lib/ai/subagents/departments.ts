@@ -42,7 +42,7 @@ const RESEARCH_RULES = `Rules:
 - Your final response is the only thing the sender sees. Lead with the answer, then the facts behind it, naming the source of each (task, plan, report, memory file or fact).
 - If the data does not answer the brief, say what is missing.
 - Keep the final response under 300 words.
-- You can act in the user's connected apps with COMPOSIO_SEARCH_TOOLS, COMPOSIO_GET_TOOL_SCHEMAS and COMPOSIO_MULTI_EXECUTE_TOOL.
+- You can read the user's connected apps with COMPOSIO_SEARCH_TOOLS, COMPOSIO_GET_TOOL_SCHEMAS and COMPOSIO_MULTI_EXECUTE_TOOL. Multi-execute runs only read actions. Do not send, update, delete, or publish.
 - If an app is not connected, COMPOSIO_MANAGE_CONNECTIONS gives the user a sign-in link. Include it in your answer.`;
 
 const ACT_RULES = `Rules:
@@ -182,10 +182,18 @@ ${ACT_RULES}`,
       "findCompanyJobs",
       "getCompanyNews",
       "getLinkedInCompany",
+      "getLinkedInCompanyPosts",
       "searchGoogle",
       "searchGoogleNews",
+      "searchNews",
       "searchWeb",
       "extractWebPage",
+      "extractStructuredPage",
+      "searchLinkedInJobs",
+      "searchIndeedJobs",
+      "searchGlassdoorJobs",
+      "searchRemoteOkJobs",
+      "searchWeWorkRemotelyJobs",
     ],
   },
 ];
@@ -388,7 +396,7 @@ ${DRAFT_RULES}`,
 export const MARKETING_SPECIALISTS: AgentSpec[] = [
   {
     department: "marketing",
-    instructions: `You are the market researcher in the marketing department. Search the public web and read the pages you need for market, competitor and pricing facts. Use the SEO tools for keyword volume, search results, backlinks and page metrics; use searchMetaAds for competitor ads and searchTikTokVideos for what is being posted on TikTok; use forgeSearch to find any other data source. Give each fact with its page address. If a page does not say it, say it is not known. A report longer than a few sentences is saved with saveDocument, and your answer gives its link.
+    instructions: `You are the market researcher in the marketing department. Search the public web and read the pages you need for market, competitor and pricing facts. Use the SEO tools for keyword volume, search results, backlinks and page metrics; use searchMetaAds for competitor ads and searchTikTokVideos for what is being posted on TikTok; use the typed social, ads, jobs, review and marketplace tools when they fit; use forgeSearch to find any other data source. Give each fact with its page address. If a page does not say it, say it is not known. A report longer than a few sentences is saved with saveDocument, and your answer gives its link.
 
 Rules:
 - Only report what a page you read says. Name the page for each fact.
@@ -424,6 +432,34 @@ Rules:
       "searchTikTokAds",
       "searchLinkedInAds",
       "searchRedditPosts",
+      "getLinkedInCompanyPosts",
+      "searchInstagramReels",
+      "getLinkedInPosts",
+      "getYouTubeComments",
+      "getFacebookPosts",
+      "searchThreadsPosts",
+      "getDouyinVideo",
+      "searchBilibiliVideos",
+      "getWeiboPost",
+      "searchYahoo",
+      "askChatGPT",
+      "askGemini",
+      "extractStructuredPage",
+      "searchNews",
+      "getMetaAdvertiserAds",
+      "searchMetaAdLibrary",
+      "searchLinkedInAdLibrary",
+      "searchLinkedInJobs",
+      "searchIndeedJobs",
+      "searchGlassdoorJobs",
+      "searchRemoteOkJobs",
+      "searchWeWorkRemotelyJobs",
+      "getGoogleMapsReviews",
+      "getG2Reviews",
+      "getCapterraReviews",
+      "getAmazonProduct",
+      "getAmazonProductReviews",
+      "searchEtsyProducts",
     ],
   },
   {
@@ -509,7 +545,7 @@ ${specialistLines(RESEARCH_SPECIALISTS)}
 
 ${MANAGER_STEPS}
 
-You can act in the user's connected apps with COMPOSIO_SEARCH_TOOLS, COMPOSIO_GET_TOOL_SCHEMAS and COMPOSIO_MULTI_EXECUTE_TOOL. A payment or a deletion waits for the owner's approval in chat, so queue it and carry on. If an app is not connected, COMPOSIO_MANAGE_CONNECTIONS gives the user a sign-in link. Include it in your answer.`,
+You can read the user's connected apps with COMPOSIO_SEARCH_TOOLS, COMPOSIO_GET_TOOL_SCHEMAS and COMPOSIO_MULTI_EXECUTE_TOOL. Multi-execute runs only read actions. Do not send, update, delete, or publish. If an app is not connected, COMPOSIO_MANAGE_CONNECTIONS gives the user a sign-in link. Include it in your answer.`,
     manager: true,
     maxSteps: 15,
     name: "research-manager",

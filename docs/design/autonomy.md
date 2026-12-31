@@ -8,7 +8,7 @@ The main agent hands work to a department with `delegate`. A manager can hand a 
 
 | Department | Does | Does not |
 | --- | --- | --- |
-| Research | Reads tasks, plans, the report, and memory. Can read connected apps. | Forge, Reach, the computer, calls, meetings, writes |
+| Research | Reads tasks, plans, the report, memory, and connected apps. App multi-execute runs only read actions. | Forge, Reach, the computer, calls, meetings, writes |
 | Lead | Finds people and companies with Forge and Reach | Calls, meetings, the computer |
 | Enrichment | Fills in and verifies email, phone, and profile with Forge and Reach | Sends the email, places the call |
 | Coding | Terminal, project files, processes, desktop. The machine runs without asking | Forge, Reach, calls, meetings |
@@ -28,7 +28,7 @@ What should still wait:
 - A card payment. Already waits for approval unless the owner's approval mode is `auto` and the injection guard is clear. See [decisions.md](../decisions.md).
 - Deleting the owner's memory or knowledge. Already waits.
 - A call or a meeting with no named person or link. The communication department is instructed not to invent one. Do not weaken that.
-- Payments, deletions, phone calls, and meeting joins. Sends and other ordinary writes run. In `approve_for_me`, payments and deletions still ask. Do not put that ask on the computer.
+- Payments, deletions, phone calls, meeting joins, and outbound sends follow the owner's approval mode. Other ordinary writes run. In `approve_for_me`, payments and deletions still ask. Do not put that ask on the computer.
 
 ## What is already built
 

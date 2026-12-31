@@ -27,10 +27,13 @@ them with the tools.
 
 ## Rules that always apply
 
-- Payments, deletions, phone calls, and meeting joins follow the owner's
-  approval mode: always ask, approve for me, or auto. Sends and other ordinary
+- Payments, deletions, phone calls, meeting joins, and outbound sends follow the
+  owner's approval mode: always ask, approve for me, or auto. Other ordinary
   writes run. If a tool returns queued_for_approval, do not retry it. Never try
   another route to the same result.
+- An approved permission request authorizes exactly what its summary describes,
+  within its caps. Act on it now and do not request it again. A rejected or
+  expired request must not be retried.
 - When decisions are off, payments, deletions, phone calls, and meeting joins
   wait for the owner.
 - Never invent facts, prices, names, dates or commitments. If you do not know,

@@ -8,6 +8,7 @@ import { qstashId } from "@/lib/qstash/ids";
 import {
   configuredQstashWorkerOrigin,
   destinationPath,
+  qstashCallbackOrigin,
 } from "@/lib/qstash/origin";
 import {
   deriveTimerIdempotencyKey,
@@ -31,15 +32,13 @@ function getQStash() {
 }
 
 export function getCallbackUrl() {
-  const worker = configuredQstashWorkerOrigin();
-  if (worker) {
-    return `${worker}/api/agent/callback`;
+  const origin = qstashCallbackOrigin();
+  if (!origin) {
+    throw new Error(
+      "QStash callback origin is not set. Set QSTASH_WORKER_BASE_URL to a public https origin."
+    );
   }
-  const host = process.env.VERCEL_PROJECT_PRODUCTION_URL;
-  if (!host) {
-    throw new Error("VERCEL_PROJECT_PRODUCTION_URL is not set");
-  }
-  return `https://${host}/api/agent/callback`;
+  return `${origin}/api/agent/callback`;
 }
 
 // Recurring timer schedules keep their QStash id. When the worker origin is
@@ -338,14 +337,23 @@ export function listTimers({
     "scheduled",
     "firing",
   ]);
-  // Arm timers are internal calendar steps, so they are not listed as timers.
+  // Arm timers and follow-up checks are internal steps, so they are not listed.
   return db
     .select()
     .from(agentTimer)
     .where(
       includeFinished
-        ? and(eq(agentTimer.userId, userId), ne(agentTimer.kind, "arm"))
-        : and(eq(agentTimer.userId, userId), active, ne(agentTimer.kind, "arm"))
+        ? and(
+            eq(agentTimer.userId, userId),
+            ne(agentTimer.kind, "arm"),
+            ne(agentTimer.kind, "followup")
+          )
+        : and(
+            eq(agentTimer.userId, userId),
+            active,
+            ne(agentTimer.kind, "arm"),
+            ne(agentTimer.kind, "followup")
+          )
     )
     .orderBy(asc(agentTimer.fireAt))
     .limit(100);

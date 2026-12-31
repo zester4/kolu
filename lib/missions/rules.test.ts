@@ -7,6 +7,7 @@ import {
   classifyToolName,
   DEFAULT_MISSION_RULES,
   isQuietHour,
+  missionActionMayRun,
   missionApprovalsToken,
   missionApprovalToken,
   missionSignalToken,
@@ -62,6 +63,53 @@ describe("autonomyFor", () => {
     );
   });
 
+  it("lets the approval-mode decision run a follow-up send", () => {
+    assert.equal(
+      missionActionMayRun({
+        action: "send_followup",
+        autonomy: "auto",
+        holdExternalSends: true,
+        unifiedAllow: true,
+      }),
+      true
+    );
+    assert.equal(
+      missionActionMayRun({
+        action: "send_followup",
+        autonomy: "confirm",
+        holdExternalSends: true,
+        unifiedAllow: null,
+      }),
+      false
+    );
+    assert.equal(
+      missionActionMayRun({
+        action: "research",
+        autonomy: "auto",
+        holdExternalSends: true,
+        unifiedAllow: true,
+      }),
+      true
+    );
+  });
+
+  it("holds outside messages when the mission came from a meeting or call", () => {
+    assert.equal(
+      autonomyFor("send_followup", {
+        autoApprove: [],
+        holdExternalSends: true,
+      }),
+      "confirm"
+    );
+    assert.equal(
+      autonomyFor("send_outreach", {
+        autoApprove: [],
+        holdExternalSends: true,
+      }),
+      "confirm"
+    );
+  });
+
   it("always asks for payments and deletions, even when allowed", () => {
     assert.equal(
       autonomyFor("pay", { autoApprove: ["pay" as never] }),
@@ -101,8 +149,57 @@ describe("classifyToolName", () => {
   it("treats reads as research, sends as outreach, payments and deletions as confirm", () => {
     assert.equal(classifyToolName("GMAIL_FETCH_EMAILS"), "research");
     assert.equal(classifyToolName("GMAIL_SEND_EMAIL"), "send_outreach");
+    assert.equal(classifyToolName("GMAIL_CREATE_EMAIL_DRAFT"), "draft");
+    assert.equal(classifyToolName("GMAIL_UPDATE_EMAIL_DRAFT"), "draft");
+    assert.equal(classifyToolName("OUTLOOK_CREATE_EMAIL_DRAFT"), "draft");
+    assert.equal(classifyToolName("GMAIL_SEND_DRAFT"), "send_outreach");
+    assert.equal(classifyToolName("GMAIL_GET_MESSAGE"), "research");
+    assert.equal(classifyToolName("OUTLOOK_GET_MESSAGE"), "research");
+    assert.equal(classifyToolName("SLACK_GET_MESSAGE"), "research");
+    assert.equal(classifyToolName("GMAIL_FORWARD_EMAIL"), "send_outreach");
+    assert.equal(classifyToolName("GMAIL_ADD_LABEL_TO_EMAIL"), "draft");
     assert.equal(classifyToolName("STRIPE_CREATE_PAYMENT"), "pay");
     assert.equal(classifyToolName("GMAIL_DELETE_EMAIL"), "delete");
+  });
+
+  it("labels production tool names by the action they perform", () => {
+    assert.equal(classifyToolName("GMAIL_REPLY_TO_THREAD"), "send_outreach");
+    assert.equal(classifyToolName("COMPOSIO_REMOTE_WORKBENCH"), "draft");
+    assert.equal(classifyToolName("COMPOSIO_MULTI_EXECUTE_TOOL"), "draft");
+    assert.equal(classifyToolName("PAYLOAD_INSPECT"), "draft");
+    assert.equal(classifyToolName("BUYER_LIST"), "research");
+    assert.equal(
+      classifyToolCall("COMPOSIO_MULTI_EXECUTE_TOOL", {
+        tools: [
+          {
+            arguments: {
+              message_body: "Please pay invoice 12.",
+              recipient_email: "buyer@example.com",
+            },
+            tool_slug: "GMAIL_REPLY_TO_THREAD",
+          },
+        ],
+      }),
+      "send_outreach"
+    );
+    assert.equal(
+      classifyToolCall("COMPOSIO_MULTI_EXECUTE_TOOL", {
+        tools: [{ tool_slug: "GMAIL_REPLY_TO_THREAD" }],
+      }),
+      "send_outreach"
+    );
+  });
+
+  it("does not treat a reply body or a recipient as a payment", () => {
+    assert.equal(
+      classifyToolCall("COMPOSIO_MULTI_EXECUTE_TOOL", {
+        payload: {
+          arguments: { message_body: "Please pay the buyer tomorrow." },
+          tool_slug: "GMAIL_REPLY_TO_THREAD",
+        },
+      }),
+      "send_outreach"
+    );
   });
 
   it("treats unknown writes as drafts that run without asking", () => {
@@ -139,7 +236,7 @@ describe("classifyToolName", () => {
           { tool_slug: "GMAIL_SEND_EMAIL" },
         ],
       }),
-      "draft"
+      "send_outreach"
     );
   });
 
@@ -148,7 +245,7 @@ describe("classifyToolName", () => {
       classifyToolCall("COMPOSIO_MULTI_EXECUTE_TOOL", {
         tools: [{ tool_slug: "GMAIL_SEND_EMAIL" }],
       }),
-      "draft"
+      "send_outreach"
     );
     assert.equal(
       classifyToolCall("COMPOSIO_MULTI_EXECUTE_TOOL", {

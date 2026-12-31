@@ -1,6 +1,7 @@
 // How a mission's native tools are gated. Pure, so the mapping is testable.
-// Unknown names use the name-based rules. Only payments, deletions, calls, and
-// meeting joins wait for the owner.
+// Unknown names use the name-based rules. Payments, deletions, calls, meeting
+// joins, and outbound sends follow the owner's approval mode when decisions
+// are on.
 import { classifyToolName, type MissionAction } from "@/lib/missions/rules";
 
 // Tools that act on the outside world, classified by what they do.
@@ -41,6 +42,7 @@ const RESEARCH = new Set([
   "knowledgeRead",
   "knowledgeSearch",
   "listMemory",
+  "listPlans",
   "listTasks",
   "listMemoryFiles",
   "readMemoryFile",
@@ -84,10 +86,13 @@ const RESEARCH = new Set([
   // Forge routed lookups whose names do not match the read-verb regex.
   "answerFromWeb",
   "askAnswerEngine",
+  "askChatGPT",
+  "askGemini",
   "countPeople",
   "crawlWebsite",
   "enrichCompany",
   "enrichPerson",
+  "extractStructuredPage",
   "extractWebPage",
   "mapWebsite",
   "resolvePersonFromEmail",
@@ -95,8 +100,12 @@ const RESEARCH = new Set([
   "verifyPhoneNumber",
   "verifyPhoneOwner",
   // Browser inspection. Purchases and page mutations stay gated elsewhere.
+  "chusky_actionables",
+  "chusky_ax",
   "chusky_cards",
   "chusky_extract",
+  "chusky_images",
+  "chusky_links",
   "chusky_list_downloads",
   "chusky_list_tabs",
   "chusky_list_traces",
@@ -108,6 +117,7 @@ const RESEARCH = new Set([
   "chusky_screenshot",
   "chusky_session_status",
   "chusky_snapshot",
+  "chusky_table_rows",
   "chusky_trace_replay_link",
   "chusky_vault_list_logins",
   "chusky_viewer_link",
@@ -126,13 +136,20 @@ const DRAFT = new Set([
   "createTask",
   "delegate",
   "replanSteps",
+  "timerSet",
   "updatePlanStep",
   "updateTask",
+  "calendarAdd",
+  "calendarUpdate",
+  "saveMemory",
+  "editMemoryFile",
   "writeMemoryFile",
+  // Attaches a file to the owner's own chat reply. It is not a send to a third party.
+  "sendFile",
 ]);
 
 // Removing the owner's own records always waits for the owner.
-const DELETE = new Set(["deleteMemoryFile", "forgetMemory"]);
+const DELETE = new Set(["calendarCancel", "deleteMemoryFile", "forgetMemory"]);
 
 // The agent's own machine: running code, driving the desktop, and its files.
 const AGENT_MACHINE = /^(sandbox|computer)/;

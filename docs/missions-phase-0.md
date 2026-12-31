@@ -35,7 +35,7 @@ Missions run on **Upstash Workflow (QStash)**. Chat turns stay on Vercel Workflo
   event with a 7-day timeout, and loops back to wait again if it times out while still paused.
 - **Resume** sets status `active` and signals the run.
 - **Rule edits** signal `rules`, so the run re-waits with the new interval.
-- **Stop** sets status `stopped`, cancels the run, and sends a stop signal as a fallback.
+- **Stop** sets status `stopped` and cancels the run. The stop signal is sent only if cancel fails, because notifying a cancelled run returns HTTP 400 from QStash `/v2/notify`. Rule-edit signals are best-effort after the rules are saved.
 - An approval waits on `mission-approval:<id>` for up to 7 days. An approved action that
   is reached while the mission is paused or in quiet hours is held until it may run.
 - Signals are sent with the run id, so QStash keeps them if the run is not waiting yet.
@@ -73,7 +73,7 @@ Every call goes through a gate:
 | read (GET, LIST, FIND, SEARCH, …) | research | Runs now |
 | deletion (DELETE, REMOVE, DESTROY, TRASH, …) | delete | Follows the owner's approval mode when decisions are on. When decisions are off, always asks |
 | payment-like (PAY, CHARGE, TRANSFER, PURCHASE, REFUND, …) | pay | Follows the owner's approval mode when decisions are on. When decisions are off, always asks |
-| outbound (SEND, REPLY, EMAIL, INVITE, BOOK, …) | send_outreach | Runs. Sends are not approval-gated |
+| outbound (SEND, REPLY, EMAIL, INVITE, BOOK, …) | send_outreach | Follows the owner's approval mode when decisions are on. When decisions are off, runs unless the injection guard holds it |
 | any other write (including batch tools) | draft | Runs unless an inner tool is a payment, deletion, call, or meeting join |
 
 Batch tools (names containing MULTI_EXECUTE, EXECUTE_TOOL or BATCH) are judged by the
@@ -83,9 +83,19 @@ Queued actions are not retried by the model. They run after the owner approves,
 in `executeApprovedActionStep`, which loads Composio tools and native mission
 tools, then checks the mission status and the limits again.
 
+`approvalRequest` inside a mission stores that mission's id. A permission-only
+approval (no tool payload) is recorded as granted and is not executed as a tool.
+The next cycle prompt lists this mission's decided approvals (id, decision,
+time, summary, reason, and note) and tells the model to act on an approved
+permission within its caps, and not to retry a rejected or expired one. The
+timeline event for a decision includes the approval summary.
+
 The model also gets internal tools: `missionNote`, `missionPlan`, `missionWaitFor`,
-`readMissionReference`, and `missionDone`. `missionDone` re-reads the live plan
-and refuses to finish while any step is still open.
+`readMissionReference`, and `missionDone`. Each cycle's checklist includes the
+plan id and every step id. `missionPlan` returns the created plan id and each
+step's id, position, and title, so the cycle can pass that exact `stepId` to
+`updatePlanStep`. `missionDone` re-reads the live plan and refuses to finish
+while any step is still open.
 
 When decisions are on, the owner's approval mode (`always_ask`, `approve_for_me`,
 `auto`) decides whether a mutating action runs. See [decisions.md](decisions.md)
@@ -127,7 +137,8 @@ Quiet hours are checked in the owner's time zone. A window can cross midnight
 
 | Class | Actions | Behaviour |
 |---|---|---|
-| auto | research, draft, send_outreach, send_followup, book_meeting, commit_terms, knowledge_update | Done and logged, unless the injection guard holds them |
+| auto | research, draft, book_meeting, commit_terms, knowledge_update | Done and logged, unless the injection guard holds them |
+| approval mode | send_outreach, send_followup, pay, delete, place_call, join_meeting | Follow the owner's mode when decisions are on |
 | confirm | pay, delete, place_call, join_meeting | When decisions are on, follows the owner's approval mode (`approve_for_me` still asks for critical actions). When decisions are off, always waits |
 
 ## Migrations

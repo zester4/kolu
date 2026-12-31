@@ -1,6 +1,7 @@
 import "server-only";
 
 import { and, asc, eq, gte, lte } from "drizzle-orm";
+import { getUserTimeZone } from "@/lib/business/store";
 import { db } from "@/lib/db/queries";
 import { type CalendarEvent, calendarEvent } from "@/lib/db/schema";
 import {
@@ -89,6 +90,7 @@ function clean(input: { title: string; notes?: string | null }) {
 
 export async function createEvent({
   chatId,
+  idempotencyKey,
   notes,
   remindAt,
   source,
@@ -98,6 +100,7 @@ export async function createEvent({
   userId,
 }: {
   chatId?: string;
+  idempotencyKey?: string;
   notes?: string | null;
   remindAt?: Date | null;
   source: "agent" | "owner";
@@ -110,9 +113,25 @@ export async function createEvent({
     throw new CalendarError("The start time is not a valid date.");
   }
   const fields = clean({ notes, title });
+  if (idempotencyKey) {
+    const [existing] = await db
+      .select()
+      .from(calendarEvent)
+      .where(
+        and(
+          eq(calendarEvent.userId, userId),
+          eq(calendarEvent.idempotencyKey, idempotencyKey)
+        )
+      )
+      .limit(1);
+    if (existing) {
+      return existing;
+    }
+  }
   const [row] = await db
     .insert(calendarEvent)
     .values({
+      idempotencyKey: idempotencyKey ?? null,
       notes: fields.notes,
       remindAt: remindAt ?? null,
       source,
@@ -172,7 +191,7 @@ export async function armCalendarReminder({
   }
   const timerId = await scheduleReminder({
     event,
-    timeZone: "UTC",
+    timeZone: (await getUserTimeZone(userId)) ?? "UTC",
     userId,
   });
   await db
@@ -215,8 +234,14 @@ export async function updateEvent({
           title: patch.title ?? current.title,
         })
       : null;
-  const timeChanged =
-    patch.remindAt !== undefined || patch.startsAt !== undefined;
+  const startChanged =
+    patch.startsAt !== undefined &&
+    patch.startsAt.getTime() !== current.startsAt.getTime();
+  const remindChanged =
+    patch.remindAt !== undefined &&
+    (patch.remindAt?.getTime() ?? null) !==
+      (current.remindAt?.getTime() ?? null);
+  const reminderChanged = startChanged || remindChanged;
   const [saved] = await db
     .update(calendarEvent)
     .set({
@@ -228,25 +253,37 @@ export async function updateEvent({
     .where(eq(calendarEvent.id, eventId))
     .returning();
 
-  if (!timeChanged && !fields) {
+  if (!reminderChanged) {
     return saved;
   }
-  // The old reminder is replaced, so it cannot fire at the old time.
-  if (current.timerId) {
-    await cancelTimer({ timerId: current.timerId, userId });
+  try {
+    const timerId = await scheduleReminder({
+      chatId,
+      event: saved,
+      timeZone,
+      userId,
+    });
+    if (current.timerId) {
+      await cancelTimer({ timerId: current.timerId, userId });
+    }
+    const [withTimer] = await db
+      .update(calendarEvent)
+      .set({ timerId, updatedAt: new Date() })
+      .where(eq(calendarEvent.id, eventId))
+      .returning();
+    return withTimer;
+  } catch (error) {
+    await db
+      .update(calendarEvent)
+      .set({
+        remindAt: current.remindAt,
+        startsAt: current.startsAt,
+        timerId: current.timerId,
+        updatedAt: new Date(),
+      })
+      .where(eq(calendarEvent.id, eventId));
+    throw error;
   }
-  const timerId = await scheduleReminder({
-    chatId,
-    event: saved,
-    timeZone,
-    userId,
-  });
-  const [withTimer] = await db
-    .update(calendarEvent)
-    .set({ timerId, updatedAt: new Date() })
-    .where(eq(calendarEvent.id, eventId))
-    .returning();
-  return withTimer;
 }
 
 export async function cancelEvent({
