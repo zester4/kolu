@@ -42,7 +42,7 @@ When a feature changes, update the matching page in the same pull request. See [
 | [Chat credits](billing/chat-credits.md) | Plan pools and model tiers |
 | [Polar billing](payment/polar.md) | Checkout, webhooks, meters |
 | [Autonomy](design/autonomy.md) | Department boundaries and what still asks |
-| [Legal pages](legal-pages.md) | Launch checklist for Terms and Privacy |
+| [Legal pages](legal-pages.md) | Public Terms, Privacy, and the other legal routes |
 
 ## Historical material
 

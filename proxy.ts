@@ -8,6 +8,7 @@ import {
 import { getAuthSecret } from "./lib/auth/secret";
 import { guestRegex, isDevelopmentEnvironment } from "./lib/constants";
 import { isMemberOnlyPage } from "./lib/guest-access";
+import { isPublicLegalRoute, isPublicStaticAsset } from "./lib/legal/pages";
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -27,6 +28,14 @@ export async function proxy(request: NextRequest) {
     ? pathname.slice(basePath.length) || "/"
     : pathname;
   if (isPublicWebhookRoute(routePath)) {
+    return NextResponse.next();
+  }
+  // Legal pages stay public with no session, including for logged-out visitors,
+  // Google OAuth reviewers, Polar reviewers, and enterprise buyers.
+  if (isPublicLegalRoute(routePath)) {
+    return NextResponse.next();
+  }
+  if (isPublicStaticAsset(routePath)) {
     return NextResponse.next();
   }
   // Twilio Play fetches the queue hold track with no browser session.

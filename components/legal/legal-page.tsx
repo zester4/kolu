@@ -1,20 +1,24 @@
 import { ArrowLeftIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { legalConfig } from "@/lib/legal/config";
+import { LEGAL_PAGES, type LegalPageHref } from "@/lib/legal/pages";
 
 export type LegalSection = { body: ReactNode[]; id: string; title: string };
 
 // Shared layout for the public legal pages. They stand alone, outside the chat.
 export function LegalPage({
+  currentHref,
   intro,
   sections,
   title,
-  updated,
+  updated = legalConfig.lastUpdated,
 }: {
+  currentHref: LegalPageHref;
   intro: ReactNode;
   sections: LegalSection[];
   title: string;
-  updated: string;
+  updated?: string;
 }) {
   return (
     <main className="mx-auto w-full max-w-6xl px-5 pb-16 md:px-8">
@@ -26,7 +30,7 @@ export function LegalPage({
           <ArrowLeftIcon aria-hidden="true" size={14} /> Back to Yed
         </Link>
         <p className="mb-5 text-xs uppercase tracking-wide text-secondary-foreground">
-          Last updated {updated}
+          Effective {legalConfig.effectiveDate}. Last updated {updated}
         </p>
         <h1 className="font-display text-balance text-5xl leading-[0.98] tracking-tight sm:text-6xl md:text-7xl">
           {title}
@@ -35,6 +39,28 @@ export function LegalPage({
           {intro}
         </div>
       </section>
+      <nav
+        aria-label="Legal pages"
+        className="mx-auto mb-8 flex max-w-4xl flex-wrap justify-center gap-2"
+      >
+        {LEGAL_PAGES.map((page) => {
+          const current = page.href === currentHref;
+          return (
+            <Link
+              aria-current={current ? "page" : undefined}
+              className={`rounded-full border px-3 py-1.5 text-sm transition-colors ${
+                current
+                  ? "border-foreground bg-foreground text-background"
+                  : "border-border/60 bg-card text-secondary-foreground hover:text-foreground"
+              }`}
+              href={page.href}
+              key={page.href}
+            >
+              {page.label}
+            </Link>
+          );
+        })}
+      </nav>
       <div className="mx-auto max-w-3xl">
         <nav
           aria-label="Sections"

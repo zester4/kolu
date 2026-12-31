@@ -88,6 +88,13 @@ function RegisterForm() {
           >
             Privacy Policy
           </Link>
+          , and our{" "}
+          <Link
+            className="text-foreground underline-offset-4 hover:underline"
+            href="/acceptable-use"
+          >
+            Acceptable Use Policy
+          </Link>
           .
         </p>
         <p className="text-center text-[13px] text-muted-foreground">

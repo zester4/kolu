@@ -4,7 +4,7 @@ Yed is a Next.js 16 App Router application. The UI talks to route handlers. Thos
 
 ## Request gate
 
-[`proxy.ts`](../proxy.ts) is the request gate. Pages without a session can bootstrap a guest. API routes without a session return 401. Public exceptions include signed webhooks, the voice bridge, file share links, meeting tool callbacks, and `/hold-music.wav` so Twilio can fetch queue hold audio. The webhook allowlist is [`lib/auth/public-webhook-routes.ts`](../lib/auth/public-webhook-routes.ts) and includes `/api/voice/hold`. The matcher excludes `/.well-known/workflow/` so Vercel Workflow can read its own request body.
+[`proxy.ts`](../proxy.ts) is the request gate. Pages without a session can bootstrap a guest. API routes without a session return 401. Public exceptions include the six legal pages, signed webhooks, the voice bridge, file share links, meeting tool callbacks, and `/hold-music.wav` so Twilio can fetch queue hold audio. The webhook allowlist is [`lib/auth/public-webhook-routes.ts`](../lib/auth/public-webhook-routes.ts) and includes `/api/voice/hold`. Legal routes are listed in [`lib/legal/pages.ts`](../lib/legal/pages.ts). The matcher excludes `/.well-known/workflow/` so Vercel Workflow can read its own request body.
 
 `GET /ping` returns `pong`.
 

@@ -13,12 +13,19 @@ const footerColumns = [
     title: "Product",
   },
   {
-    links: [
-      { href: "/contact", label: "Contact" },
-      { href: "/terms", label: "Terms" },
-      { href: "/privacy", label: "Privacy" },
-    ],
+    links: [{ href: "/contact", label: "Contact" }],
     title: "Company",
+  },
+  {
+    links: [
+      { href: "/terms", label: "Terms of Service" },
+      { href: "/privacy", label: "Privacy Policy" },
+      { href: "/subprocessors", label: "Sub-processors" },
+      { href: "/acceptable-use", label: "Acceptable Use" },
+      { href: "/dpa", label: "DPA" },
+      { href: "/security", label: "Security" },
+    ],
+    title: "Legal",
   },
   {
     links: [

@@ -11,7 +11,7 @@ NextAuth v5 lives in [`app/(auth)/auth.ts`](<../app/(auth)/auth.ts>). Routes: `/
 - The `/contact` form delivers to `LEGAL_CONTACT_EMAIL`, or to `PLATFORM_OWNER_EMAIL` when that is unset. Reply-To is the sender. If neither inbox nor Resend is configured, the form returns an honest unavailable message.
 - Links use `APP_URL`, then `PUBLIC_API_BASE_URL`, then the Vercel URL. See [`lib/auth/app-url.ts`](../lib/auth/app-url.ts).
 
-Guests are created by the guest credential provider. `proxy.ts` bootstraps a guest on pages. Guest chat is limited. See [models.md](models.md).
+Guests are created by the guest credential provider. `proxy.ts` bootstraps a guest on pages. The six legal routes (`/terms`, `/privacy`, `/subprocessors`, `/acceptable-use`, `/dpa`, `/security`) stay public with no session. Guest chat is limited. See [models.md](models.md) and [legal-pages.md](legal-pages.md).
 
 ## Workspaces
 

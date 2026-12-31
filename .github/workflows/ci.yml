@@ -80,6 +80,8 @@ jobs:
       - run: pnpm test:charts
       - run: pnpm test:report
       - run: pnpm test:editor
+      - run: pnpm test:legal
+      - run: pnpm test:auth
       - run: pnpm check
       - run: pnpm exec tsc --noEmit
       - run: pnpm exec playwright install --with-deps chromium

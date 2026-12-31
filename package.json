@@ -40,6 +40,7 @@
     "test:onboarding": "tsx --conditions=react-server --test lib/onboarding/*.test.ts",
     "test:page": "tsx --conditions=react-server --test lib/page/*.test.ts",
     "test:auth": "tsx --conditions=react-server --test lib/auth/*.test.ts lib/workspace/*.test.ts lib/email/*.test.ts lib/contact/*.test.ts",
+    "test:legal": "tsx --conditions=react-server --test lib/legal/*.test.ts lib/guest-access.test.ts lib/auth/public-webhook-routes.test.ts",
     "test:proactive": "tsx --conditions=react-server --test lib/proactive/*.test.ts lib/agent-runs/*.test.ts lib/dashboard/trend-rules.test.ts lib/owner/*.test.ts",
     "test:skills": "tsx --conditions=react-server --test lib/skills/*.test.ts",
     "test:audit": "tsx --conditions=react-server --test lib/audit/*.test.ts",

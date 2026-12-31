@@ -69,6 +69,25 @@ describe("guest bootstrap", () => {
     );
   });
 
+  it("does not start a guest session for a public legal page", () => {
+    assert.equal(
+      shouldBootstrapGuest({
+        hasToken: false,
+        method: "GET",
+        routePath: "/privacy",
+      }),
+      false
+    );
+    assert.equal(
+      shouldBootstrapGuest({
+        hasToken: false,
+        method: "GET",
+        routePath: "/dpa",
+      }),
+      false
+    );
+  });
+
   it("does not redirect API calls or signed-in visits", () => {
     assert.equal(
       shouldBootstrapGuest({
