@@ -70,7 +70,7 @@ Each of those Polar events carries a stable `external_id`:
 - browser: `yed.browser_minutes:{userId}:{minuteBucket}`
 - catalog: `yed.catalog_overage_cents:{sourceId}`
 
-Only owners with an active plan are billed. Call minutes, meeting hours, browser minutes, catalog overage, and extra-number charges take a `BillingCharge` row first, send Polar `external_id` as the idempotency key, and throw if Polar or the usage write fails. The webhook or the hourly QStash sweep at `/api/billing/charges/retry` then retries the same key. Polar skips a duplicate `external_id`, so a retry cannot bill twice.
+Only owners with an active plan are billed. Call minutes, meeting hours, browser minutes, catalog overage, and extra-number charges take a `BillingCharge` row first, send Polar `external_id` as the idempotency key, and throw if Polar or the usage write fails. The webhook or the QStash sweep at `/api/billing/charges/retry` then retries the same key. That sweep runs at minute 0 of each hour, with the other hourly ticks. When no charge is waiting, it returns after one lookup. Polar skips a duplicate `external_id`, so a retry cannot bill twice.
 
 Allowances use one window: the Polar current period, or the UTC month when there is no subscription. Extra-number charges keep the UTC-month `external_id` (`yed.extra_number_cents:{userId}:{YYYY-MM}`) so a cycle change cannot bill the same month twice.
 

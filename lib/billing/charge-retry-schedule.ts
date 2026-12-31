@@ -4,8 +4,9 @@ import { Client } from "@upstash/qstash";
 import { qstashCallbackOrigin } from "@/lib/qstash/origin";
 import { reconcilePathSchedule } from "@/lib/qstash/schedules";
 
-// Hourly. One schedule per path, with a stable id derived from the path.
-export const CHARGE_RETRY_CRON = "15 * * * *";
+// Hourly at minute 0, with the other hourly ticks, so Neon wakes once.
+// One schedule per path, with a stable id derived from the path.
+export const CHARGE_RETRY_CRON = "0 * * * *";
 
 export async function ensureChargeRetrySchedule(
   origin: string

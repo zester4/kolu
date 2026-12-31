@@ -18,16 +18,25 @@ export async function retryUnreportedCharges(): Promise<{
   failed: number;
   retried: number;
 }> {
+  const pending = and(
+    eq(billingCharge.polarReported, false),
+    eq(billingCharge.usageRecorded, true),
+    isNotNull(billingCharge.payload)
+  );
+  // Empty sweeps stop here. One id lookup, then return.
+  const [first] = await db
+    .select({ id: billingCharge.id })
+    .from(billingCharge)
+    .where(pending)
+    .limit(1);
+  if (!first) {
+    return { failed: 0, retried: 0 };
+  }
+
   const rows = await db
     .select()
     .from(billingCharge)
-    .where(
-      and(
-        eq(billingCharge.polarReported, false),
-        eq(billingCharge.usageRecorded, true),
-        isNotNull(billingCharge.payload)
-      )
-    )
+    .where(pending)
     .limit(RETRY_LIMIT);
 
   let retried = 0;
