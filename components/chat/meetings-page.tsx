@@ -7,6 +7,7 @@ import {
   CheckIcon,
   CircleAlertIcon,
   Clock3Icon,
+  DownloadIcon,
   ExternalLinkIcon,
   LoaderCircleIcon,
   MessageSquareIcon,
@@ -148,6 +149,9 @@ function isActive(status: string): boolean {
   return activeStatuses.includes(status);
 }
 
+const MEETING_ARTIFACT_PILL =
+  "relative h-7 gap-1 rounded-full border-border px-2.5 text-[11px] after:absolute after:inset-x-0 after:-inset-y-2 after:content-['']";
+
 function MeetingArtifactActions({
   base,
   meetingId,
@@ -163,34 +167,47 @@ function MeetingArtifactActions({
   return (
     <div className="flex w-full flex-wrap items-center gap-1 sm:ml-auto sm:w-auto sm:justify-end">
       <Button
-        className="h-7 rounded-full px-2.5 text-[11px]"
+        aria-label="Watch video"
+        aria-pressed={player === "video"}
+        className={MEETING_ARTIFACT_PILL}
         data-meeting-id={meetingId}
         data-player="video"
         onClick={onTogglePlayer}
         size="sm"
+        title="Watch video"
         type="button"
         variant={player === "video" ? "secondary" : "outline"}
       >
-        <VideoIcon className="mr-1 size-3" /> Watch video
+        <VideoIcon className="size-3.5" />
+        Watch
       </Button>
       <Button
-        className="h-7 rounded-full px-2.5 text-[11px]"
+        aria-label="Listen audio"
+        aria-pressed={player === "audio"}
+        className={MEETING_ARTIFACT_PILL}
         data-meeting-id={meetingId}
         data-player="audio"
         onClick={onTogglePlayer}
         size="sm"
+        title="Listen audio"
         type="button"
         variant={player === "audio" ? "secondary" : "outline"}
       >
-        <Volume2Icon className="mr-1 size-3" /> Listen audio
+        <Volume2Icon className="size-3.5" />
+        Listen
       </Button>
       <a
-        className="inline-flex h-7 items-center rounded-full border border-border px-2.5 text-[11px] hover:bg-accent"
+        aria-label="Download transcript"
+        className="relative inline-flex h-7 items-center gap-1 rounded-full border border-border px-2.5 text-[11px] hover:bg-accent after:absolute after:inset-x-0 after:-inset-y-2 after:content-['']"
         download={`meeting-${meetingId}-transcript.txt`}
         href={`${mediaBase}?kind=transcript`}
+        title="Download transcript"
       >
-        Download transcript
+        <DownloadIcon className="size-3.5" />
+        Download
       </a>
+      {/* Speaker timeline is hidden for now. */}
+      {/*
       <a
         className="inline-flex h-7 items-center rounded-full border border-border px-2.5 text-[11px] hover:bg-accent"
         href={`${mediaBase}?kind=speaker_timeline`}
@@ -199,6 +216,7 @@ function MeetingArtifactActions({
       >
         Speaker timeline
       </a>
+      */}
     </div>
   );
 }
@@ -853,13 +871,20 @@ export function MeetingsPage({
                         ) : null}
 
                         <div className="flex flex-col gap-2 border-y border-border bg-muted/20 px-2 py-1 sm:flex-row sm:items-center">
-                          <div className="flex min-w-0 flex-wrap items-center gap-1">
+                          <div
+                            aria-label="Meeting details"
+                            className="flex min-w-0 flex-wrap items-center gap-1"
+                            role="tablist"
+                          >
                             <Button
-                              className="h-7 rounded-md px-2.5 text-[11px]"
+                              aria-selected={currentTab === "activity"}
+                              className="relative h-7 rounded-md px-2.5 text-[11px] after:absolute after:inset-x-0 after:-inset-y-2 after:content-['']"
                               data-meeting-id={item.id}
                               data-tab="activity"
                               onClick={handleTab}
+                              role="tab"
                               size="sm"
+                              type="button"
                               variant={
                                 currentTab === "activity"
                                   ? "secondary"
@@ -869,11 +894,14 @@ export function MeetingsPage({
                               <Clock3Icon className="mr-1 size-3" /> Activity
                             </Button>
                             <Button
-                              className="h-7 rounded-md px-2.5 text-[11px]"
+                              aria-selected={currentTab === "transcript"}
+                              className="relative h-7 rounded-md px-2.5 text-[11px] after:absolute after:inset-x-0 after:-inset-y-2 after:content-['']"
                               data-meeting-id={item.id}
                               data-tab="transcript"
                               onClick={handleTab}
+                              role="tab"
                               size="sm"
+                              type="button"
                               variant={
                                 currentTab === "transcript"
                                   ? "secondary"
@@ -886,11 +914,14 @@ export function MeetingsPage({
                               </span>
                             </Button>
                             <Button
-                              className="h-7 rounded-md px-2.5 text-[11px]"
+                              aria-selected={currentTab === "chat"}
+                              className="relative h-7 rounded-md px-2.5 text-[11px] after:absolute after:inset-x-0 after:-inset-y-2 after:content-['']"
                               data-meeting-id={item.id}
                               data-tab="chat"
                               onClick={handleTab}
+                              role="tab"
                               size="sm"
+                              type="button"
                               variant={
                                 currentTab === "chat" ? "secondary" : "ghost"
                               }
