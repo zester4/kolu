@@ -377,6 +377,21 @@ export function listUnknownApprovals(
     .limit(100);
 }
 
+export async function countPendingMissionApprovals(
+  missionId: string
+): Promise<number> {
+  const [row] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(missionApproval)
+    .where(
+      and(
+        eq(missionApproval.missionId, missionId),
+        eq(missionApproval.status, "pending")
+      )
+    );
+  return row?.count ?? 0;
+}
+
 export function listPendingApprovals(
   userId: string
 ): Promise<MissionApproval[]> {

@@ -18,6 +18,7 @@ import {
   nextCycleAttempt,
   shouldReplaySavedCycle,
 } from "@/lib/missions/cycle-replay";
+import { missionLimitSummary } from "@/lib/missions/final-notice";
 import { nativeMissionTools } from "@/lib/missions/native-tools";
 import { notifyOwner } from "@/lib/missions/notify";
 import {
@@ -39,6 +40,7 @@ import {
   beginCycle,
   claimApprovalForSend,
   claimCycleBilling,
+  countPendingMissionApprovals,
   decideApproval,
   findMissionEventByKind,
   finishApprovalSend,
@@ -76,6 +78,18 @@ export async function loadMissionStep(missionId: string) {
 export async function missionStatusStep(missionId: string) {
   const row = await getMission(missionId);
   return row?.status ?? null;
+}
+
+// The accurate end-of-limit line: counts this mission's pending approvals and its cycles.
+export async function limitSummaryStep(missionId: string): Promise<string> {
+  const mission = await getMission(missionId);
+  const pending = await countPendingMissionApprovals(missionId);
+  const rules = mission ? parseMissionRules(mission.rules) : null;
+  return missionLimitSummary({
+    cycles: mission?.cycles ?? 0,
+    maxCycles: rules?.maxCycles ?? 0,
+    pendingApprovals: pending,
+  });
 }
 
 export async function recordEventStep(

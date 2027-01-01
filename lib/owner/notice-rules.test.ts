@@ -60,3 +60,23 @@ describe("notice dedupe keys", () => {
     assert.throws(() => noticeDedupeKey("   "));
   });
 });
+
+describe("noticeText keeps drafts whole", () => {
+  it("delivers a draft with a bracketed placeholder intact", () => {
+    const draft =
+      "Subject: Win-back offer\n\nHi there,\n\n[PRICING — owner to confirm before sending]\n\nThanks";
+    assert.equal(noticeText(draft), draft);
+  });
+
+  it("cuts a long notice at a space, never inside a word", () => {
+    const words = Array.from({ length: 2000 }, (_, i) => `word${i}`).join(" ");
+    const cut = noticeText(words);
+    assert.ok(cut.length <= OWNER_NOTICE_MAX_CHARS);
+    assert.ok(words.startsWith(cut), "it is a prefix of the original");
+    assert.equal(words[cut.length], " ", "the cut falls on a word boundary");
+  });
+
+  it("stays under Telegram's 4,096-character limit", () => {
+    assert.ok(OWNER_NOTICE_MAX_CHARS < 4096);
+  });
+});

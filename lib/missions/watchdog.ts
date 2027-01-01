@@ -1,6 +1,10 @@
 import "server-only";
 
 import { randomUUID } from "node:crypto";
+import {
+  missionLimitSummary,
+  watchdogDecision,
+} from "@/lib/missions/final-notice";
 import { isOrphanedRun } from "@/lib/missions/orphan-rules";
 import { parseMissionRules } from "@/lib/missions/rules";
 import { startMissionRun } from "@/lib/missions/signals";
@@ -9,12 +13,15 @@ import {
   progressBaseline,
   shouldNotifyStall,
 } from "@/lib/missions/stall-rules";
+import { notifyStep } from "@/lib/missions/steps";
 import {
   claimRunRestart,
+  countPendingMissionApprovals,
   listMissionsForWatchdog,
   markStallNotified,
   recordMissionEvent,
   runStartState,
+  setMissionStatus,
 } from "@/lib/missions/store";
 import { alertOwnerFailure } from "@/lib/recovery/alerts";
 
@@ -27,15 +34,42 @@ async function restartIfOrphaned(row: WatchdogRow, now: Date) {
     return false;
   }
   const starts = await runStartState(row.id, row.runId);
-  if (
-    !isOrphanedRun({
-      claimedAt: row.updatedAt,
-      now,
-      startAt: row.startAt,
-      ...starts,
-    })
-  ) {
+  const orphaned = isOrphanedRun({
+    claimedAt: row.updatedAt,
+    now,
+    startAt: row.startAt,
+    ...starts,
+  });
+  const pendingApprovals = await countPendingMissionApprovals(row.id);
+  const decision = watchdogDecision({
+    cycles: row.cycles,
+    maxCycles: parseMissionRules(row.rules).maxCycles,
+    orphaned,
+    pendingApprovals,
+  });
+  // A mission waiting on the owner is never restarted or finished here.
+  if (decision === "wait" || decision === "leave") {
     return false;
+  }
+  // At the cycle limit, only a run that never began is finished here. A live run
+  // finishes itself, so the watchdog does not cut it short.
+  if (decision === "finish") {
+    if (!orphaned) {
+      return false;
+    }
+    const summary = missionLimitSummary({
+      cycles: row.cycles,
+      maxCycles: parseMissionRules(row.rules).maxCycles,
+      pendingApprovals: 0,
+    });
+    await setMissionStatus(row.id, "completed");
+    await recordMissionEvent({
+      kind: "completed",
+      missionId: row.id,
+      summary,
+    });
+    await notifyStep(row.id, `Mission finished. ${summary}`);
+    return true;
   }
   const nextRunId = `mission-${row.id}-r${randomUUID()}`;
   const claimed = await claimRunRestart(row.id, row.runId, nextRunId, now);

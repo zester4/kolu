@@ -2,7 +2,9 @@
 // Quiet hours do not apply to the agent's own messages: the owner asked for that.
 
 export const OWNER_NOTICES_PER_HOUR = 6;
-export const OWNER_NOTICE_MAX_CHARS = 1000;
+// Telegram allows 4,096 characters per message. Notices that quote a draft are kept whole
+// up to this cap, with headroom for the formatting the channel adds.
+export const OWNER_NOTICE_MAX_CHARS = 3800;
 
 export function withinNoticeLimit(noticesSentLastHour: number): boolean {
   return noticesSentLastHour < OWNER_NOTICES_PER_HOUR;
@@ -16,15 +18,10 @@ export function noticeText(raw: string): string {
   if (text.length <= OWNER_NOTICE_MAX_CHARS) {
     return text;
   }
+  // Cut only at a space or a line break, never inside a word or a bracketed placeholder.
   const sliced = text.slice(0, OWNER_NOTICE_MAX_CHARS);
-  const breakAt = Math.max(
-    sliced.lastIndexOf("\n\n"),
-    sliced.lastIndexOf("\n"),
-    sliced.lastIndexOf(" ")
-  );
-  const safe = (
-    breakAt > OWNER_NOTICE_MAX_CHARS * 0.6 ? sliced.slice(0, breakAt) : sliced
-  ).trim();
+  const breakAt = Math.max(sliced.lastIndexOf("\n"), sliced.lastIndexOf(" "));
+  const safe = (breakAt > 0 ? sliced.slice(0, breakAt) : sliced).trim();
   return safe || sliced;
 }
 

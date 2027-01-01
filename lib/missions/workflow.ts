@@ -18,6 +18,7 @@ import {
   continueMissionStep,
   executeApprovedActionStep,
   expireApprovalStep,
+  limitSummaryStep,
   loadMissionStep,
   markWaitingStep,
   missionStatusStep,
@@ -133,11 +134,10 @@ export async function runMission(context: WorkflowContext<MissionPayload>) {
 
     const rules = parseMissionRules(reloaded.rules);
     if (cycle > rules.maxCycles) {
-      return finish(
-        flow,
-        missionId,
-        "Reached the cycle limit set in the rules before the goal was complete. Open plan steps are listed in the plan."
+      const summary = await flow.run("limit-summary", () =>
+        limitSummaryStep(missionId)
       );
+      return finish(flow, missionId, summary);
     }
 
     const status = await flow.run("begin", () =>
@@ -205,11 +205,10 @@ export async function runMission(context: WorkflowContext<MissionPayload>) {
     }
     // The last allowed cycle is the end, so there is no wait after it.
     if (cycle >= rules.maxCycles) {
-      return finish(
-        flow,
-        missionId,
-        "Reached the cycle limit set in the rules before the goal was complete. Open plan steps are listed in the plan."
+      const summary = await flow.run("limit-summary", () =>
+        limitSummaryStep(missionId)
       );
+      return finish(flow, missionId, summary);
     }
 
     await flow.run("waiting", () => markWaitingStep(missionId));
