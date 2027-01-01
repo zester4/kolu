@@ -25,7 +25,7 @@ Chat SDK still owns Telegram webhooks and the other channels. Every outbound Tel
 4. Long messages split near 3,800 characters on block boundaries, closing and reopening tags.
 5. A 400 `can't parse entities` response is retried once as stripped plain text. Timeouts and 429 responses are not retried.
 6. Approval inline buttons, topic `message_thread_id`, business connections, reply-to, and file captions (1,024 character limit) stay on the same path.
-7. Owner notices are truncated on a word or line boundary before formatting, so a cut cannot land inside a tag.
+7. Owner notices are never truncated. A notice longer than 3,800 characters is split into parts in order (`noticeParts` in `lib/owner/notice-rules.ts`), each ending at a paragraph, line or space boundary and never inside a word or a `[placeholder]`. Each part is posted as its own message.
 
 `installTelegramHtmlOutbound` in `lib/channels/bot.ts` replaces the Telegram adapter's `postMessage`, `editMessage`, and `reply`. Mission start and cycle notices, `notifyOwnerNow`, reminders, voice notices, event replies, normal channel replies, approval cards, approval decisions, file captions, and pairing or error replies all post through that adapter or `postChannelUpdate`.
 

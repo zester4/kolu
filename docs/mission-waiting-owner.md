@@ -29,8 +29,15 @@ A five-cycle mission raised one approval in cycle 5 and waited for the owner. Th
 - **`lib/missions/workflow.ts`**: both limit finishes use the accurate summary, read through the durable
   step `limit-summary` (`limitSummaryStep` in `lib/missions/steps.ts`).
 - **`lib/missions/store.ts`**: `countPendingMissionApprovals`. No migration.
-- **`lib/owner/notice-rules.ts`**: the cap is 3,800 characters (under Telegram's 4,096), and notices are
-  cut only at a space or a line break.
+- **`lib/owner/notice-rules.ts`**: `noticeParts` splits a notice into parts of at most 3,800 characters
+  (under Telegram's 4,096). A part ends at a paragraph break, then a line break, then a space, and never
+  inside a word or an open `[placeholder]`. Nothing is cut. `lib/channels/owner-notify.ts` posts the parts in
+  order.
+- **`lib/decisions/mission-complete.ts`**: Jev is told how many approvals are waiting for the owner. An
+  approval waiting on the owner is delivered-pending and does not block completion. `planner.ts`
+  passes the count into `missionDone`.
+- **`lib/missions/workflow.ts`**: `shouldExecuteApproval` is the rule for a decision. Only an approval runs
+  the action. A decline or an expiry sends nothing.
 
 ## Final notices
 
@@ -39,17 +46,17 @@ A five-cycle mission raised one approval in cycle 5 and waited for the owner. Th
 - Waiting: "Mission finished. All 5 cycles done; 1 approval is waiting for you in Missions."
 - Declined or expired: unchanged in this PR. The approval path still records the decision.
 
-## Not done in this PR
+## Still open
 
 - **The waiting state as a run outcome.** `handleApproval` (`workflow.ts:298`) still blocks the run in
   `waitForApproval` (`:330`) until the owner decides or the approval expires. A proper `waiting` status
   that ends the run and resumes on the decision needs a change to the approval resume path. It was not
   built here, so the run still sits in `waitForApproval`.
-- **Jev short-circuit.** The completion check is not yet told about pending approvals. The planner's
-  `missionDone` path (`lib/missions/planner.ts`) is unchanged.
-- **The `[blocked]` marker.** The literal is not in this repository, so it is added outside this code,
-  most likely by the messaging layer. The truncation that caused the cut is fixed.
-- **Notices longer than 3,800 characters** are cut at a word boundary, not split into several messages.
+- **Approval resume as a new run.** The run still blocks in `waitForApproval` until the owner decides or the
+  approval expires. Making it end and resume on the decision changes durable run semantics. It needs its
+  own review and tests against QStash, so it is not in this change.
+- **The `[blocked]` marker.** The literal is not in this repository (checked with `git grep` on this branch).
+  The truncation that caused the cut is fixed. The marker itself is not located.
 
 ## Verification
 
@@ -57,4 +64,8 @@ A five-cycle mission raised one approval in cycle 5 and waited for the owner. Th
   5-cycle reproduction.
 - `lib/owner/notice-rules.test.ts` (9 tests): a draft with a bracketed placeholder is delivered intact,
   long notices cut at a word boundary, and the cap stays under Telegram's limit.
-- Lint, types, and every `test:*` suite pass.
+- `lib/missions/approval-resume.test.ts`: approve runs the action once; decline and expiry send nothing.
+- `lib/owner/notice-rules.test.ts`: splitting keeps every word, keeps a `[placeholder]` whole, and splits at
+  paragraph breaks.
+- `lib/decisions/mission-complete.test.ts`: Jev's check is told about a pending approval.
+- Typecheck and lint pass. The mission, owner, decision and channel test files pass (244 tests).

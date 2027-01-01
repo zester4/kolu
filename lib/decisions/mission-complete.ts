@@ -17,10 +17,21 @@ export type MissionCompleteVerdict = {
   reason: string;
 };
 
+// An approval still waiting for the owner is delivered-pending: the work is finished and only
+// the owner's decision is open, so it does not block completion. Pure, so it can be tested.
+export function pendingApprovalNote(pendingApprovals: number): string {
+  if (pendingApprovals <= 0) {
+    return "";
+  }
+  const noun = pendingApprovals === 1 ? "approval is" : "approvals are";
+  return `Owner decisions still open: ${pendingApprovals} ${noun} waiting for the owner. An action waiting for the owner's decision is delivered-pending, not undone. Count it as delivered when the rest of the work is done.`;
+}
+
 export async function checkMissionComplete(
   input: DecisionContext & {
     goal: string;
     history: string;
+    pendingApprovals?: number;
     plan: string;
     rejectCount: number;
     summary: string;
@@ -37,11 +48,13 @@ export async function checkMissionComplete(
     };
   }
 
+  const owner = pendingApprovalNote(input.pendingApprovals ?? 0);
   const prepared = prepareDecisionState(
     [
       `Goal:\n${input.goal}`,
       `Plan:\n${input.plan}`,
       `Delivered summary:\n${input.summary}`,
+      ...(owner ? [owner] : []),
       `Recent history:\n${input.history}`,
     ].join("\n\n"),
     8000
@@ -52,7 +65,7 @@ export async function checkMissionComplete(
     questions: [
       {
         instructions:
-          "Did the delivered work satisfy the mission goal and the completed plan? Answer yes only if the goal and every finished plan step are actually done.",
+          "Did the delivered work satisfy the mission goal and the completed plan? Answer yes only if the goal and every finished plan step are actually done. An approval waiting for the owner counts as delivered-pending and does not block a yes.",
         name: "complete",
         type: "predicate",
       },

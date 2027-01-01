@@ -294,6 +294,11 @@ async function waitForSignal(
   return result.eventData as MissionSignal;
 }
 
+// Only an approval runs the action. A decline or an expiry sends nothing. Pure, so it is tested.
+export function shouldExecuteApproval(decision: { decision: string }): boolean {
+  return decision.decision === "approved";
+}
+
 async function handleApproval(
   flow: Flow,
   missionId: string,
@@ -303,7 +308,7 @@ async function handleApproval(
   await flow.run("approval-recorded", () =>
     recordApprovalDecisionStep(missionId, approvalId, decision)
   );
-  if (decision.decision !== "approved") {
+  if (!shouldExecuteApproval(decision)) {
     return;
   }
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
-import { checkMissionComplete } from "./mission-complete";
+import { checkMissionComplete, pendingApprovalNote } from "./mission-complete";
 import {
   enableDecisions,
   mockDecisionTransport,
@@ -49,5 +49,28 @@ describe("mission completion check", () => {
     });
     assert.equal(verdict.allow, true);
     assert.equal(calls.length, 0);
+  });
+
+  it("tells Jev that an approval waiting for the owner is delivered-pending", async () => {
+    const { calls } = mockDecisionTransport(() => ({
+      answers: [{ name: "complete", probability: 0.95, type: "predicate" }],
+    }));
+    const verdict = await checkMissionComplete({
+      goal: "Send the recap",
+      history: "",
+      pendingApprovals: 1,
+      plan: "1. [done] Draft",
+      rejectCount: 0,
+      summary: "Drafted; the send waits for the owner.",
+    });
+    assert.equal(verdict.allow, true);
+    assert.equal(calls.length, 1);
+    assert.match(JSON.stringify(calls[0]), /delivered-pending/);
+  });
+
+  it("says nothing extra when no approval is waiting", () => {
+    assert.equal(pendingApprovalNote(0), "");
+    assert.match(pendingApprovalNote(2), /2 approvals are waiting/);
+    assert.match(pendingApprovalNote(1), /1 approval is waiting/);
   });
 });

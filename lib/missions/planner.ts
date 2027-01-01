@@ -60,6 +60,7 @@ import {
 import { loadMissionIndex, readMissionReference } from "@/lib/missions/skills";
 import {
   countMissionEventsByKind,
+  countPendingMissionApprovals,
   createApproval,
   describeRecentApprovalDecisions,
   getMission,
@@ -441,6 +442,7 @@ export async function planCycle({
               goal: mission.goal,
               history: describeHistory(history.events),
               missionId: mission.id,
+              pendingApprovals: await countPendingMissionApprovals(mission.id),
               plan: describePlan(planState),
               rejectCount,
               summary,
