@@ -6,11 +6,17 @@ export const ORPHAN_AFTER_MS = 10 * 60 * 1000;
 
 export function isOrphanedRun(input: {
   claimedAt: Date;
+  cycles?: number;
   legacyStarts: number;
   now: Date;
   ownStarts: number;
   startAt: Date | null;
+  status?: string;
 }): boolean {
+  // A mission waiting on the owner has already run. Idle time is not a missing start.
+  if (input.status === "waiting_owner") {
+    return false;
+  }
   if (input.ownStarts > 0 || input.legacyStarts > 0) {
     return false;
   }

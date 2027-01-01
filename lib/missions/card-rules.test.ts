@@ -38,6 +38,7 @@ describe("mission status", () => {
     assert.equal(isTerminalMissionStatus("active"), false);
     assert.equal(isTerminalMissionStatus("failed"), true);
     assert.equal(isTerminalMissionStatus("waiting"), false);
+    assert.equal(isTerminalMissionStatus("waiting_owner"), false);
   });
 
   it("shows a chat card only after the mission has finished", () => {

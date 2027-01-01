@@ -29,7 +29,7 @@ export function createOwnerNotifyTools(
         }
         return { delivered: result.delivered };
       },
-      inputSchema: z.object({ message: z.string().min(3).max(1000) }),
+      inputSchema: z.object({ message: z.string().min(3).max(12_000) }),
     }),
   };
 }

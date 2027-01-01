@@ -12,10 +12,7 @@ describe("approval resume", () => {
   });
 
   it("sends nothing when the approval expires with no decision", () => {
-    assert.equal(
-      shouldExecuteApproval({ decision: "rejected" }),
-      false,
-      "an expiry is recorded as a rejection"
-    );
+    assert.equal(shouldExecuteApproval({ decision: "expired" }), false);
+    assert.equal(shouldExecuteApproval({ decision: "rejected" }), false);
   });
 });

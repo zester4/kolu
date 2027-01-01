@@ -50,9 +50,15 @@ export function noticeParts(
     if (paragraphAt > half) {
       breakAt = paragraphAt;
     }
+    // A single token longer than a part is hard-split at the limit. Never drop it.
     const cut =
       breakAt > 0 ? breakAt : safeWindow.length > 0 ? safeWindow.length : limit;
     const part = rest.slice(0, cut).trimEnd();
+    if (!part) {
+      parts.push(rest.slice(0, limit));
+      rest = rest.slice(limit);
+      continue;
+    }
     parts.push(part);
     rest = rest.slice(cut).trimStart();
   }

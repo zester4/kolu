@@ -127,6 +127,8 @@ describe("canTransition", () => {
 
   it("allows moves between live states", () => {
     assert.equal(canTransition("active", "waiting"), true);
+    assert.equal(canTransition("active", "waiting_owner"), true);
+    assert.equal(canTransition("waiting_owner", "completed"), true);
     assert.equal(canTransition("paused", "active"), true);
   });
 });

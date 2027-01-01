@@ -47,12 +47,14 @@ import {
   getApproval,
   getMission,
   listCycleApprovalIds,
+  listMissionApprovals,
   listMissionEvents,
   markCycleCharged,
   markCycleReleased,
   markCycleReserved,
   markCycleUsageRecorded,
   markWaiting,
+  markWaitingOwner,
   recordMissionEvent,
   setMissionStatus,
   setRunId,
@@ -90,6 +92,53 @@ export async function limitSummaryStep(missionId: string): Promise<string> {
     maxCycles: rules?.maxCycles ?? 0,
     pendingApprovals: pending,
   });
+}
+
+export async function ownerWaitStateStep(missionId: string): Promise<{
+  completeAfterDecision: boolean;
+  cycles: number;
+  maxCycles: number;
+  pendingApprovals: number;
+  waiting: boolean;
+}> {
+  const mission = await getMission(missionId);
+  const pendingApprovals = await countPendingMissionApprovals(missionId);
+  const rules = mission ? parseMissionRules(mission.rules) : null;
+  const cycles = mission?.cycles ?? 0;
+  const maxCycles = rules?.maxCycles ?? 0;
+  const { events } = await listMissionEvents(missionId, { limit: 100 });
+  const pendingIds = (await listMissionApprovals(missionId))
+    .filter((approval) => approval.status === "pending")
+    .map((approval) => approval.id);
+  const { getPlan } = await import("@/lib/business/store");
+  const plan = mission?.planId
+    ? await getPlan({ planId: mission.planId, userId: mission.userId })
+    : null;
+  const openPlanSteps = plan
+    ? plan.steps.filter(
+        (step) => step.status !== "done" && step.status !== "skipped"
+      ).length
+    : 0;
+  const { onlyOwnerDecisionRemains, recordedWaitingOnOwner } = await import(
+    "@/lib/missions/final-notice"
+  );
+  const ownerOnly = onlyOwnerDecisionRemains({
+    openPlanSteps,
+    pendingApprovals,
+    recordedWaitingOnOwner: recordedWaitingOnOwner({
+      approvalIds: pendingIds,
+      events,
+      waitKey: mission?.waitKey,
+    }),
+  });
+  const waiting = pendingApprovals > 0 && (ownerOnly || cycles >= maxCycles);
+  return {
+    completeAfterDecision: waiting,
+    cycles,
+    maxCycles,
+    pendingApprovals,
+    waiting,
+  };
 }
 
 export async function recordEventStep(
@@ -155,6 +204,10 @@ export async function clearanceStep(missionId: string) {
 
 export async function markWaitingStep(missionId: string) {
   await markWaiting(missionId);
+}
+
+export async function markWaitingOwnerStep(missionId: string) {
+  await markWaitingOwner(missionId);
 }
 
 // A cycle that could not run for lack of credits or a plan. The workflow waits for
@@ -470,12 +523,26 @@ export async function notifyStep(missionId: string, text: string) {
   }
   if (text.startsWith("Mission finished.")) {
     const { events } = await listMissionEvents(missionId, { limit: 100 });
+    const finishes = events.filter(
+      (event) =>
+        event.kind === "notify" && event.summary.startsWith("Mission finished.")
+    );
+    if (finishes.some((event) => event.summary === text)) {
+      return;
+    }
+    const waitingNotice = (summary: string) =>
+      /approvals? (is|are) waiting for you/.test(summary);
+    // The waiting line is not the outcome. A later approve, decline, or expiry
+    // still sends its own completion notice, once.
     if (
-      events.some(
-        (event) =>
-          event.kind === "notify" &&
-          event.summary.startsWith("Mission finished.")
-      )
+      finishes.some((event) => !waitingNotice(event.summary)) &&
+      !waitingNotice(text)
+    ) {
+      return;
+    }
+    if (
+      waitingNotice(text) &&
+      finishes.some((event) => waitingNotice(event.summary))
     ) {
       return;
     }

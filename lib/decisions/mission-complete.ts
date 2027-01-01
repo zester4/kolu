@@ -31,6 +31,7 @@ export async function checkMissionComplete(
   input: DecisionContext & {
     goal: string;
     history: string;
+    onlyOwnerDecision?: boolean;
     pendingApprovals?: number;
     plan: string;
     rejectCount: number;
@@ -45,6 +46,16 @@ export async function checkMissionComplete(
       allow: true,
       reason:
         "Completion was checked several times without a confident yes, so the mission may finish.",
+    };
+  }
+
+  // When the only open item is an approval this mission raised, the work is
+  // delivered-pending. Do not let a low Jev score keep the mission running.
+  if ((input.pendingApprovals ?? 0) > 0 && input.onlyOwnerDecision) {
+    return {
+      allow: true,
+      reason:
+        "The remaining work is the owner's decision, so the mission may finish as delivered-pending.",
     };
   }
 

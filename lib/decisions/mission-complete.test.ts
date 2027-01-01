@@ -68,6 +68,38 @@ describe("mission completion check", () => {
     assert.match(JSON.stringify(calls[0]), /delivered-pending/);
   });
 
+  it("short-circuits a low Jev score when only the owner's decision remains", async () => {
+    const { calls } = mockDecisionTransport(() => ({
+      answers: [{ name: "complete", probability: 0.47, type: "predicate" }],
+    }));
+    const verdict = await checkMissionComplete({
+      goal: "Win back the customer",
+      history: "Waiting for approval: waiting on the owner's decision",
+      onlyOwnerDecision: true,
+      pendingApprovals: 1,
+      plan: "1. [pending] Send the win-back email",
+      rejectCount: 0,
+      summary: "Draft ready; waiting on the owner.",
+    });
+    assert.equal(verdict.allow, true);
+    assert.equal(calls.length, 0);
+  });
+
+  it("still asks Jev when other work remains, even if an approval is pending", async () => {
+    mockDecisionTransport(() => ({
+      answers: [{ name: "complete", probability: 0.47, type: "predicate" }],
+    }));
+    const verdict = await checkMissionComplete({
+      goal: "Win back the customer",
+      history: "",
+      pendingApprovals: 1,
+      plan: "1. [pending] Research\n2. [pending] Send",
+      rejectCount: 0,
+      summary: "Still working.",
+    });
+    assert.equal(verdict.allow, false);
+  });
+
   it("says nothing extra when no approval is waiting", () => {
     assert.equal(pendingApprovalNote(0), "");
     assert.match(pendingApprovalNote(2), /2 approvals are waiting/);

@@ -6,7 +6,7 @@ import {
   watchdogDecision,
 } from "@/lib/missions/final-notice";
 import { isOrphanedRun } from "@/lib/missions/orphan-rules";
-import { parseMissionRules } from "@/lib/missions/rules";
+import { approvalDeadline, parseMissionRules } from "@/lib/missions/rules";
 import { startMissionRun } from "@/lib/missions/signals";
 import {
   isStalled,
@@ -17,6 +17,8 @@ import { notifyStep } from "@/lib/missions/steps";
 import {
   claimRunRestart,
   countPendingMissionApprovals,
+  expireApproval,
+  listMissionApprovals,
   listMissionsForWatchdog,
   markStallNotified,
   recordMissionEvent,
@@ -27,17 +29,70 @@ import { alertOwnerFailure } from "@/lib/recovery/alerts";
 
 type WatchdogRow = Awaited<ReturnType<typeof listMissionsForWatchdog>>[number];
 
+async function settleWaitingOwner(row: WatchdogRow, now: Date) {
+  if (row.status !== "waiting_owner") {
+    return false;
+  }
+  const approvals = await listMissionApprovals(row.id);
+  let expiredAny = false;
+  const overdue = approvals.filter(
+    (approval) =>
+      approval.status === "pending" &&
+      approvalDeadline(approval).getTime() <= now.getTime()
+  );
+  if (overdue.length > 0) {
+    await Promise.all(overdue.map((approval) => expireApproval(approval.id)));
+    expiredAny = true;
+  }
+  const pending = await countPendingMissionApprovals(row.id);
+  if (pending > 0) {
+    return false;
+  }
+  const decided = (await listMissionApprovals(row.id)).find(
+    (approval) =>
+      approval.status === "approved" ||
+      approval.status === "rejected" ||
+      approval.status === "expired" ||
+      approval.status === "sent" ||
+      approval.status === "sending"
+  );
+  if (!decided) {
+    return expiredAny;
+  }
+  const { resumeMissionAfterApproval } = await import(
+    "@/lib/missions/approval-resume"
+  );
+  await resumeMissionAfterApproval({
+    approvalId: decided.id,
+    decision:
+      decided.status === "rejected"
+        ? "rejected"
+        : decided.status === "expired"
+          ? "expired"
+          : "approved",
+  });
+  return true;
+}
+
 // Starts again a run whose start was saved but never began. Only a run that never
 // began is restarted, so a live run is never doubled. Returns true when it did.
-async function restartIfOrphaned(row: WatchdogRow, now: Date) {
-  if (!row.runId || row.status !== "active") {
+export async function restartIfOrphaned(row: WatchdogRow, now: Date) {
+  if (!row.runId) {
+    return false;
+  }
+  if (row.status === "waiting_owner") {
+    return settleWaitingOwner(row, now);
+  }
+  if (row.status !== "active") {
     return false;
   }
   const starts = await runStartState(row.id, row.runId);
   const orphaned = isOrphanedRun({
     claimedAt: row.updatedAt,
+    cycles: row.cycles,
     now,
     startAt: row.startAt,
+    status: row.status,
     ...starts,
   });
   const pendingApprovals = await countPendingMissionApprovals(row.id);
@@ -46,13 +101,14 @@ async function restartIfOrphaned(row: WatchdogRow, now: Date) {
     maxCycles: parseMissionRules(row.rules).maxCycles,
     orphaned,
     pendingApprovals,
+    status: row.status,
   });
   // A mission waiting on the owner is never restarted or finished here.
   if (decision === "wait" || decision === "leave") {
     return false;
   }
-  // At the cycle limit, only a run that never began is finished here. A live run
-  // finishes itself, so the watchdog does not cut it short.
+  // At the cycle limit, a run that never began is finished here. A live run
+  // finishes itself, so the watchdog does not cut it short. Never start cycle N+1.
   if (decision === "finish") {
     if (!orphaned) {
       return false;

@@ -59,7 +59,7 @@ export async function loadOperationsConsole(userId: string) {
   ]);
 
   const activeMissions = missions.filter((row) =>
-    ["active", "waiting", "paused"].includes(row.status)
+    ["active", "waiting", "waiting_owner", "paused"].includes(row.status)
   ).length;
   const enabledRecipes = recipes.filter(
     (row) => row.status === "enabled"

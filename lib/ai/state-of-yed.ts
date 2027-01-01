@@ -40,7 +40,12 @@ async function openCounts(userId: string) {
       .where(
         and(
           eq(mission.userId, userId),
-          inArray(mission.status, ["active", "waiting", "paused"])
+          inArray(mission.status, [
+            "active",
+            "waiting",
+            "waiting_owner",
+            "paused",
+          ])
         )
       ),
   ]);

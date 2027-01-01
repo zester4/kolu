@@ -11,6 +11,7 @@ function cachedHintsForClassify(name: string) {
 export const MISSION_STATUSES = [
   "active",
   "waiting",
+  "waiting_owner",
   "paused",
   "stopped",
   "completed",
@@ -22,6 +23,16 @@ export const TERMINAL_STATUSES: readonly MissionStatus[] = [
   "stopped",
   "completed",
   "failed",
+];
+
+// Live statuses the owner can still pause, stop, or edit. `waiting` is the gap
+// between cycles. `waiting_owner` is the end of the agent's work while an
+// approval is still open.
+export const LIVE_MISSION_STATUSES: readonly MissionStatus[] = [
+  "active",
+  "waiting",
+  "waiting_owner",
+  "paused",
 ];
 
 // Every kind of action a mission can propose. The class decides who signs off.

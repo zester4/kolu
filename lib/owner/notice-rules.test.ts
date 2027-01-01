@@ -122,4 +122,14 @@ describe("noticeText keeps drafts whole", () => {
   it("stays under Telegram's 4,096-character limit", () => {
     assert.ok(OWNER_NOTICE_MAX_CHARS < 4096);
   });
+
+  it("hard-splits a single word longer than a part instead of dropping it", () => {
+    const word = "x".repeat(OWNER_NOTICE_PART_CHARS + 25);
+    const parts = noticeParts(word);
+    assert.ok(parts.length >= 2);
+    assert.equal(parts.join(""), word);
+    for (const part of parts) {
+      assert.ok(part.length <= OWNER_NOTICE_PART_CHARS);
+    }
+  });
 });
