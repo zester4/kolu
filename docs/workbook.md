@@ -10,6 +10,8 @@ Every route is scoped to the signed-in owner.
 | --- | --- | --- |
 | Tasks | Create, edit, complete, archive | `POST /api/workbook/tasks`, `PATCH`/`DELETE /api/workbook/tasks/[id]` |
 | Plans | Create, edit, complete, archive, update a step | `POST /api/workbook/plans`, `PATCH`/`DELETE /api/workbook/plans/[id]`, `PATCH /api/workbook/plans/steps/[id]` |
+
+A done step on the Plans tab shows a filled check and strikethrough. The owner can set that status from the step control, and Yed writes the same `done` value through `updatePlanStep` during chat or a mission. The Plans tab reloads every few seconds so a mission's finished steps appear without a manual refresh.
 | Answers | Create, edit, delete | `/api/knowledge`, `PATCH /api/knowledge/[id]` |
 | Memory facts | Edit or delete | `PATCH`/`DELETE /api/workbook/memory/[id]` |
 | Calendar | Add, edit, cancel | `POST /api/calendar/events`, `PATCH /api/calendar/events/[id]` |

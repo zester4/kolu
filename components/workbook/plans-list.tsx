@@ -1,20 +1,19 @@
 // biome-ignore-all lint/performance/noJsxPropsBind: handlers are inline on purpose in these short lists; each row re-renders cheaply.
 "use client";
 
-import {
-  CheckCircle2Icon,
-  CircleDashedIcon,
-  CircleIcon,
-  CircleSlashIcon,
-} from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { cn } from "@/lib/utils";
+import { PlanStepRow } from "@/components/workbook/plan-step-row";
+import {
+  finishedPlanStepCount,
+  type PlanStepStatus,
+  planStepProgressPercent,
+} from "@/lib/workbook/plan-step-ui";
 
 export type PlanView = {
   id: string;
@@ -22,33 +21,6 @@ export type PlanView = {
   status: "active" | "completed" | "archived";
   steps: { id: string; status: string; title: string }[];
 };
-
-function StepIcon({ status }: { status: string }) {
-  if (status === "done") {
-    return (
-      <CheckCircle2Icon aria-label="Done" className="size-4 text-primary" />
-    );
-  }
-  if (status === "in_progress") {
-    return (
-      <CircleDashedIcon
-        aria-label="In progress"
-        className="size-4 text-primary"
-      />
-    );
-  }
-  if (status === "skipped") {
-    return (
-      <CircleSlashIcon
-        aria-label="Skipped"
-        className="size-4 text-muted-foreground"
-      />
-    );
-  }
-  return (
-    <CircleIcon aria-label="Pending" className="size-4 text-muted-foreground" />
-  );
-}
 
 export function PlansList({
   plans,
@@ -61,6 +33,13 @@ export function PlansList({
   const [objective, setObjective] = useState("");
   const [steps, setSteps] = useState("");
   const [busy, setBusy] = useState(false);
+  // Local copies so a status change paints strikethrough and the progress bar
+  // at once, including when a mission marks a step done and the tab refreshes.
+  const [localPlans, setLocalPlans] = useState(plans);
+
+  useEffect(() => {
+    setLocalPlans(plans);
+  }, [plans]);
 
   const create = useCallback(async () => {
     setBusy(true);
@@ -128,19 +107,33 @@ export function PlansList({
   );
 
   const patchStep = useCallback(
-    async (id: string, status: string) => {
-      const response = await fetch(`/api/workbook/plans/steps/${id}`, {
+    async (planId: string, stepId: string, status: PlanStepStatus) => {
+      const previous = localPlans;
+      setLocalPlans((current) =>
+        current.map((plan) =>
+          plan.id === planId
+            ? {
+                ...plan,
+                steps: plan.steps.map((step) =>
+                  step.id === stepId ? { ...step, status } : step
+                ),
+              }
+            : plan
+        )
+      );
+      const response = await fetch(`/api/workbook/plans/steps/${stepId}`, {
         body: JSON.stringify({ status }),
         headers: { "Content-Type": "application/json" },
         method: "PATCH",
       });
       if (!response.ok) {
+        setLocalPlans(previous);
         toast.error("The step could not be updated.");
         return;
       }
       router.refresh();
     },
-    [router]
+    [localPlans, router]
   );
 
   return (
@@ -177,7 +170,7 @@ export function PlansList({
         </Button>
       </form>
 
-      {plans.length === 0 ? (
+      {localPlans.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border p-5 text-sm text-muted-foreground">
           {query
             ? "No plans match that search."
@@ -185,7 +178,7 @@ export function PlansList({
         </div>
       ) : (
         <div className="grid min-w-0 gap-3 lg:grid-cols-2">
-          {plans.map((item) => (
+          {localPlans.map((item) => (
             <PlanCard
               item={item}
               key={item.id}
@@ -209,16 +202,16 @@ function PlanCard({
   item: PlanView;
   onArchive: () => Promise<void>;
   onPatch: (id: string, body: Record<string, unknown>) => Promise<void>;
-  onStep: (id: string, status: string) => Promise<void>;
+  onStep: (
+    planId: string,
+    stepId: string,
+    status: PlanStepStatus
+  ) => Promise<void>;
 }) {
   const [editing, setEditing] = useState(false);
   const [objective, setObjective] = useState(item.objective);
-  const done = item.steps.filter(
-    (step) => step.status === "done" || step.status === "skipped"
-  ).length;
-  const percent = item.steps.length
-    ? Math.round((done / item.steps.length) * 100)
-    : 0;
+  const done = finishedPlanStepCount(item.steps);
+  const percent = planStepProgressPercent(item.steps);
 
   return (
     <div className="min-w-0 rounded-xl border border-border/70 bg-card p-3 shadow-[var(--shadow-card)] sm:p-4">
@@ -261,7 +254,7 @@ function PlanCard({
       </div>
       <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted">
         <div
-          className="h-full rounded-full bg-primary"
+          className="h-full rounded-full bg-primary transition-[width] duration-200 ease-[var(--ease-smooth)]"
           style={{ width: `${percent}%` }}
         />
       </div>
@@ -270,30 +263,15 @@ function PlanCard({
       </p>
       <ol className="mt-3 flex flex-col gap-2">
         {item.steps.map((step) => (
-          <li className="flex min-w-0 items-center gap-2 text-sm" key={step.id}>
-            <StepIcon status={step.status} />
-            <span
-              className={cn(
-                "min-w-0 flex-1",
-                step.status === "done" && "text-muted-foreground line-through"
-              )}
-            >
-              {step.title}
-            </span>
-            {item.status === "archived" ? null : (
-              <select
-                aria-label={`Status for ${step.title}`}
-                className="h-8 rounded-md border border-input bg-background px-1 text-xs"
-                onChange={(event) => onStep(step.id, event.target.value)}
-                value={step.status}
-              >
-                <option value="pending">Pending</option>
-                <option value="in_progress">In progress</option>
-                <option value="done">Done</option>
-                <option value="skipped">Skipped</option>
-              </select>
-            )}
-          </li>
+          <PlanStepRow
+            archived={item.status === "archived"}
+            key={step.id}
+            onStatus={(status) => {
+              onStep(item.id, step.id, status).catch(() => undefined);
+            }}
+            status={step.status}
+            title={step.title}
+          />
         ))}
       </ol>
       <div className="mt-3 flex flex-wrap gap-2">

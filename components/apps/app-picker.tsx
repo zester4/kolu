@@ -41,14 +41,14 @@ export function AppPicker({
   }
 
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex min-w-0 max-w-full flex-col gap-1.5">
       <Label>Apps this agent can use</Label>
       {apps.length === 0 ? (
         <p className="text-muted-foreground text-xs">
           Connect apps on the Apps page to let this agent use them.
         </p>
       ) : (
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex min-w-0 max-w-full flex-wrap gap-1.5">
           {apps.map((app) => {
             const on = chosen.has(app.slug);
             return (

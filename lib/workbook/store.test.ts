@@ -6,9 +6,11 @@ import {
   archiveTask,
   createPlan,
   createTask,
+  getPlan,
   saveMemory,
   updateMemoryById,
   updatePlan,
+  updatePlanStep,
   updateTask,
 } from "@/lib/business/store";
 import { db } from "@/lib/db/queries";
@@ -78,6 +80,30 @@ describe("owner workbook store", { skip: !hasDatabase }, () => {
     assert.equal(updated?.status, "completed");
     const archived = await archivePlan({ planId: created.plan.id, userId });
     assert.equal(archived?.status, "archived");
+  });
+
+  it("persists a done step so the Plans page can strike it through", async () => {
+    const created = await createPlan({
+      objective: "Research competitors",
+      steps: ["Find five competitors", "Write the table"],
+      userId,
+    });
+    const first = created.steps.at(0);
+    assert.ok(first);
+    const updated = await updatePlanStep({
+      status: "done",
+      stepId: first.id,
+      userId,
+    });
+    assert.equal(updated?.status, "done");
+    const loaded = await getPlan({ planId: created.plan.id, userId });
+    assert.equal(loaded?.steps.at(0)?.status, "done");
+    const stolen = await updatePlanStep({
+      status: "done",
+      stepId: first.id,
+      userId: otherId,
+    });
+    assert.equal(stolen, null);
   });
 
   it("lets the owner edit a memory fact", async () => {

@@ -50,7 +50,7 @@ import type {
 import { ACCENT_STYLES, PILL_TONES } from "@/lib/ui/accents";
 import { cn } from "@/lib/utils";
 
-const TEMPLATE_ICONS: Record<TemplateIconId, LucideIcon> = {
+export const TEMPLATE_ICONS: Record<TemplateIconId, LucideIcon> = {
   bed: BedIcon,
   bell: BellIcon,
   briefcase: BriefcaseIcon,
