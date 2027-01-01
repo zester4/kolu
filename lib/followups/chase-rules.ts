@@ -246,6 +246,36 @@ export function nextOwnerReminderAt(
   return nextOwnerDaytimeInstant(candidate, timeZone);
 }
 
+export function laterInstant(
+  left: Date | null,
+  right: Date | null
+): Date | null {
+  if (!left) {
+    return right;
+  }
+  if (!right) {
+    return left;
+  }
+  return left.getTime() >= right.getTime() ? left : right;
+}
+
+// A commitment is due for an owner nudge only when it is still under the
+// cap and has not been included in a reminder during the last 4 hours.
+export function ownerCommitmentDueForReminder(input: {
+  chaseCount: number;
+  lastChasedAt: Date | null;
+  now: Date;
+  repliedAt?: Date | string | null;
+}): boolean {
+  if (input.repliedAt) {
+    return false;
+  }
+  if (input.chaseCount >= MAX_OWNER_NUDGES) {
+    return false;
+  }
+  return !ownerReminderSentRecently(input.lastChasedAt, input.now);
+}
+
 // Moves a candidate instant forward to the next weekday business-hours slot.
 export function nextBusinessInstant(date: Date, timeZone: string): Date {
   let cursor = new Date(date.getTime());
