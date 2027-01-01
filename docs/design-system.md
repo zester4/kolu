@@ -74,6 +74,8 @@ About 90% of each screen stays on neutral surfaces.
 
 `AppPageHeader` pairs `SidebarToggle` with the shared H1. Calls, Meetings, Missions, Workbook, Apps, Operations, Usage, Settings, and Team render through `AppPageShell` rather than copying its classes.
 
+The Meetings agent editor stays within the viewport: fieldsets and the sticky Save / Cancel / Delete bar use `min-w-0` and safe-area padding, and templates are a labelled horizontal row of cards rather than a native select. Workbook plan steps use a compact status pill; a done step strikes through and shows a filled check.
+
 ### Breakpoints
 
 | Width | Target |

@@ -14,6 +14,7 @@ import {
   TemplateLibraryRow,
 } from "@/components/agents/library-cards";
 import { type AppChoice, AppPicker } from "@/components/apps/app-picker";
+import { MeetingTemplatePicker } from "@/components/meetings/template-picker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -82,7 +83,7 @@ const EMPTY_DRAFT: Draft = {
 const AREA = "field-sizing-fixed resize-y text-base leading-6 md:text-sm";
 // Phones get 44px touch targets, like the voice agent editor. Desktop is denser.
 const SELECT =
-  "h-11 w-full rounded-lg border border-input bg-background px-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring md:h-10 md:text-sm";
+  "h-11 w-full min-w-0 max-w-full rounded-lg border border-input bg-background px-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring md:h-10 md:text-sm";
 const TOUCH_BUTTON = "min-h-11 md:h-9 md:min-h-0 md:text-xs";
 
 // The voices a meeting agent can use: the full voice list, narrowed to the ones
@@ -156,7 +157,7 @@ export function MeetingAgentsPanel({ base }: { base: string }) {
 
   if (editing) {
     return (
-      <div ref={topRef}>
+      <div className="min-w-0 max-w-full overflow-x-clip" ref={topRef}>
         <AgentEditor
           agentId={editing === "new" ? null : editing}
           base={base}
@@ -307,7 +308,7 @@ function Field({
   label: string;
 }) {
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex min-w-0 max-w-full flex-col gap-1.5">
       <Label htmlFor={htmlFor}>{label}</Label>
       {children}
       {hint ? <p className="text-muted-foreground text-xs">{hint}</p> : null}
@@ -325,7 +326,7 @@ function FormGroup({
   title: string;
 }) {
   return (
-    <fieldset className="flex flex-col gap-3 rounded-lg border border-border bg-card p-3.5">
+    <fieldset className="flex min-w-0 max-w-full flex-col gap-3 rounded-lg border border-border bg-card p-3.5">
       <legend className="px-1 font-medium text-sm">{title}</legend>
       <p className="-mt-2 text-xs text-muted-foreground">{description}</p>
       {children}
@@ -357,6 +358,9 @@ function AgentEditor({
   const [deleting, setDeleting] = useState(false);
   // Deleting takes two clicks, so an agent is not removed by accident.
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(
+    null
+  );
 
   function set<K extends keyof Draft>(key: K, value: Draft[K]) {
     setDraft((prev) => ({ ...prev, [key]: value }));
@@ -365,6 +369,7 @@ function AgentEditor({
   function chooseTemplate(id: string) {
     const template = meetingAgentTemplate(id);
     if (template) {
+      setSelectedTemplateId(id);
       setDraft((prev) => applyTemplate(prev, template));
     }
   }
@@ -435,42 +440,28 @@ function AgentEditor({
   }
 
   return (
-    <form className="flex flex-col gap-4 pb-24 md:pb-5" onSubmit={save}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-2">
-          <Button
-            aria-label="Back to agents"
-            className="size-11 shrink-0 p-0 md:size-9"
-            onClick={onClose}
-            type="button"
-            variant="ghost"
-          >
-            <ChevronLeftIcon className="size-4" />
-          </Button>
-          <h2 className="truncate font-semibold text-base md:text-sm">
-            {agentId ? draft.name || "Edit agent" : "New agent"}
-          </h2>
-        </div>
-        <div className="flex items-center gap-2">
-          <Label htmlFor="meeting-agent-template">Use a template</Label>
-          <select
-            className="h-11 rounded-lg border border-input bg-background px-2.5 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring md:h-9 md:text-xs"
-            defaultValue=""
-            id="meeting-agent-template"
-            onChange={(event) => {
-              chooseTemplate(event.target.value);
-              event.target.value = "";
-            }}
-          >
-            <option value="">Choose…</option>
-            {MEETING_AGENT_TEMPLATES.map((template) => (
-              <option key={template.id} value={template.id}>
-                {template.name}
-              </option>
-            ))}
-          </select>
-        </div>
+    <form
+      className="flex w-full min-w-0 max-w-full flex-col gap-4 overflow-x-clip pb-24 md:pb-5"
+      onSubmit={save}
+    >
+      <div className="flex min-w-0 items-center gap-2">
+        <Button
+          aria-label="Back to agents"
+          className="size-11 shrink-0 p-0 md:size-9"
+          onClick={onClose}
+          type="button"
+          variant="ghost"
+        >
+          <ChevronLeftIcon className="size-4" />
+        </Button>
+        <h2 className="min-w-0 truncate font-semibold text-base md:text-sm">
+          {agentId ? draft.name || "Edit agent" : "New agent"}
+        </h2>
       </div>
+      <MeetingTemplatePicker
+        onChoose={chooseTemplate}
+        selectedId={selectedTemplateId}
+      />
 
       <FormGroup
         description="Who this agent is, and what it is called in the meeting."
@@ -526,12 +517,14 @@ function AgentEditor({
             htmlFor="meeting-agent-voice"
             label="Voice"
           >
-            <VoicePicker
-              id="meeting-agent-voice"
-              onChange={(voice) => set("voiceModel", voice)}
-              value={draft.voiceModel}
-              voices={MEETING_VOICE_OPTIONS}
-            />
+            <div className="min-w-0 max-w-full">
+              <VoicePicker
+                id="meeting-agent-voice"
+                onChange={(voice) => set("voiceModel", voice)}
+                value={draft.voiceModel}
+                voices={MEETING_VOICE_OPTIONS}
+              />
+            </div>
           </Field>
           <Field
             hint="For example: warm and brief, formal, plain words."
@@ -667,7 +660,7 @@ function AgentEditor({
         />
       </FormGroup>
 
-      <div className="sticky bottom-0 -mx-4 flex flex-wrap items-center gap-2 border-border/60 border-t bg-background/95 px-4 py-3 backdrop-blur md:static md:mx-0 md:border-0 md:bg-transparent md:p-0">
+      <div className="sticky bottom-0 z-20 flex w-full max-w-full flex-wrap items-center gap-2 border-border/60 border-t bg-background/95 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur md:static md:border-0 md:bg-transparent md:p-0">
         <Button
           className={cn("px-4", TOUCH_BUTTON)}
           disabled={saving || deleting}

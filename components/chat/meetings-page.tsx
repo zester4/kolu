@@ -483,7 +483,7 @@ export function MeetingsPage({
   const handleRefresh = useCallback(() => mutate(), [mutate]);
 
   return (
-    <main className="h-dvh min-w-0 overflow-y-auto bg-background">
+    <main className="h-dvh min-w-0 overflow-x-hidden overflow-y-auto bg-background">
       <AppPageShell>
         <header className="flex min-w-0 items-start gap-3 border-b border-border pb-3">
           <SidebarTrigger className="mt-0.5 size-8 shrink-0 rounded-lg border border-border text-muted-foreground hover:bg-accent hover:text-foreground" />
