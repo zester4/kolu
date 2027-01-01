@@ -1181,7 +1181,15 @@ export const mission = pgTable(
     // When a scheduled mission may start. Null means it starts as soon as it is created.
     startAt: timestamp("startAt", { withTimezone: true }),
     status: varchar("status", {
-      enum: ["active", "waiting", "paused", "stopped", "completed", "failed"],
+      enum: [
+        "active",
+        "waiting",
+        "waiting_owner",
+        "paused",
+        "stopped",
+        "completed",
+        "failed",
+      ],
       length: 16,
     })
       .notNull()

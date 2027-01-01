@@ -40,6 +40,10 @@ import {
   canRunNudge,
   remainingCycleMs,
 } from "@/lib/missions/cycle-budget";
+import {
+  onlyOwnerDecisionRemains,
+  recordedWaitingOnOwner,
+} from "@/lib/missions/final-notice";
 import { nativeMissionTools } from "@/lib/missions/native-tools";
 import {
   cycleMadeProgress,
@@ -60,6 +64,7 @@ import {
 import { loadMissionIndex, readMissionReference } from "@/lib/missions/skills";
 import {
   countMissionEventsByKind,
+  countPendingMissionApprovals,
   createApproval,
   describeRecentApprovalDecisions,
   getMission,
@@ -424,35 +429,13 @@ export async function planCycle({
             if (done) {
               return { ok: true };
             }
-            const current = await openPlanSteps(mission.id);
-            if (current.open > 0) {
-              return {
-                error: `${current.open} plan step(s) are still open. Finish them first, or end the cycle without missionDone.`,
-              };
-            }
-            const history = await listMissionEvents(mission.id, {
-              limit: 100,
-            });
-            const rejectCount = await countMissionEventsByKind(
-              mission.id,
-              "completion_check"
-            );
-            const verdict = await checkMissionComplete({
-              goal: mission.goal,
-              history: describeHistory(history.events),
-              missionId: mission.id,
-              plan: describePlan(planState),
-              rejectCount,
+            const verdict = await evaluateMissionDone({
+              mission,
+              planState,
               summary,
-              userId: mission.userId,
             });
-            if (!verdict.allow) {
-              await recordMissionEvent({
-                kind: "completion_check",
-                missionId: mission.id,
-                summary: verdict.reason,
-              });
-              return { error: verdict.reason };
+            if ("error" in verdict) {
+              return verdict;
             }
             done = true;
             doneSummary = summary;
@@ -663,7 +646,8 @@ export async function planCycle({
     };
   }
 
-  const finalSummary = done ? doneSummary : text.trim().slice(0, 1500);
+  // Keep the cycle summary whole so a draft with a [placeholder] is not cut.
+  const finalSummary = done ? doneSummary : text.trim();
   return { approvalIds, done, modelSteps, summary: finalSummary };
 }
 
@@ -676,6 +660,68 @@ export function missionRuntimeModelId(modelId: string): string {
 async function countStallRetries(missionId: string): Promise<number> {
   const { events } = await listMissionEvents(missionId, { limit: 100 });
   return events.filter((event) => event.kind === "stall-retry").length;
+}
+
+// The same completion gate missionDone uses. Pending owner approvals do not
+// keep the mission open, and a low Jev score cannot block that case.
+export async function evaluateMissionDone({
+  mission,
+  planState,
+  summary,
+}: {
+  mission: Mission;
+  planState: {
+    plan: { id: string; objective: string };
+    steps: { id: string; position: number; status: string; title: string }[];
+  } | null;
+  summary: string;
+}): Promise<{ ok: true } | { error: string }> {
+  const current = await openPlanSteps(mission.id);
+  const pendingApprovals = await countPendingMissionApprovals(mission.id);
+  const history = await listMissionEvents(mission.id, {
+    limit: 100,
+  });
+  const pendingIds = (await listMissionApprovals(mission.id))
+    .filter((approval) => approval.status === "pending")
+    .map((approval) => approval.id);
+  const ownerOnly = onlyOwnerDecisionRemains({
+    openPlanSteps: current.open,
+    pendingApprovals,
+    recordedWaitingOnOwner: recordedWaitingOnOwner({
+      approvalIds: pendingIds,
+      events: history.events,
+      waitKey: (await getMission(mission.id))?.waitKey,
+    }),
+  });
+  if (current.open > 0 && !ownerOnly) {
+    return {
+      error: `${current.open} plan step(s) are still open. Finish them first, or end the cycle without missionDone.`,
+    };
+  }
+  const rejectCount = await countMissionEventsByKind(
+    mission.id,
+    "completion_check"
+  );
+  const verdict = await checkMissionComplete({
+    goal: mission.goal,
+    history: describeHistory(history.events),
+    missionId: mission.id,
+    onlyOwnerDecision: ownerOnly,
+    pendingApprovals,
+    plan: describePlan(planState),
+    rejectCount,
+    summary,
+    userId: mission.userId,
+  });
+  if (!verdict.allow) {
+    await recordMissionEvent({
+      kind: "completion_check",
+      missionId: mission.id,
+      summary: verdict.reason,
+    });
+    return { error: verdict.reason };
+  }
+  return { ok: true };
 }
 
 // The mission's plan as it is now, not as it was when the cycle began.

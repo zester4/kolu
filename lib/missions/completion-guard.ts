@@ -13,7 +13,10 @@ export function missionToolsBlocked(input: {
   if (!input.status) {
     return false;
   }
-  return isTerminal(input.status as MissionStatus);
+  return (
+    isTerminal(input.status as MissionStatus) ||
+    input.status === "waiting_owner"
+  );
 }
 
 export const MISSION_DONE_TOOL_ERROR =
@@ -22,5 +25,9 @@ export const MISSION_DONE_TOOL_ERROR =
 export function completionNoticeAlreadySent(
   summaries: readonly string[]
 ): boolean {
-  return summaries.some((summary) => summary.startsWith("Mission finished."));
+  return summaries.some(
+    (summary) =>
+      summary.startsWith("Mission finished.") &&
+      !/approvals? (is|are) waiting for you/.test(summary)
+  );
 }

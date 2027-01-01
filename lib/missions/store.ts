@@ -96,7 +96,12 @@ export async function updateMissionRules(
     .where(
       and(
         eq(mission.id, id),
-        inArray(mission.status, ["active", "waiting", "paused"])
+        inArray(mission.status, [
+          "active",
+          "waiting",
+          "waiting_owner",
+          "paused",
+        ])
       )
     )
     .returning();
@@ -126,6 +131,19 @@ export async function markWaiting(id: string): Promise<void> {
     .update(mission)
     .set({ status: "waiting", updatedAt: new Date() })
     .where(and(eq(mission.id, id), eq(mission.status, "active")));
+}
+
+// The agent's work is done and the only open item is an approval this mission raised.
+export async function markWaitingOwner(id: string): Promise<void> {
+  await db
+    .update(mission)
+    .set({ status: "waiting_owner", updatedAt: new Date() })
+    .where(
+      and(
+        eq(mission.id, id),
+        inArray(mission.status, ["active", "waiting", "waiting_owner"])
+      )
+    );
 }
 
 // Begins a cycle only for the run that owns the mission, and never moves the cycle
@@ -377,6 +395,21 @@ export function listUnknownApprovals(
     .limit(100);
 }
 
+export async function countPendingMissionApprovals(
+  missionId: string
+): Promise<number> {
+  const [row] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(missionApproval)
+    .where(
+      and(
+        eq(missionApproval.missionId, missionId),
+        eq(missionApproval.status, "pending")
+      )
+    );
+  return row?.count ?? 0;
+}
+
 export function listPendingApprovals(
   userId: string
 ): Promise<MissionApproval[]> {
@@ -564,7 +597,12 @@ export async function activeMissionIds(userId: string) {
     .where(
       and(
         eq(mission.userId, userId),
-        inArray(mission.status, ["active", "waiting", "paused"])
+        inArray(mission.status, [
+          "active",
+          "waiting",
+          "waiting_owner",
+          "paused",
+        ])
       )
     );
   return rows.map((row) => row.id);
@@ -607,7 +645,7 @@ export async function findMissionsWaitingFor(
       and(
         eq(mission.userId, userId),
         inArray(mission.waitKey, keys),
-        inArray(mission.status, ["active", "waiting"])
+        inArray(mission.status, ["active", "waiting", "waiting_owner"])
       )
     );
   return rows.filter(
@@ -646,11 +684,8 @@ export async function runStartState(
   missionId: string,
   runId: string
 ): Promise<{ legacyStarts: number; ownStarts: number }> {
-  const [row] = await db
-    .select({
-      legacy: sql<number>`count(*) filter (where ${missionEvent.data}->>'runId' is null)::int`,
-      own: sql<number>`count(*) filter (where ${missionEvent.data}->>'runId' = ${runId})::int`,
-    })
+  const rows = await db
+    .select({ data: missionEvent.data })
     .from(missionEvent)
     .where(
       and(
@@ -658,10 +693,24 @@ export async function runStartState(
         eq(missionEvent.kind, "started")
       )
     );
-  return {
-    legacyStarts: Number(row?.legacy ?? 0),
-    ownStarts: Number(row?.own ?? 0),
-  };
+  let legacyStarts = 0;
+  let ownStarts = 0;
+  const own = bareRunId(runId);
+  for (const row of rows) {
+    const recorded =
+      row.data && typeof row.data === "object" && "runId" in row.data
+        ? (row.data as { runId?: unknown }).runId
+        : undefined;
+    if (typeof recorded !== "string" || recorded.length === 0) {
+      legacyStarts += 1;
+      continue;
+    }
+    // The workflow records the SDK id (`wfr_…`); the mission stores the bare id.
+    if (bareRunId(recorded) === own) {
+      ownStarts += 1;
+    }
+  }
+  return { legacyStarts, ownStarts };
 }
 
 // Replaces a run id that never began. Only one caller can win, because the run id
@@ -711,7 +760,12 @@ export function listMissionsForWatchdog(limit = 500) {
       waitKey: mission.waitKey,
     })
     .from(mission)
-    .where(and(eq(mission.status, "active"), isNotNull(mission.runId)))
+    .where(
+      and(
+        inArray(mission.status, ["active", "waiting_owner"]),
+        isNotNull(mission.runId)
+      )
+    )
     .limit(limit);
 }
 

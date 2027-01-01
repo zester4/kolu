@@ -191,6 +191,30 @@ export async function decideMissionApproval(input: {
     note: input.note,
   });
   if (!row) {
+    // A duplicate delivery finds the approval already decided. Finish the
+    // waiting mission if the first delivery stored the decision and then died.
+    const existing = await getApproval(input.approvalId);
+    if (
+      existing?.missionId &&
+      (existing.status === "approved" ||
+        existing.status === "rejected" ||
+        existing.status === "expired" ||
+        existing.status === "sending" ||
+        existing.status === "sent")
+    ) {
+      const { resumeMissionAfterApproval } = await import(
+        "@/lib/missions/approval-resume"
+      );
+      await resumeMissionAfterApproval({
+        approvalId: existing.id,
+        decision:
+          existing.status === "rejected"
+            ? "rejected"
+            : existing.status === "expired"
+              ? "expired"
+              : "approved",
+      }).catch(() => undefined);
+    }
     return null;
   }
   // The decision is stored first. If the run is not waiting yet, it reads the
@@ -206,6 +230,18 @@ export async function decideMissionApproval(input: {
       },
       row.missionId
     ).catch(() => undefined);
+    const { resumeMissionAfterApproval } = await import(
+      "@/lib/missions/approval-resume"
+    );
+    await resumeMissionAfterApproval({
+      approvalId: row.id,
+      decision: input.decision,
+    }).catch((error: unknown) => {
+      console.error("[mission] approval resume failed", {
+        approvalId: row.id,
+        errorName: error instanceof Error ? error.name : "UnknownError",
+      });
+    });
   }
   // An approved knowledge change takes effect now. Nothing else runs on approval:
   // the agent checks the decision and acts itself.

@@ -187,7 +187,10 @@ export async function buildDashboard(input: {
     const count = (status: string) =>
       missions.filter((m) => m.status === status).length;
     const active = missions.filter(
-      (m) => m.status === "active" || m.status === "paused"
+      (m) =>
+        m.status === "active" ||
+        m.status === "paused" ||
+        m.status === "waiting_owner"
     ).length;
     metrics.push(
       { label: "Missions", tone: "violet", value: String(missions.length) },

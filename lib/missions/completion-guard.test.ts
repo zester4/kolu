@@ -25,6 +25,10 @@ describe("missionToolsBlocked", () => {
       missionToolsBlocked({ done: false, status: "waiting" }),
       false
     );
+    assert.equal(
+      missionToolsBlocked({ done: false, status: "waiting_owner" }),
+      true
+    );
   });
 });
 

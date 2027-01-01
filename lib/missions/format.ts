@@ -9,6 +9,7 @@ export const STATUS_LABELS: Record<string, string> = {
   paused: "Paused",
   stopped: "Stopped",
   waiting: "Waiting for next cycle",
+  waiting_owner: "Waiting for you",
 };
 
 export const EVENT_LABELS: Record<string, string> = {
@@ -45,7 +46,7 @@ export const APPROVAL_LABELS: Record<string, string> = {
 // Approvals whose send did not finish cleanly. The owner must check these.
 export const APPROVAL_NEEDS_ATTENTION = ["failed", "unknown"];
 
-export const ACTIVE_STATUSES = ["active", "waiting", "paused"];
+export const ACTIVE_STATUSES = ["active", "waiting", "waiting_owner", "paused"];
 
 export function isActiveStatus(status: string) {
   return ACTIVE_STATUSES.includes(status);
@@ -59,6 +60,7 @@ export const STATUS_PILL_TONE: Record<string, PillTone> = {
   paused: "amber",
   stopped: "slate",
   waiting: "sky",
+  waiting_owner: "amber",
 };
 
 export const EVENT_PILL_TONE: Record<string, PillTone> = {

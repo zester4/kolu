@@ -2,30 +2,70 @@
 // Quiet hours do not apply to the agent's own messages: the owner asked for that.
 
 export const OWNER_NOTICES_PER_HOUR = 6;
-export const OWNER_NOTICE_MAX_CHARS = 1000;
+// Telegram allows 4,096 characters per message. A longer notice is sent as several
+// messages, each at most this long, so a draft is never cut short.
+export const OWNER_NOTICE_PART_CHARS = 3800;
+// Kept for the follow-up digest, which is built to fit in one message.
+export const OWNER_NOTICE_MAX_CHARS = OWNER_NOTICE_PART_CHARS;
 
 export function withinNoticeLimit(noticesSentLastHour: number): boolean {
   return noticesSentLastHour < OWNER_NOTICES_PER_HOUR;
 }
 
+// The full notice text, trimmed. Nothing is cut here: the channel sends long text in parts.
 export function noticeText(raw: string): string {
   const text = raw.trim();
   if (!text) {
     throw new Error("A notice needs some text.");
   }
-  if (text.length <= OWNER_NOTICE_MAX_CHARS) {
-    return text;
+  return text;
+}
+
+// Splits a notice into parts of at most OWNER_NOTICE_PART_CHARS, in order, so that joining
+// them with their spacing restores the whole text. A part ends at a paragraph break, a line
+// break or a space, never inside a word or inside a bracketed placeholder. Only a single
+// token longer than a whole part is cut inside it.
+export function noticeParts(
+  raw: string,
+  limit = OWNER_NOTICE_PART_CHARS
+): string[] {
+  let rest = noticeText(raw);
+  const parts: string[] = [];
+  while (rest.length > limit) {
+    const window = rest.slice(0, limit);
+    // Never end a part inside an open "[...]" placeholder: cut before its "[".
+    const openAt = window.lastIndexOf("[");
+    const closed = openAt === -1 || window.indexOf("]", openAt) !== -1;
+    const safeWindow = closed ? window : window.slice(0, openAt);
+    // Prefer the latest paragraph break, then a line break, then a space. A weaker break is
+    // used only when the stronger one is in the first half of the window.
+    const half = safeWindow.length / 2;
+    const paragraphAt = safeWindow.lastIndexOf("\n\n");
+    const lineAt = safeWindow.lastIndexOf("\n");
+    const spaceAt = safeWindow.lastIndexOf(" ");
+    let breakAt = spaceAt;
+    if (lineAt > half) {
+      breakAt = lineAt;
+    }
+    if (paragraphAt > half) {
+      breakAt = paragraphAt;
+    }
+    // A single token longer than a part is hard-split at the limit. Never drop it.
+    const cut =
+      breakAt > 0 ? breakAt : safeWindow.length > 0 ? safeWindow.length : limit;
+    const part = rest.slice(0, cut).trimEnd();
+    if (!part) {
+      parts.push(rest.slice(0, limit));
+      rest = rest.slice(limit);
+      continue;
+    }
+    parts.push(part);
+    rest = rest.slice(cut).trimStart();
   }
-  const sliced = text.slice(0, OWNER_NOTICE_MAX_CHARS);
-  const breakAt = Math.max(
-    sliced.lastIndexOf("\n\n"),
-    sliced.lastIndexOf("\n"),
-    sliced.lastIndexOf(" ")
-  );
-  const safe = (
-    breakAt > OWNER_NOTICE_MAX_CHARS * 0.6 ? sliced.slice(0, breakAt) : sliced
-  ).trim();
-  return safe || sliced;
+  if (rest.length > 0) {
+    parts.push(rest);
+  }
+  return parts;
 }
 
 export const NOTICE_DEDUPE_KEY_MAX_CHARS = 200;

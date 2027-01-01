@@ -59,6 +59,21 @@ describe("isOrphanedRun", () => {
     );
   });
 
+  it("does not treat a mission waiting on the owner as never begun", () => {
+    assert.equal(
+      isOrphanedRun({
+        claimedAt,
+        cycles: 5,
+        legacyStarts: 0,
+        now: later,
+        ownStarts: 0,
+        startAt: null,
+        status: "waiting_owner",
+      }),
+      false
+    );
+  });
+
   it("does not restart a mission scheduled for later", () => {
     const startAt = new Date(later.getTime() + 7 * 24 * 60 * 60 * 1000);
     assert.equal(

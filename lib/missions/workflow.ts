@@ -18,10 +18,13 @@ import {
   continueMissionStep,
   executeApprovedActionStep,
   expireApprovalStep,
+  limitSummaryStep,
   loadMissionStep,
+  markWaitingOwnerStep,
   markWaitingStep,
   missionStatusStep,
   notifyStep,
+  ownerWaitStateStep,
   readApprovalStep,
   recordApprovalDecisionStep,
   recordEventStep,
@@ -117,6 +120,24 @@ export async function runMission(context: WorkflowContext<MissionPayload>) {
     if (!isSameMissionRun(current.runId, ownRunId)) {
       return { missionId, status: "superseded" as const };
     }
+    if (current.status === "waiting_owner") {
+      const rules = parseMissionRules(current.rules);
+      const ownerWait = await flow.run("owner-wait-reload", () =>
+        ownerWaitStateStep(missionId)
+      );
+      if (
+        ownerWait.pendingApprovals > 0 &&
+        ownerWait.cycles >= rules.maxCycles
+      ) {
+        const summary = await flow.run("limit-summary-reload", () =>
+          limitSummaryStep(missionId)
+        );
+        await flow.run("waiting-owner-notify-reload", () =>
+          notifyStep(missionId, `Mission finished. ${summary}`)
+        );
+      }
+      return { missionId, status: "waiting_owner" as const };
+    }
     if (isTerminal(current.status)) {
       return { missionId, status: current.status };
     }
@@ -127,17 +148,31 @@ export async function runMission(context: WorkflowContext<MissionPayload>) {
     if (!reloaded) {
       continue;
     }
-    if (isTerminal(reloaded.status)) {
+    if (isTerminal(reloaded.status) || reloaded.status === "waiting_owner") {
       return { missionId, status: reloaded.status };
     }
 
     const rules = parseMissionRules(reloaded.rules);
     if (cycle > rules.maxCycles) {
-      return finish(
-        flow,
-        missionId,
-        "Reached the cycle limit set in the rules before the goal was complete. Open plan steps are listed in the plan."
+      const ownerWait = await flow.run("owner-wait-limit", () =>
+        ownerWaitStateStep(missionId)
       );
+      if (ownerWait.pendingApprovals > 0) {
+        await flow.run("waiting-owner-limit", () =>
+          markWaitingOwnerStep(missionId)
+        );
+        const summary = await flow.run("limit-summary", () =>
+          limitSummaryStep(missionId)
+        );
+        await flow.run("waiting-owner-notify-limit", () =>
+          notifyStep(missionId, `Mission finished. ${summary}`)
+        );
+        return { missionId, status: "waiting_owner" as const };
+      }
+      const summary = await flow.run("limit-summary", () =>
+        limitSummaryStep(missionId)
+      );
+      return finish(flow, missionId, summary);
     }
 
     const status = await flow.run("begin", () =>
@@ -193,23 +228,48 @@ export async function runMission(context: WorkflowContext<MissionPayload>) {
       continue;
     }
 
+    const ownerWait = await flow.run("owner-wait", () =>
+      ownerWaitStateStep(missionId)
+    );
+    // Last cycle, or the only remaining work is the owner's decision: stop
+    // burning cycles. The run ends here. The decision handler executes and
+    // completes even if this run is gone.
+    if (ownerWait.waiting) {
+      await flow.run("waiting-owner", () => markWaitingOwnerStep(missionId));
+      if (cycle >= rules.maxCycles || ownerWait.cycles >= rules.maxCycles) {
+        const summary = await flow.run("limit-summary", () =>
+          limitSummaryStep(missionId)
+        );
+        await flow.run("waiting-owner-notify", () =>
+          notifyStep(missionId, `Mission finished. ${summary}`)
+        );
+      }
+      return { missionId, status: "waiting_owner" as const };
+    }
+
     // Approvals queued this cycle are settled first, even if the goal is done.
     // Step names stay the same as earlier runs so a mission waiting across a
     // deployment keeps its place and does not send an action twice.
+    let declinedOrExpired = false;
     for (const approvalId of result.approvalIds) {
-      await handleApproval(flow, missionId, approvalId);
+      const decision = await handleApproval(flow, missionId, approvalId);
+      if (!shouldExecuteApproval(decision)) {
+        declinedOrExpired = true;
+      }
     }
 
-    if (result.done) {
+    if (result.done && !declinedOrExpired) {
       return finish(flow, missionId, `Goal reached. ${result.summary}`);
+    }
+    if (result.done && declinedOrExpired) {
+      return finish(flow, missionId, "You declined, so nothing was sent.");
     }
     // The last allowed cycle is the end, so there is no wait after it.
     if (cycle >= rules.maxCycles) {
-      return finish(
-        flow,
-        missionId,
-        "Reached the cycle limit set in the rules before the goal was complete. Open plan steps are listed in the plan."
+      const summary = await flow.run("limit-summary", () =>
+        limitSummaryStep(missionId)
       );
+      return finish(flow, missionId, summary);
     }
 
     await flow.run("waiting", () => markWaitingStep(missionId));
@@ -295,17 +355,22 @@ async function waitForSignal(
   return result.eventData as MissionSignal;
 }
 
+// Only an approval runs the action. A decline or an expiry sends nothing. Pure, so it is tested.
+export function shouldExecuteApproval(decision: { decision: string }): boolean {
+  return decision.decision === "approved";
+}
+
 async function handleApproval(
   flow: Flow,
   missionId: string,
   approvalId: string
-) {
+): Promise<ApprovalDecision> {
   const decision = await waitForApproval(flow, approvalId);
   await flow.run("approval-recorded", () =>
     recordApprovalDecisionStep(missionId, approvalId, decision)
   );
-  if (decision.decision !== "approved") {
-    return;
+  if (!shouldExecuteApproval(decision)) {
+    return decision;
   }
 
   // The send is never retried: a retry after a send that could not be recorded would
@@ -323,6 +388,7 @@ async function handleApproval(
       { retries: 0 }
     );
   }
+  return decision;
 }
 
 // Waits for the owner until the approval expires. The owner is reminded every
