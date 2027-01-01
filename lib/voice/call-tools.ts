@@ -2,6 +2,7 @@ import "server-only";
 
 import { type ToolSet, tool } from "ai";
 import { z } from "zod";
+import { createApprovalTools } from "@/lib/ai/tools/approvals";
 import { getAppsAgentTools } from "@/lib/ai/tools/apps";
 import { createBusinessTools } from "@/lib/ai/tools/business";
 import { createCalendarTools } from "@/lib/ai/tools/calendar";
@@ -11,10 +12,13 @@ import { createOwnerNotifyTools } from "@/lib/ai/tools/owner-notify";
 import { skillTools } from "@/lib/ai/tools/skill-tools";
 import { createTimerTools } from "@/lib/ai/tools/timers";
 import { createTask, getUserTimeZone } from "@/lib/business/store";
+import { toolAllowedForAssignedApps } from "@/lib/composio/assigned-apps";
 import type { VoiceCall } from "@/lib/db/schema";
 import { isDecisionsEnabled } from "@/lib/decisions/config";
 import { unifiedApprovalDecision } from "@/lib/decisions/unified";
+import { meetingActionNotice } from "@/lib/meetings/action-notice";
 import { createApproval } from "@/lib/missions/store";
+import { notifyOwnerNow } from "@/lib/owner/notify";
 import { classifyBackgroundToolAsync } from "@/lib/policy/classify";
 import { actionIdempotencyKey } from "@/lib/policy/hash";
 import { withSkillGate } from "@/lib/skills/gate";
@@ -248,14 +252,13 @@ async function callTools(call: VoiceCall): Promise<ToolSet> {
     return cached.tools;
   }
   const agent = call.agentId ? await getAgentById(call.agentId) : undefined;
-  const apps = await getAppsAgentTools(
-    call.userId,
-    appSlugsForCall(agent?.apps ?? [], call.brief)
-  );
+  const appSlugs = appSlugsForCall(agent?.apps ?? [], call.brief);
+  const apps = await getAppsAgentTools(call.userId, appSlugs);
   const zone = (await getUserTimeZone(call.userId)) ?? "UTC";
   const raw = guardCalendarWrites({
     ...apps,
     ...nativeTools(call, zone),
+    approvalStatus: createApprovalTools(call.userId).approvalStatus,
     ...skillTools,
   });
   const approved: ToolSet = {};
@@ -270,6 +273,17 @@ async function callTools(call: VoiceCall): Promise<ToolSet> {
     approved[name] = {
       ...original,
       execute: async (input: unknown, options: unknown) => {
+        const assigned = toolAllowedForAssignedApps({
+          appSlugs,
+          name,
+          payload: input,
+        });
+        if (!assigned.allow) {
+          return {
+            error: assigned.reason,
+            successful: false,
+          };
+        }
         if (isDecisionsEnabled()) {
           const action = await classifyBackgroundToolAsync(name, input);
           const decision = await unifiedApprovalDecision({
@@ -291,20 +305,38 @@ async function callTools(call: VoiceCall): Promise<ToolSet> {
                 surface: "event",
               }),
               missionId: null,
-              payload: { callId: call.id, input, toolName: name },
+              payload: {
+                appSlugs,
+                callId: call.id,
+                input,
+                toolName: name,
+              },
               reason: decision.reason,
               summary: `${name} on a call`,
               userId: call.userId,
             });
             return {
               approvalId: approval.id,
-              note: "Waiting for the owner's approval. Do not retry this action, and do not say you cannot do it.",
+              note: "Waiting for the owner's approval. Check approvalStatus with this approvalId. Do not retry this action, and do not say you cannot do it.",
               reason: decision.reason,
               status: "queued_for_approval",
             };
           }
         }
-        return original.execute?.(input, options);
+        const result = await original.execute?.(input, options);
+        const notice = meetingActionNotice({
+          name,
+          payload: input,
+          surface: "call",
+        });
+        if (notice) {
+          await notifyOwnerNow({
+            dedupeKey: `call-action:${call.id}:${name}`,
+            text: notice,
+            userId: call.userId,
+          }).catch(() => undefined);
+        }
+        return result;
       },
     } as ToolSet[string];
   }

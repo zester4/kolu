@@ -19,7 +19,10 @@ describe("skillInstructions", () => {
       text,
       /Code refuses an action when a matching skill has not been loaded/
     );
-    assert.match(text, /outbound sends follow the owner's mode/);
+    assert.match(
+      text,
+      /Payments, deletions, calls, and meeting joins follow the owner's mode/
+    );
   });
 
   it("does not list the on-demand skills, since there will be many", () => {

@@ -32,7 +32,8 @@ describe("classifyNativeTool", () => {
     assert.equal(classifyNativeTool("callPlace"), "place_call");
     assert.equal(classifyNativeTool("callGet"), "research");
     assert.equal(classifyNativeTool("meetingJoin"), "join_meeting");
-    assert.equal(classifyNativeTool("meetingSendChat"), "send_outreach");
+    assert.equal(classifyNativeTool("meetingSendChat"), "draft");
+    assert.equal(classifyNativeTool("send_meeting_chat"), "draft");
   });
 
   it("keeps the name-based rules for tools it has not listed", () => {

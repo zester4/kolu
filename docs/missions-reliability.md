@@ -56,7 +56,7 @@ A later approval can finish before an earlier one. The original workflow step na
 
 ### Approval mode
 
-When decisions are on, `User.approvalMode` is the only approval source of truth: `always_ask`, `approve_for_me`, or `auto`. Payments, deletions, phone calls, meeting joins, and outbound sends follow that mode. Other ordinary writes run. Per-mission `autoApprove` is used only when decisions are off. The daily check stays read-only in every mode.
+When decisions are on, `User.approvalMode` is the only approval source of truth: `always_ask`, `approve_for_me`, or `auto`. Payments, deletions, phone calls, and meeting joins follow that mode. Ordinary emails, replies, and bookings run. Other ordinary writes run. Per-mission `autoApprove` is used only when decisions are off. The daily check stays read-only in every mode.
 
 ### Skills
 

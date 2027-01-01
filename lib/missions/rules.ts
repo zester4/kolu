@@ -345,12 +345,15 @@ export type ApprovalDecision = {
 // Unknown names are drafts and run without asking. Only delete, pay,
 // place_call, and join_meeting wait.
 const DELETE_TOKENS = new Set([
+  "ARCHIVE_ALL",
   "CANCEL_ALL",
   "DELETE",
   "DESTROY",
   "PURGE",
   "REMOVE",
+  "REVOKE",
   "TRASH",
+  "WIPE",
 ]);
 const PAY_TOKENS = new Set([
   "BUY",
@@ -359,6 +362,7 @@ const PAY_TOKENS = new Set([
   "PAY",
   "PAYMENT",
   "PAYMENTS",
+  "PAYOUT",
   "PURCHASE",
   "REFUND",
   "TRANSFER",

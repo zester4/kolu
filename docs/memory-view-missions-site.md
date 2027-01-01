@@ -65,7 +65,7 @@ Test: `lib/missions/terminal-cycle.test.ts`.
 
 A compact block, kept well under 150 tokens, with:
 
-- the owner's `User.approvalMode` and a one-line meaning taken from the real gate: research, reading, and notifying the owner run freely; payments, deletions, calls, meeting joins, and outbound sends follow the mode
+- the owner's `User.approvalMode` and a one-line meaning taken from the real gate: ordinary emails, bookings, research, and reading run freely; payments, deletions, calls, and meeting joins follow the mode
 - connected app names only
 - counts of open tasks, plans, and missions
 - credits left for the current period, as a percent

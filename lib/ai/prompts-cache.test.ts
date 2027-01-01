@@ -47,7 +47,7 @@ describe("prompt cache layout", () => {
 
 describe("autonomy doctrine", () => {
   it("uses one hierarchy in the chat prompt and the always-on skill", () => {
-    assert.match(regularPrompt, /Ask first: spending money/);
+    assert.match(regularPrompt, /Ask first: spending or moving money/);
     assert.match(SHARED_AGENT_DOCTRINE, /Act and report/);
     assert.match(skillInstructions(), /Follow the three autonomy tiers/);
     assert.doesNotMatch(

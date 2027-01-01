@@ -12,6 +12,7 @@ When a feature changes, update the matching page in the same pull request. See [
 | [Architecture](architecture.md) | Runtimes, request gates, major subsystems |
 | [Agent execution](agent-execution.md) | Durable chat, step budgets, stall handling, unattended loops |
 | [Decisions](decisions.md) | Jev, skill routing, event triage, safety, approval modes |
+| [Approvals](approvals.md) | What runs, what waits, meeting and call execution, and the stuck-approval replay script |
 | [Models](models.md) | Gateway catalogue, tiers, guests, unattended default |
 | [Tools and Composio](tools-and-composio.md) | Tool pool, connected apps, Forge, Reach, browser |
 | [Files and Composio attachments](composio-files.md) | File handles, staging before Composio execution, and attachment limits |

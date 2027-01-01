@@ -171,16 +171,12 @@ describe("outbound sends follow each approval mode", () => {
           userId: "user-1",
           userRequest: "send the update",
         });
-        if (mode === "always_ask") {
-          assert.equal(result.allow, false, `${mode} ${send.type}`);
-          return;
-        }
         assert.equal(result.allow, true, `${mode} ${send.type}`);
       });
     }
   }
 
-  it("approve_for_me asks when the critical blocklist matches a send", async () => {
+  it("lets a send run even when the body mentions an invoice", async () => {
     setApprovalModeForTests("approve_for_me");
     mockDecisionTransport(answers(0.99, 0.01));
     const result = await unifiedApprovalDecision({
@@ -190,10 +186,10 @@ describe("outbound sends follow each approval mode", () => {
       userId: "user-1",
       userRequest: "send the invoice",
     });
-    assert.equal(result.allow, false);
+    assert.equal(result.allow, true);
   });
 
-  it("approve_for_me asks when Jev is unavailable", async () => {
+  it("holds a send when the safety check is unavailable", async () => {
     setApprovalModeForTests("approve_for_me");
     mockDecisionFailure(new Error("timeout"));
     const result = await unifiedApprovalDecision({
@@ -240,7 +236,9 @@ describe("outbound sends follow each approval mode", () => {
       "utf8"
     );
     const followup = source.indexOf("if (followupSend)");
-    const gated = source.indexOf("if (!actionNeedsApprovalMode(action))");
+    const gated = source.indexOf(
+      "if (!actionNeedsApprovalMode(action) && !ambiguousBatch)"
+    );
     assert.ok(followup >= 0 && gated > followup);
     assert.match(source, /decideFollowupSend/);
   });

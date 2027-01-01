@@ -8,6 +8,8 @@ import { setApprovalModeForTests } from "@/lib/decisions/approval-mode";
 import { decideChatToolApproval } from "@/lib/decisions/chat-approval";
 import {
   enableDecisions,
+  mockDecisionTransport,
+  resetDecisionTransport,
   restoreEnv,
   snapshotEnv,
 } from "@/lib/decisions/test-helpers";
@@ -98,6 +100,9 @@ describe("read-only chat tools never ask in always_ask", () => {
   it("does not ask for those tools when the owner always asks", async () => {
     enableDecisions();
     setApprovalModeForTests("always_ask");
+    mockDecisionTransport(() => ({
+      answers: [{ name: "injection", probability: 0.01, type: "predicate" }],
+    }));
     try {
       const decisions = await Promise.all(
         [
@@ -126,7 +131,7 @@ describe("read-only chat tools never ask in always_ask", () => {
           toolName: "GMAIL_SEND_EMAIL",
           userId: "user-1",
         }),
-        "user-approval"
+        "approved"
       );
       assert.equal(
         await decideChatToolApproval({
@@ -153,6 +158,7 @@ describe("read-only chat tools never ask in always_ask", () => {
         "user-approval"
       );
     } finally {
+      resetDecisionTransport();
       restoreEnv(saved);
       setApprovalModeForTests(null);
     }

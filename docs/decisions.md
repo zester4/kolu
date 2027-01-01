@@ -13,7 +13,7 @@ The main chat model is slow and expensive for small yes/no or pick-one questions
 - Does this untrusted text look like prompt injection?
 - May this queued or approval-gated action run without asking the owner?
 
-`User.approvalMode` is the single source of truth for the three modes. When decisions are on, [`unifiedApprovalDecision`](../lib/decisions/unified.ts) applies that mode to payments, deletions, phone calls, meeting joins, and outbound sends (email, messages on any channel, public posts, and outreach). Timers, memory writes, documents, catalog calls, and other ordinary writes run. Memory deletion always asks, including in `auto` and when decisions are off. Attaching a file to the owner's own reply (`sendFile`) and creating or updating an email draft are not outbound sends. Reading a message, and labeling mail, are not sends either. Follow-up recaps from meetings, calls, and interaction missions keep their verified-contact path and then follow the same modes. The prompt-injection guard still applies. When `DECISIONS_ENABLED` is off, the previous policy and the old chat waits (purchases, `callPlace`, and memory deletion) return, and follow-up sends ask the owner. Mission outbound sends still run on that legacy path unless the injection guard holds them.
+`User.approvalMode` is the single source of truth for the three modes. When decisions are on, [`unifiedApprovalDecision`](../lib/decisions/unified.ts) applies that mode to payments, deletions, phone calls, and meeting joins. Ordinary emails, replies, bookings, calendar updates, sheet rows, documents, and meeting chat run. Timers, memory writes, documents, catalog calls, and other ordinary writes run. Memory deletion always asks, including in `auto` and when decisions are off. Follow-up recaps from meetings, calls, and interaction missions keep their verified-contact path. The prompt-injection guard still applies. When `DECISIONS_ENABLED` is off, the previous policy and the old chat waits (purchases, `callPlace`, and memory deletion) return, and follow-up sends ask the owner. See [approvals.md](approvals.md) for the full policy table, the meeting execution path, and the stuck-approval replay script.
 
 ## Architecture
 
@@ -167,7 +167,7 @@ Stored on `User.approvalMode`. Allowed values: `always_ask`, `approve_for_me`, `
 
 ### `always_ask`
 
-`evaluateApprovalGate` returns ask immediately. It does not call Jev. Background policy still queues according to `lib/policy`. `shouldHoldForSafety` can still hold a run when injection is blocked, and it holds an outbound send when the check is uncertain, regardless of mode.
+`evaluateApprovalGate` returns ask immediately for gated actions: payments, deletions, phone calls, and meeting joins. It does not call Jev. Ordinary sends and bookings do not enter this gate. Background policy still queues according to `lib/policy`. `shouldHoldForSafety` can still hold a run when injection is blocked, and it holds an outbound send when the check is uncertain, regardless of mode.
 
 ### `approve_for_me`
 
@@ -194,7 +194,7 @@ The chat picker copy describes each mode for payments, deletions, calls, meeting
 
 [`critical.ts`](../lib/decisions/critical.ts) treats an action as critical when `action` is `pay` or `delete`, or when the tool name plus JSON payload matches:
 
-- Money: pay, payment, charge, transfer, withdraw, purchase, checkout, buy, refund, billing, invoice, payout, price, pricing, subscription
+- Money: pay, payment, charge, transfer, withdraw, purchase, checkout, buy, refund, payout. Matching uses the tool or inner action name, not words in an email or chat body.
 - Delete: delete, remove, destroy, trash, purge, archive_all, cancel_all
 - Auth: password, permission, oauth, authorize, revoke, role, acl, api key, credential, account change, mfa, 2fa
 - Legal: contract, legal, commit terms, sign agreement, nda, lien
@@ -209,7 +209,7 @@ The API requires a signed-in member. Guests are rejected. `GET` is open to any w
 
 ### Where the mode is enforced
 
-**Chat tool approvals.** When decisions are off, [`chat-approval.ts`](../lib/decisions/chat-approval.ts) still waits for Chusky purchase tools, `callPlace`, and memory deletion. When decisions are on, every tool on the turn is listed and `decideChatToolApproval` classifies it. Payments, deletions, `callPlace`, `meetingJoin`, and outbound sends follow the owner's mode. Memory deletion always asks, including in `auto`. A `COMPOSIO_MULTI_EXECUTE_TOOL` batch of sends follows that same mode. A batch still waits when an inner tool is a payment or deletion. The approval check receives the current user request, and falls back to the latest saved user message for that chat, so `approve_for_me` can ask Jev whether the action matches the request.
+**Chat tool approvals.** When decisions are off, [`chat-approval.ts`](../lib/decisions/chat-approval.ts) still waits for Chusky purchase tools, `callPlace`, and memory deletion. When decisions are on, every tool on the turn is listed and `decideChatToolApproval` classifies it. Payments, deletions, `callPlace`, and `meetingJoin` follow the owner's mode. Ordinary sends run. Memory deletion always asks, including in `auto`. A `COMPOSIO_MULTI_EXECUTE_TOOL` batch is judged by its inner tools. A batch waits when an inner tool is a payment or deletion. The approval check receives the current user request, and falls back to the latest saved user message for that chat, so `approve_for_me` can ask Jev whether the action matches the request.
 
 Durable chat uses `durableToolApprovalRules` with the turn's tool names and the latest user text.
 
@@ -316,7 +316,7 @@ Related: `lib/ai/tool-approvals.test.ts` checks that chat routes use `toolApprov
 ## Known limitations
 
 - `auto` skips the critical blocklist. The injection guard still applies.
-- Live voice and meeting tools queue a mutating action for later owner approval; they cannot show the chat Allow/Deny card during the call.
+- Live voice and meeting tools queue a gated action for later owner approval; they cannot show the chat Allow/Deny card during the call. The agent can check `approvalStatus`. An approved meeting or call action is executed by `executeStandaloneApproval`.
 - `always_ask` does not run the approval-gate safety call; background `shouldHoldForSafety` still can.
 - Event triage uses the urgency score: urgent events run, and low-value events can be skipped.
 - Skill routing uses business categories.

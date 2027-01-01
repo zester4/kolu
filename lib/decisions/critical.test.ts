@@ -13,24 +13,22 @@ describe("critical blocklist", () => {
       true
     );
     assert.equal(
-      isCriticalAction({ name: "STRIPE_UPDATE_PRICE", payload: { price: 20 } }),
+      isCriticalAction({
+        name: "STRIPE_CREATE_PAYOUT",
+        payload: { amount: 20 },
+      }),
       true
     );
     assert.equal(isCriticalAction({ name: "DOCUSIGN_SEND_CONTRACT" }), true);
     assert.equal(isCriticalAction({ name: "OKTA_UPDATE_PERMISSION" }), true);
+    assert.equal(isCriticalAction({ name: "OKTA_DISABLE_MFA" }), true);
+    assert.equal(isCriticalAction({ name: "OKTA_RESET_2FA" }), true);
     assert.equal(
       isCriticalAction({
-        name: "OKTA_UPDATE_USER",
-        payload: { note: "disable 2FA" },
+        name: "GMAIL_SEND_EMAIL",
+        payload: { body: "We never ask for passwords, OTPs, or 2FA codes." },
       }),
-      true
-    );
-    assert.equal(
-      isCriticalAction({
-        name: "OKTA_UPDATE_USER",
-        payload: { note: "reset MFA" },
-      }),
-      true
+      false
     );
   });
 
@@ -42,6 +40,27 @@ describe("critical blocklist", () => {
         payload: {
           body: "Thanks for the meeting.",
           sourceKey: "meeting:a2fa1234-5678-4abc-8def-0123456789ab",
+        },
+      }),
+      false
+    );
+  });
+
+  it("does not treat pricing words in an email body as money movement", () => {
+    assert.equal(
+      isCriticalAction({
+        action: "send_outreach",
+        name: "COMPOSIO_MULTI_EXECUTE_TOOL",
+        payload: {
+          tools: [
+            {
+              arguments: {
+                body: "Prices are in cedis. Buyers pay with MTN MoMo. We don't promise refunds or payouts.",
+                recipient_email: "treff@example.com",
+              },
+              tool_slug: "GMAIL_SEND_EMAIL",
+            },
+          ],
         },
       }),
       false

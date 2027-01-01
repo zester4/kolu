@@ -11,10 +11,10 @@ export type StateOfYedInput = {
 
 const MODE_LINE: Record<ApprovalMode, string> = {
   always_ask:
-    "always_ask: payments, deletions, calls, meeting joins and outbound sends wait for the owner. Research, reading and notifying the owner run freely.",
+    "always_ask: payments, deletions, calls and meeting joins wait for the owner. Ordinary emails, bookings, research and reading run freely.",
   approve_for_me:
-    "approve_for_me: Jev may approve a routine gated action; critical actions and an uncertain check still ask. Research, reading and notifying the owner run freely.",
-  auto: "auto: gated actions run when the injection guard is clear; an uncertain check holds them. Research, reading and notifying the owner run freely.",
+    "approve_for_me: Jev may approve a routine gated or ambiguous action; destructive actions, money movement and an uncertain check still ask. Ordinary emails and bookings run freely.",
+  auto: "auto: gated actions run when the injection guard is clear; an uncertain check holds them. Ordinary emails, bookings, research and reading run freely.",
 };
 
 export function formatAppName(slug: string): string {
