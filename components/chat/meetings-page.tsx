@@ -7,6 +7,7 @@ import {
   CheckIcon,
   CircleAlertIcon,
   Clock3Icon,
+  DownloadIcon,
   ExternalLinkIcon,
   LoaderCircleIcon,
   MessageSquareIcon,
@@ -29,7 +30,7 @@ import {
 } from "@/components/meetings/agents-panel";
 import { MeetingCalendarPanel } from "@/components/meetings/calendar-panel";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -148,6 +149,9 @@ function isActive(status: string): boolean {
   return activeStatuses.includes(status);
 }
 
+const MEETING_ARTIFACT_PILL =
+  "h-[44px] min-h-[44px] gap-1.5 rounded-full px-3 text-xs sm:h-9 sm:min-h-9";
+
 function MeetingArtifactActions({
   base,
   meetingId,
@@ -161,36 +165,52 @@ function MeetingArtifactActions({
 }) {
   const mediaBase = `${base}/api/meetings/${meetingId}/media`;
   return (
-    <div className="flex w-full flex-wrap items-center gap-1 sm:ml-auto sm:w-auto sm:justify-end">
+    <div className="flex w-full flex-wrap items-center gap-1.5 sm:ml-auto sm:w-auto sm:justify-end">
       <Button
-        className="h-7 rounded-full px-2.5 text-[11px]"
+        aria-label="Watch video"
+        aria-pressed={player === "video"}
+        className={MEETING_ARTIFACT_PILL}
         data-meeting-id={meetingId}
         data-player="video"
         onClick={onTogglePlayer}
         size="sm"
+        title="Watch video"
         type="button"
         variant={player === "video" ? "secondary" : "outline"}
       >
-        <VideoIcon className="mr-1 size-3" /> Watch video
+        <VideoIcon className="size-3.5" />
+        Watch
       </Button>
       <Button
-        className="h-7 rounded-full px-2.5 text-[11px]"
+        aria-label="Listen audio"
+        aria-pressed={player === "audio"}
+        className={MEETING_ARTIFACT_PILL}
         data-meeting-id={meetingId}
         data-player="audio"
         onClick={onTogglePlayer}
         size="sm"
+        title="Listen audio"
         type="button"
         variant={player === "audio" ? "secondary" : "outline"}
       >
-        <Volume2Icon className="mr-1 size-3" /> Listen audio
+        <Volume2Icon className="size-3.5" />
+        Listen
       </Button>
       <a
-        className="inline-flex h-7 items-center rounded-full border border-border px-2.5 text-[11px] hover:bg-accent"
+        aria-label="Download transcript"
+        className={cn(
+          buttonVariants({ size: "sm", variant: "outline" }),
+          MEETING_ARTIFACT_PILL
+        )}
         download={`meeting-${meetingId}-transcript.txt`}
         href={`${mediaBase}?kind=transcript`}
+        title="Download transcript"
       >
-        Download transcript
+        <DownloadIcon className="size-3.5" />
+        Download
       </a>
+      {/* Speaker timeline is hidden for now. */}
+      {/*
       <a
         className="inline-flex h-7 items-center rounded-full border border-border px-2.5 text-[11px] hover:bg-accent"
         href={`${mediaBase}?kind=speaker_timeline`}
@@ -199,6 +219,7 @@ function MeetingArtifactActions({
       >
         Speaker timeline
       </a>
+      */}
     </div>
   );
 }
@@ -852,54 +873,69 @@ export function MeetingsPage({
                           </div>
                         ) : null}
 
-                        <div className="flex flex-col gap-2 border-y border-border bg-muted/20 px-2 py-1 sm:flex-row sm:items-center">
-                          <div className="flex min-w-0 flex-wrap items-center gap-1">
-                            <Button
-                              className="h-7 rounded-md px-2.5 text-[11px]"
+                        <div className="flex flex-col gap-2 border-y border-border bg-muted/20 px-2 py-2 sm:flex-row sm:items-center">
+                          <div
+                            aria-label="Meeting details"
+                            className="grid min-w-0 grid-cols-3 gap-0.5 rounded-full bg-muted/60 p-0.5 sm:inline-grid"
+                            role="tablist"
+                          >
+                            <button
+                              aria-selected={currentTab === "activity"}
+                              className={cn(
+                                "flex min-h-[44px] items-center justify-center gap-1 rounded-full px-2 font-medium text-xs transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-9 sm:px-2.5",
+                                currentTab === "activity"
+                                  ? "bg-background text-foreground shadow-sm"
+                                  : "text-muted-foreground hover:text-foreground"
+                              )}
                               data-meeting-id={item.id}
                               data-tab="activity"
                               onClick={handleTab}
-                              size="sm"
-                              variant={
-                                currentTab === "activity"
-                                  ? "secondary"
-                                  : "ghost"
-                              }
+                              role="tab"
+                              type="button"
                             >
-                              <Clock3Icon className="mr-1 size-3" /> Activity
-                            </Button>
-                            <Button
-                              className="h-7 rounded-md px-2.5 text-[11px]"
+                              <Clock3Icon className="size-3.5 shrink-0" />
+                              Activity
+                            </button>
+                            <button
+                              aria-selected={currentTab === "transcript"}
+                              className={cn(
+                                "flex min-h-[44px] items-center justify-center gap-1 rounded-full px-2 font-medium text-xs transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-9 sm:px-2.5",
+                                currentTab === "transcript"
+                                  ? "bg-background text-foreground shadow-sm"
+                                  : "text-muted-foreground hover:text-foreground"
+                              )}
                               data-meeting-id={item.id}
                               data-tab="transcript"
                               onClick={handleTab}
-                              size="sm"
-                              variant={
-                                currentTab === "transcript"
-                                  ? "secondary"
-                                  : "ghost"
-                              }
+                              role="tab"
+                              type="button"
                             >
-                              <Mic2Icon className="mr-1 size-3" /> Transcript
-                              <span className="ml-1 text-muted-foreground">
+                              <Mic2Icon className="size-3.5 shrink-0" />
+                              Transcript
+                              <span className="text-muted-foreground">
                                 {item.transcript.length}
                               </span>
-                            </Button>
-                            <Button
-                              className="h-7 rounded-md px-2.5 text-[11px]"
+                            </button>
+                            <button
+                              aria-selected={currentTab === "chat"}
+                              className={cn(
+                                "flex min-h-[44px] items-center justify-center gap-1 rounded-full px-2 font-medium text-xs transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-9 sm:px-2.5",
+                                currentTab === "chat"
+                                  ? "bg-background text-foreground shadow-sm"
+                                  : "text-muted-foreground hover:text-foreground"
+                              )}
                               data-meeting-id={item.id}
                               data-tab="chat"
                               onClick={handleTab}
-                              size="sm"
-                              variant={
-                                currentTab === "chat" ? "secondary" : "ghost"
-                              }
+                              role="tab"
+                              type="button"
                             >
-                              <MessageSquareIcon className="mr-1 size-3" /> Chat
-                              <span className="ml-1 text-muted-foreground">
+                              <MessageSquareIcon className="size-3.5 shrink-0" />
+                              Chat
+                              <span className="text-muted-foreground">
                                 {(item.chat ?? []).length}
                               </span>
-                            </Button>
+                            </button>
                           </div>
                           {item.status === "done" ? (
                             <MeetingArtifactActions

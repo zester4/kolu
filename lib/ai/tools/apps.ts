@@ -77,6 +77,36 @@ async function meterAppCalls(userId: string, tools: ToolSet): Promise<ToolSet> {
   return metered;
 }
 
+type AppsSessionToolsLoader = (input: {
+  toolkits: string[] | undefined;
+  userId: string;
+}) => Promise<ToolSet>;
+
+let appsSessionToolsLoaderForTests: AppsSessionToolsLoader | null = null;
+let connectedToolkitSlugsLoaderForTests:
+  | ((userId: string) => Promise<Iterable<string>>)
+  | null = null;
+
+// Tests replace the Composio session and the owner's connected-app lookup.
+export function setAppsSessionToolsLoaderForTests(
+  loader: AppsSessionToolsLoader | null
+) {
+  appsSessionToolsLoaderForTests = loader;
+}
+
+export function setConnectedToolkitSlugsLoaderForTests(
+  loader: ((userId: string) => Promise<Iterable<string>>) | null
+) {
+  connectedToolkitSlugsLoaderForTests = loader;
+}
+
+function connectedToolkitSlugsFor(userId: string): Promise<Iterable<string>> {
+  if (connectedToolkitSlugsLoaderForTests) {
+    return connectedToolkitSlugsLoaderForTests(userId);
+  }
+  return getConnectedToolkitSlugs(userId);
+}
+
 // Tools for the user's connected apps. With appSlugs (a voice agent's apps),
 // the tools are limited to those apps that the user is still connected to; an
 // empty list gives no app tools.
@@ -90,26 +120,28 @@ export async function getAppsAgentTools(
   }
 
   try {
+    let toolkits: string[] | undefined;
+    if (appSlugs) {
+      const connected = await connectedToolkitSlugsFor(userId);
+      toolkits = matchConnectedToolkitSlugs(appSlugs, connected);
+      if (toolkits.length === 0) {
+        return {};
+      }
+    }
+    if (appsSessionToolsLoaderForTests) {
+      return await meterAppCalls(
+        userId,
+        await appsSessionToolsLoaderForTests({ toolkits, userId })
+      );
+    }
     const composio = new Composio({
       apiKey,
       provider: new VercelProvider(),
     });
-    let session: Awaited<ReturnType<typeof composio.create>>;
-    if (appSlugs) {
-      const connected = await getConnectedToolkitSlugs(userId);
-      const toolkits = matchConnectedToolkitSlugs(appSlugs, connected);
-      if (toolkits.length === 0) {
-        return {};
-      }
-      session = await composio.create(userId, {
-        multiAccount: MULTI_ACCOUNT_SESSION,
-        toolkits,
-      });
-    } else {
-      session = await composio.create(userId, {
-        multiAccount: MULTI_ACCOUNT_SESSION,
-      });
-    }
+    const session = await composio.create(userId, {
+      multiAccount: MULTI_ACCOUNT_SESSION,
+      ...(toolkits ? { toolkits } : {}),
+    });
     return await meterAppCalls(userId, await session.tools());
   } catch (error) {
     console.error("[apps] Unable to create the user's Apps tool session", {

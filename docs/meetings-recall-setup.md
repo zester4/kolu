@@ -93,7 +93,7 @@ The live conversation does not run on Vercel or Railway. Recall connects the bot
 
 When `bot.done` arrives, the worker calls `GET /api/v1/bot/{id}` and stores which artifacts are ready. Signed download URLs expire, so they are not saved. After that, Yed downloads Recall's completed transcript from `media_shortcuts.transcript.data.download_url` and saves it on `Meeting.transcript` when the stored transcript is empty or shorter. The Meetings page poll does not run that backfill. A transcript download fills an empty completed meeting. Repeat backfill attempts are cached for a few minutes. If that later download recovers a transcript that was empty at `bot.done`, the follow-up is queued then. Fatal meetings with transcript lines are followed up too. See [follow-through.md](follow-through.md).
 
-The Meetings page uses `GET /api/meetings/[id]/media?kind=video|audio|transcript|speaker_timeline|participants`. Video and audio are streamed through that route so the page can play them inline. Transcript downloads are a plain-text file with speaker names and timestamps. Speaker timeline opens as a plain-text summary. Participants still redirect to a fresh Recall URL.
+The Meetings page uses `GET /api/meetings/[id]/media?kind=video|audio|transcript|speaker_timeline|participants`. Video and audio are streamed through that route so the page can play them inline. Transcript downloads are a plain-text file with speaker names and timestamps. Speaker timeline still opens as a plain-text summary from that route; the Recent meetings card hides the Speaker timeline button for now. Participants still redirect to a fresh Recall URL.
 
 Mixed video is produced by default. Mixed audio needs `recording_config.audio_mixed_mp3`, which Yed now requests on every bot.
 
@@ -141,4 +141,4 @@ Join from chat, the Meetings page, or a scheduled bot can carry a short public `
 4. Type a chat message. It should appear on the Chat tab.
 5. Join with a second participant. The roster should list who is in the call.
 6. Remove the bot from the call. The card should move to Processing, then Completed.
-7. After Completed, Watch video and Listen audio should play inline. Download transcript should save a readable `.txt` file, and Speaker timeline should open a readable summary.
+7. After Completed, Watch and Listen play inline. Download saves a readable transcript `.txt` file. Speaker timeline stays available at `GET /api/meetings/[id]/media?kind=speaker_timeline`, and the card button is hidden for now.
