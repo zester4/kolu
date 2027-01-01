@@ -51,7 +51,7 @@ Daily-check policy blocks a fixed set of high-impact actions (`DAILY_CHECK_BLOCK
 
 When a check-in pass throws, the hourly route logs a truncated error name, message, code, and cause. Shown-item keys are deduplicated before they are written, so a repeated subject in one batch does not fail the insert.
 
-Owner notices from a check-in, the Monday week-in-review, follow-up digests, reply notices, and approval reminders carry a `dedupeKey` on `OwnerNotice`. The first sender claims that key; a retry or overlapping run sees the claim and does not post again. Commitment reminders are covered separately: the chase path claims the UTC hour on the commitment rows before sending, and restores that claim if delivery fails. Delivery still goes to the owner's preferred channel when one is set, otherwise to the latest chat.
+Owner notices from a check-in, the Monday week-in-review, follow-up digests, reply notices, and approval reminders carry a `dedupeKey` on `OwnerNotice`. The first sender claims that key; a retry or overlapping run sees the claim and does not post again. Commitment reminders are covered separately: the chase path claims due commitment rows for a 4-hour owner window before sending, lists only those claimed rows, and restores that claim if delivery fails. Delivery still goes to the owner's preferred channel when one is set, otherwise to the latest chat.
 
 ## Memory maintain
 

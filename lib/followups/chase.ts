@@ -1,6 +1,16 @@
 import "server-only";
 
-import { and, eq, inArray, isNull, lte, or, sql } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  or,
+  sql,
+} from "drizzle-orm";
 import { createTask, getUserTimeZone, updateTask } from "@/lib/business/store";
 import { db } from "@/lib/db/queries";
 import {
@@ -27,6 +37,7 @@ import {
   delaySecondsUntil,
   escalationDelayDays,
   escalationTaskTitle,
+  laterInstant,
   MAX_OUTSIDE_CHASES,
   MAX_OWNER_NUDGES,
   matchExternalContact,
@@ -34,6 +45,7 @@ import {
   nextOwnerDaytimeInstant,
   nextOwnerReminderAt,
   OWNER_REMINDER_INTERVAL_HOURS,
+  ownerCommitmentDueForReminder,
   ownerReminderSentRecently,
   ownerReminderText,
   ownerTimeZone,
@@ -245,6 +257,28 @@ export async function scheduleCommitmentChecks(input: {
   return scheduled;
 }
 
+const OWNER_REMINDER_ASSIGNEES = ["owner", "yed", "teammate"] as const;
+
+// Latest successful owner-commitment reminder for this user, including
+// commitments that have since closed. Used as the owner-level 4-hour gate.
+async function loadLatestOwnerReminderAt(userId: string): Promise<Date | null> {
+  const [row] = await db
+    .select({ lastChasedAt: interactionCommitment.lastChasedAt })
+    .from(interactionCommitment)
+    .where(
+      and(
+        eq(interactionCommitment.userId, userId),
+        inArray(interactionCommitment.assigneeType, [
+          ...OWNER_REMINDER_ASSIGNEES,
+        ]),
+        isNotNull(interactionCommitment.lastChasedAt)
+      )
+    )
+    .orderBy(desc(interactionCommitment.lastChasedAt))
+    .limit(1);
+  return row?.lastChasedAt ?? null;
+}
+
 async function loadCommitment(userId: string, commitmentKey: string) {
   const [row] = await db
     .select()
@@ -268,13 +302,10 @@ async function batchOwnerReminders(userId: string, now: Date): Promise<string> {
         eq(interactionCommitment.userId, userId),
         eq(interactionCommitment.status, "open"),
         inArray(interactionCommitment.assigneeType, [
-          "owner",
-          "yed",
-          "teammate",
+          ...OWNER_REMINDER_ASSIGNEES,
         ])
       )
     );
-  const due: (typeof interactionCommitment.$inferSelect)[] = [];
   for (const row of open) {
     // biome-ignore lint/performance/noAwaitInLoops: each open commitment is refreshed from linked work
     await refreshCommitmentFromLinkedWork(userId, row.id, now);
@@ -287,32 +318,35 @@ async function batchOwnerReminders(userId: string, now: Date): Promise<string> {
         eq(interactionCommitment.userId, userId),
         eq(interactionCommitment.status, "open"),
         inArray(interactionCommitment.assigneeType, [
-          "owner",
-          "yed",
-          "teammate",
+          ...OWNER_REMINDER_ASSIGNEES,
         ])
       )
     );
-  for (const row of latest) {
-    if (row.repliedAt) {
-      continue;
-    }
-    if (row.chaseCount >= MAX_OWNER_NUDGES) {
-      continue;
-    }
-    due.push(row);
-  }
+  const due = latest.filter((row) =>
+    ownerCommitmentDueForReminder({
+      chaseCount: row.chaseCount,
+      lastChasedAt: row.lastChasedAt,
+      now,
+      repliedAt: row.repliedAt,
+    })
+  );
   if (due.length === 0) {
-    return "Nothing open for the owner.";
+    const stillOpen = latest.some(
+      (row) => !row.repliedAt && row.chaseCount < MAX_OWNER_NUDGES
+    );
+    return stillOpen
+      ? "Owner reminder already sent for this window."
+      : "Nothing open for the owner.";
   }
-  if (due.every((row) => ownerReminderSentRecently(row.lastChasedAt, now))) {
+  // One owner-level window: a later commitment becoming due must not send a
+  // second notice inside the same 4 hours. Held-back timers are rescheduled
+  // by runFollowupTimer for when this window reopens.
+  const latestReminderAt = await loadLatestOwnerReminderAt(userId);
+  if (ownerReminderSentRecently(latestReminderAt, now)) {
     return "Owner reminder already sent for this window.";
   }
-  if (due.every((row) => row.chaseCount >= MAX_OWNER_NUDGES)) {
-    return "Owner reminder limit reached.";
-  }
   // Claim the 4-hour window before sending. Each open commitment has its own
-  // timer, and those timers can fire together.
+  // timer, and those timers can fire together. Only due rows are claimed.
   const cutoff = new Date(
     now.getTime() - OWNER_REMINDER_INTERVAL_HOURS * 60 * 60 * 1000
   );
@@ -339,10 +373,15 @@ async function batchOwnerReminders(userId: string, now: Date): Promise<string> {
   if (claimed.length === 0) {
     return "Owner reminder already sent for this window.";
   }
+  const claimedIds = new Set(claimed.map((row) => row.id));
+  const reminded = due.filter((row) => claimedIds.has(row.id));
   try {
     const delivery = await notifyOwnerNow({
       text: ownerReminderText(
-        due.map((row) => ({ description: row.description, dueAt: row.dueAt }))
+        reminded.map((row) => ({
+          description: row.description,
+          dueAt: row.dueAt,
+        }))
       ),
       userId,
     });
@@ -350,7 +389,6 @@ async function batchOwnerReminders(userId: string, now: Date): Promise<string> {
       throw new Error("Owner reminder was deferred by the notice limit.");
     }
   } catch (error) {
-    const claimedIds = new Set(claimed.map((row) => row.id));
     for (const row of due) {
       if (!claimedIds.has(row.id)) {
         continue;
@@ -367,7 +405,7 @@ async function batchOwnerReminders(userId: string, now: Date): Promise<string> {
     }
     throw error;
   }
-  return `Reminded the owner about ${due.length} open commitment(s).`;
+  return `Reminded the owner about ${reminded.length} open commitment(s).`;
 }
 
 async function blockChase(input: {
@@ -928,13 +966,19 @@ export async function runFollowupTimer(
   if (ownerCheck && latest.chaseCount >= MAX_OWNER_NUDGES) {
     return "Owner reminder limit reached.";
   }
-  if (ownerCheck && ownerReminderSentRecently(latest.lastChasedAt, now)) {
+  const ownerWindowAt = ownerCheck
+    ? laterInstant(
+        latest.lastChasedAt,
+        await loadLatestOwnerReminderAt(timer.userId)
+      )
+    : latest.lastChasedAt;
+  if (ownerCheck && ownerReminderSentRecently(ownerWindowAt, now)) {
     await scheduleChaseTimer({
       commitmentKey: payload.commitmentKey,
       followupKey: payload.followupKey,
       now,
       stage: payload.stage,
-      targetAt: nextOwnerReminderAt(latest.lastChasedAt, now, zone),
+      targetAt: nextOwnerReminderAt(ownerWindowAt, now, zone),
       userId: timer.userId,
     });
     return "Owner reminder already sent for this window.";
@@ -1014,12 +1058,16 @@ export async function runFollowupTimer(
       !refreshed.repliedAt &&
       refreshed.chaseCount < MAX_OWNER_NUDGES
     ) {
+      const nextWindowAt = laterInstant(
+        refreshed.lastChasedAt,
+        await loadLatestOwnerReminderAt(timer.userId)
+      );
       await scheduleChaseTimer({
         commitmentKey: payload.commitmentKey,
         followupKey: payload.followupKey,
         now,
         stage: payload.stage,
-        targetAt: nextOwnerReminderAt(refreshed.lastChasedAt, now, zone),
+        targetAt: nextOwnerReminderAt(nextWindowAt, now, zone),
         userId: timer.userId,
       });
     }

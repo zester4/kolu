@@ -289,7 +289,81 @@ describe("follow-through phase 3", { skip: !hasDatabase }, () => {
     assert.equal(noticesAfter.length, noticesBefore.length);
   });
 
+  async function clearOwnerReminderWindow() {
+    await db.delete(ownerNotice).where(eq(ownerNotice.userId, userId));
+    await db
+      .update(interactionCommitment)
+      .set({
+        chaseCount: 0,
+        lastChasedAt: null,
+        status: "done",
+        updatedAt: new Date(),
+      })
+      .where(eq(interactionCommitment.userId, userId));
+  }
+
+  async function insertOwnerCommitment(input: {
+    description: string;
+    followupKey: string;
+    key: string;
+    sourceId: string;
+  }) {
+    const [commitment] = await db
+      .insert(interactionCommitment)
+      .values({
+        assignee: "Owner",
+        assigneeType: "owner",
+        description: input.description,
+        dueAt: new Date("2026-12-29T10:00:00.000Z"),
+        followupKey: input.followupKey,
+        key: input.key,
+        sourceId: input.sourceId,
+        sourceKind: "meeting",
+        userId,
+      })
+      .returning();
+    return commitment;
+  }
+
+  async function fireOwnerCheck(input: {
+    commitmentKey: string;
+    followupKey: string;
+    now: Date;
+    suffix: string;
+  }) {
+    const [timer] = await db
+      .insert(agentTimer)
+      .values({
+        fireAt: input.now,
+        idempotencyKey: `${input.commitmentKey}:${input.suffix}`,
+        kind: "followup",
+        label: "check",
+        payload: JSON.stringify({
+          commitmentKey: input.commitmentKey,
+          followupKey: input.followupKey,
+          hop: 0,
+          stage: "on_due",
+          targetAt: input.now.toISOString(),
+        }),
+        status: "scheduled",
+        userId,
+      })
+      .returning();
+    return runFollowupTimer(timer, input.now);
+  }
+
+  async function reminderNotices() {
+    const notices = await db
+      .select()
+      .from(ownerNotice)
+      .where(eq(ownerNotice.userId, userId));
+    return notices.filter((row) =>
+      row.text.includes("commitments are still open")
+    );
+  }
+
   it("batches owner reminders into one notice", async () => {
+    await clearOwnerReminderWindow();
     const meetingId = crypto.randomUUID();
     const seeded = await seedFollowup({ key: meetingId });
     await db.insert(interactionCommitment).values({
@@ -331,6 +405,7 @@ describe("follow-through phase 3", { skip: !hasDatabase }, () => {
   });
 
   it("sends one owner reminder when two commitment checks overlap", async () => {
+    await clearOwnerReminderWindow();
     const overlapNow = new Date("2026-12-29T11:00:00.000Z");
     const first = await seedFollowup({ key: crypto.randomUUID() });
     const second = await seedFollowup({ key: crypto.randomUUID() });
@@ -1570,6 +1645,275 @@ describe("follow-through phase 3", { skip: !hasDatabase }, () => {
       ),
       true
     );
+  });
+
+  it("lists only the newly due commitment and leaves a recent reminder unchanged", async () => {
+    await clearOwnerReminderWindow();
+    const firstNow = new Date("2026-12-30T10:00:00.000Z");
+    const laterNow = new Date("2026-12-30T11:00:00.000Z");
+    const reopenNow = new Date("2026-12-30T14:00:00.000Z");
+    const first = await seedFollowup({ key: crypto.randomUUID() });
+    await db
+      .update(interactionCommitment)
+      .set({ description: "Renew the domain" })
+      .where(eq(interactionCommitment.id, first.commitment.id));
+    await fireOwnerCheck({
+      commitmentKey: first.commitment.key,
+      followupKey: first.followupKey,
+      now: firstNow,
+      suffix: "recent-a",
+    });
+    const [reminded] = await db
+      .select()
+      .from(interactionCommitment)
+      .where(eq(interactionCommitment.id, first.commitment.id));
+    assert.equal(reminded?.chaseCount, 1);
+    assert.equal(reminded?.lastChasedAt?.toISOString(), firstNow.toISOString());
+
+    const second = await seedFollowup({ key: crypto.randomUUID() });
+    const added = await insertOwnerCommitment({
+      description: "File the tax return",
+      followupKey: second.followupKey,
+      key: `${second.followupKey}:tax`,
+      sourceId: second.commitment.sourceId,
+    });
+    await db
+      .update(interactionCommitment)
+      .set({ status: "done" })
+      .where(eq(interactionCommitment.id, second.commitment.id));
+    await fireOwnerCheck({
+      commitmentKey: added.key,
+      followupKey: second.followupKey,
+      now: laterNow,
+      suffix: "recent-b",
+    });
+    const [oldAfterHold] = await db
+      .select()
+      .from(interactionCommitment)
+      .where(eq(interactionCommitment.id, first.commitment.id));
+    const [newAfterHold] = await db
+      .select()
+      .from(interactionCommitment)
+      .where(eq(interactionCommitment.id, added.id));
+    assert.equal(oldAfterHold?.chaseCount, 1);
+    assert.equal(
+      oldAfterHold?.lastChasedAt?.toISOString(),
+      firstNow.toISOString()
+    );
+    assert.equal(newAfterHold?.chaseCount, 0);
+    assert.equal(newAfterHold?.lastChasedAt, null);
+    const heldNotices = await reminderNotices();
+    assert.equal(heldNotices.length, 1);
+    assert.match(heldNotices[0]?.text ?? "", /Renew the domain/);
+    assert.equal(
+      heldNotices.some((row) => row.text.includes("File the tax return")),
+      false
+    );
+
+    await db
+      .update(interactionCommitment)
+      .set({ status: "done" })
+      .where(eq(interactionCommitment.id, first.commitment.id));
+    await fireOwnerCheck({
+      commitmentKey: added.key,
+      followupKey: second.followupKey,
+      now: reopenNow,
+      suffix: "recent-b-reopen",
+    });
+    const reopenNotices = await reminderNotices();
+    assert.equal(reopenNotices.length, 2);
+    const latest = reopenNotices.find((row) =>
+      row.text.includes("File the tax return")
+    );
+    assert.ok(latest);
+    assert.equal(latest.text.includes("Renew the domain"), false);
+    const [oldAfterSend] = await db
+      .select()
+      .from(interactionCommitment)
+      .where(eq(interactionCommitment.id, first.commitment.id));
+    assert.equal(oldAfterSend?.chaseCount, 1);
+    assert.equal(
+      oldAfterSend?.lastChasedAt?.toISOString(),
+      firstNow.toISOString()
+    );
+  });
+
+  it("holds a later due commitment until the owner reminder window reopens", async () => {
+    await clearOwnerReminderWindow();
+    const firstNow = new Date("2026-12-30T10:00:00.000Z");
+    const laterNow = new Date("2026-12-30T11:00:00.000Z");
+    const reopenNow = new Date("2026-12-30T14:00:00.000Z");
+    const first = await seedFollowup({ key: crypto.randomUUID() });
+    await db
+      .update(interactionCommitment)
+      .set({ description: "Send the proposal" })
+      .where(eq(interactionCommitment.id, first.commitment.id));
+    await fireOwnerCheck({
+      commitmentKey: first.commitment.key,
+      followupKey: first.followupKey,
+      now: firstNow,
+      suffix: "gate-a",
+    });
+    const second = await seedFollowup({ key: crypto.randomUUID() });
+    await db
+      .update(interactionCommitment)
+      .set({ description: "Book the venue" })
+      .where(eq(interactionCommitment.id, second.commitment.id));
+    const held = await fireOwnerCheck({
+      commitmentKey: second.commitment.key,
+      followupKey: second.followupKey,
+      now: laterNow,
+      suffix: "gate-b",
+    });
+    assert.match(held, /already sent for this window/);
+    const midNotices = await reminderNotices();
+    assert.equal(midNotices.length, 1);
+    const [heldRow] = await db
+      .select()
+      .from(interactionCommitment)
+      .where(eq(interactionCommitment.id, second.commitment.id));
+    assert.equal(heldRow?.chaseCount, 0);
+    assert.equal(heldRow?.lastChasedAt, null);
+    const heldTimers = await db
+      .select()
+      .from(agentTimer)
+      .where(eq(agentTimer.userId, userId));
+    const heldTimer = heldTimers.find(
+      (row) =>
+        row.status === "scheduled" &&
+        row.payload.includes(second.commitment.key) &&
+        row.payload.includes(reopenNow.toISOString())
+    );
+    assert.ok(heldTimer);
+
+    await fireOwnerCheck({
+      commitmentKey: second.commitment.key,
+      followupKey: second.followupKey,
+      now: reopenNow,
+      suffix: "gate-b-reopen",
+    });
+    const reopenNotices = await reminderNotices();
+    assert.equal(reopenNotices.length, 2);
+    assert.equal(
+      reopenNotices.some((row) => row.text.includes("Book the venue")),
+      true
+    );
+    const [sentRow] = await db
+      .select()
+      .from(interactionCommitment)
+      .where(eq(interactionCommitment.id, second.commitment.id));
+    assert.equal(sentRow?.chaseCount, 1);
+    assert.equal(sentRow?.lastChasedAt?.toISOString(), reopenNow.toISOString());
+  });
+
+  it("lists every due commitment in one owner notice", async () => {
+    await clearOwnerReminderWindow();
+    const now = new Date("2026-12-30T15:00:00.000Z");
+    const first = await seedFollowup({ key: crypto.randomUUID() });
+    await db
+      .update(interactionCommitment)
+      .set({ description: "Pay the supplier" })
+      .where(eq(interactionCommitment.id, first.commitment.id));
+    const second = await seedFollowup({ key: crypto.randomUUID() });
+    await db
+      .update(interactionCommitment)
+      .set({ description: "Call the landlord" })
+      .where(eq(interactionCommitment.id, second.commitment.id));
+    await fireOwnerCheck({
+      commitmentKey: first.commitment.key,
+      followupKey: first.followupKey,
+      now,
+      suffix: "all-due",
+    });
+    const notices = await reminderNotices();
+    assert.equal(notices.length, 1);
+    assert.match(notices[0]?.text ?? "", /Pay the supplier/);
+    assert.match(notices[0]?.text ?? "", /Call the landlord/);
+  });
+
+  it("sends only one owner reminder when the same check is delivered twice", async () => {
+    await clearOwnerReminderWindow();
+    const now = new Date("2026-12-30T16:00:00.000Z");
+    const seeded = await seedFollowup({ key: crypto.randomUUID() });
+    await db
+      .update(interactionCommitment)
+      .set({ description: "Share the deck" })
+      .where(eq(interactionCommitment.id, seeded.commitment.id));
+    const [timer] = await db
+      .insert(agentTimer)
+      .values({
+        fireAt: now,
+        idempotencyKey: `${seeded.commitment.key}:dup`,
+        kind: "followup",
+        label: "check",
+        payload: JSON.stringify({
+          commitmentKey: seeded.commitment.key,
+          followupKey: seeded.followupKey,
+          hop: 0,
+          stage: "on_due",
+          targetAt: now.toISOString(),
+        }),
+        status: "scheduled",
+        userId,
+      })
+      .returning();
+    await Promise.all([
+      runFollowupTimer(timer, now),
+      runFollowupTimer(timer, now),
+    ]);
+    const notices = await reminderNotices();
+    assert.equal(notices.length, 1);
+    const [row] = await db
+      .select()
+      .from(interactionCommitment)
+      .where(eq(interactionCommitment.id, seeded.commitment.id));
+    assert.equal(row?.chaseCount, 1);
+  });
+
+  it("does not remind the owner again inside four hours and stops at the nudge cap", async () => {
+    await clearOwnerReminderWindow();
+    const firstNow = new Date("2026-12-30T10:00:00.000Z");
+    const soonNow = new Date("2026-12-30T11:00:00.000Z");
+    const laterNow = new Date("2026-12-30T14:00:00.000Z");
+    const seeded = await seedFollowup({ key: crypto.randomUUID() });
+    await db
+      .update(interactionCommitment)
+      .set({ description: "Confirm the invoice" })
+      .where(eq(interactionCommitment.id, seeded.commitment.id));
+    await fireOwnerCheck({
+      commitmentKey: seeded.commitment.key,
+      followupKey: seeded.followupKey,
+      now: firstNow,
+      suffix: "interval-1",
+    });
+    const early = await fireOwnerCheck({
+      commitmentKey: seeded.commitment.key,
+      followupKey: seeded.followupKey,
+      now: soonNow,
+      suffix: "interval-2",
+    });
+    assert.match(early, /already sent for this window/);
+    assert.equal((await reminderNotices()).length, 1);
+    await fireOwnerCheck({
+      commitmentKey: seeded.commitment.key,
+      followupKey: seeded.followupKey,
+      now: laterNow,
+      suffix: "interval-3",
+    });
+    assert.equal((await reminderNotices()).length, 2);
+
+    await db
+      .update(interactionCommitment)
+      .set({ chaseCount: 6, lastChasedAt: laterNow })
+      .where(eq(interactionCommitment.id, seeded.commitment.id));
+    const capped = await fireOwnerCheck({
+      commitmentKey: seeded.commitment.key,
+      followupKey: seeded.followupKey,
+      now: new Date("2026-12-30T18:00:00.000Z"),
+      suffix: "interval-cap",
+    });
+    assert.match(capped, /limit reached/);
+    assert.equal((await reminderNotices()).length, 2);
   });
 
   it("records retryCount on the unanswered call", async () => {

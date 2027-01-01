@@ -12,11 +12,13 @@ import {
   formatDisplayPhone,
   formatReminderLastSent,
   isBusinessHours,
+  laterInstant,
   loopIsComplete,
   matchExternalContact,
   nextBusinessInstant,
   nextOwnerDaytimeInstant,
   nextOwnerReminderAt,
+  ownerCommitmentDueForReminder,
   ownerReminderSentRecently,
   ownerTimeZone,
   readableFollowupLabel,
@@ -164,6 +166,41 @@ describe("chase rules", () => {
     assert.equal(
       ownerReminderSentRecently(new Date("2026-12-31T06:15:00.000Z"), now),
       false
+    );
+  });
+
+  it("treats only uncapped, unreplied commitments outside the 4-hour window as due", () => {
+    const now = new Date("2026-12-31T10:15:00.000Z");
+    assert.equal(
+      ownerCommitmentDueForReminder({
+        chaseCount: 1,
+        lastChasedAt: new Date("2026-12-31T09:15:00.000Z"),
+        now,
+      }),
+      false
+    );
+    assert.equal(
+      ownerCommitmentDueForReminder({
+        chaseCount: 0,
+        lastChasedAt: null,
+        now,
+      }),
+      true
+    );
+    assert.equal(
+      ownerCommitmentDueForReminder({
+        chaseCount: 6,
+        lastChasedAt: new Date("2026-12-31T06:15:00.000Z"),
+        now,
+      }),
+      false
+    );
+    assert.equal(
+      laterInstant(
+        new Date("2026-12-31T09:15:00.000Z"),
+        new Date("2026-12-31T08:00:00.000Z")
+      )?.toISOString(),
+      "2026-12-31T09:15:00.000Z"
     );
   });
 
