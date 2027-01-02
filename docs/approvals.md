@@ -65,7 +65,7 @@ Every stored approval records `origin` and `deliveries` on `MissionApproval`. Th
 
 Chat tool holds also create a `MissionApproval` row, keyed by chat id and tool call id. Allow, Decline, and channel buttons all call `decideMissionApproval`. Browser purchase tools (`chusky_buy`, `chusky_pay_arm`, `chusky_pay_confirm_order`) still need the web chat continuation because they use the live browser session. Other held chat tools run once through `executeStandaloneApproval`.
 
-Button callbacks are signed with `APPROVAL_CALLBACK_SECRET`. Unsigned legacy buttons still work during the transition, and only the linked owner can decide.
+Button callbacks are signed with `APPROVAL_CALLBACK_SECRET` on both Vercel and Railway. If it is unset, both hosts fall back to `AUTH_SECRET`. Delivery uses the existing QStash token and `QSTASH_WORKER_BASE_URL`; there is no separate approval-delivery env var. Unsigned legacy buttons still work during the transition, and only the linked owner can decide. Host rules: [deployment.md](deployment.md).
 
 ## Tests
 
