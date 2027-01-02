@@ -1,5 +1,6 @@
-// Creates the QStash schedule that runs the daily check. Run once per deployment, after
-// PUBLIC_API_BASE_URL and QSTASH_TOKEN are set:
+// Creates the QStash schedule that runs the daily check. Startup creates this
+// schedule automatically when PUBLIC_API_BASE_URL or QSTASH_WORKER_BASE_URL and
+// QSTASH_TOKEN are set. This script is an optional manual fallback:
 //   pnpm exec tsx --conditions=react-server scripts/schedule-daily-check.ts
 import { ensureDailyCheckSchedule } from "../lib/agent-runs/schedule";
 import { qstashCallbackOrigin } from "../lib/qstash/origin";

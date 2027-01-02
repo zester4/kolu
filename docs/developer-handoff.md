@@ -37,6 +37,7 @@ Vercel runs the UI, chat, provider webhooks and Vercel Workflow. Railway runs QS
 - To turn on email, set `RESEND_CHANNEL_FROM_ADDRESS` on both hosts and `RESEND_WEBHOOK_SECRET` on Vercel. Then point a Resend `email.received` webhook at `/api/webhooks/resend`.
 - To turn on Discord, set `DISCORD_BOT_TOKEN`, `DISCORD_PUBLIC_KEY` and `DISCORD_APPLICATION_ID` on both hosts. In the Developer Portal, enable Message Content Intent and set the Interactions URL to `/api/webhooks/discord`. On Railway, check the logs for `[discord-gateway] listener started`.
 - The `Vercel – kolu` GitHub check fails with "Account is blocked". It belongs to an old Vercel account and can be ignored.
+- No manual scripts are needed after deploy: schedules self-register at boot, migrations run in `pnpm build`, and stuck approvals heal in the watchdog. The only manual scripts are the opt-in `cleanup-decision-memory.ts` (deletes data, kept manual on purpose), `backfill-onboarding-memory.ts`, and the dev-time `build-skills.ts`.
 
 ### Still to verify
 
