@@ -36,6 +36,26 @@ describe("decodeAgentFileContent", () => {
     assert.equal(data.toString("utf8"), "hello");
   });
 
+  it("accepts HTML as text and PowerPoint as a named type", () => {
+    assert.equal(
+      normalizeAgentFileName("Landing Mockup", "text/html"),
+      "landing-mockup.html"
+    );
+    assert.equal(
+      normalizeAgentFileName(
+        "Q4 Deck",
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+      ),
+      "q4-deck.pptx"
+    );
+    const html = decodeAgentFileContent({
+      content: "<!doctype html><title>Hi</title>",
+      encoding: "text",
+      mediaType: "text/html",
+    });
+    assert.equal(html.toString("utf8").includes("<title>Hi</title>"), true);
+  });
+
   it("requires PDF content to be base64", () => {
     assert.throws(() =>
       decodeAgentFileContent({

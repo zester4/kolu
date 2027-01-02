@@ -8,6 +8,8 @@ Signed-in chat builds tools in [`lib/ai/chat-tools.ts`](../lib/ai/chat-tools.ts)
 
 Guests can use document tools and `getWeather` only.
 
+Signed-in chat, missions, recipes, timers and autopilot also get the file tools from [`createDocumentFileTools`](../lib/files/document-tools.ts): `createPdfDocument`, `createWordDocument`, `createSpreadsheet`, `createPresentation`, and `sendFile`. PowerPoint, safe HTML downloads, and Excel formulas and charts are in [documents.md](documents.md).
+
 ## Chat approvals
 
 When decisions are off, purchases, outbound calls, and memory deletion wait for the owner. When decisions are on, payments, deletions, phone calls, and meeting joins follow the owner's approval mode. Ordinary emails, replies, and bookings run. Memory deletion always asks. Timers, memory writes, documents, catalog calls, and Composio search or schema lookups run without an Allow card. The chat approval check also sends the current user request to Jev:

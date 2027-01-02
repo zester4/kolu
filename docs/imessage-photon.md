@@ -49,8 +49,8 @@ to `off` to keep voice notes unread. A turn with images goes to a model that can
 see them: the default model if it accepts images, otherwise a vision model from
 the chat's list.
 
-The agent can create a file and send it with `sendFile`: text, Markdown, CSV, JSON
-or PDF. In a channel the file is posted to the conversation, and a platform that
+The agent can create a file and send it with `sendFile`: text, Markdown, CSV, JSON,
+HTML, PDF, Word, Excel or PowerPoint. HTML is a document attachment, not a page. In a channel the file is posted to the conversation, and a platform that
 cannot carry it (iMessage on Photon's beta takes text and images only) receives
 the link instead.
 

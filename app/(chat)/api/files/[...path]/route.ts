@@ -1,6 +1,7 @@
 import { get } from "@vercel/blob";
 import { auth } from "@/app/(auth)/auth";
 import { planDenial } from "@/lib/billing/plan-denial";
+import { storedFileHeaders } from "@/lib/files/serve-headers";
 import { ownedPathname } from "@/lib/files/uploads";
 
 // Serves an upload to the owner who sent it. The blob store is private, so no
@@ -30,11 +31,11 @@ export async function GET(
       return new Response("Not found", { status: 404 });
     }
     return new Response(result.stream, {
-      headers: {
-        "Cache-Control": "private, max-age=3600",
-        "Content-Type": result.blob.contentType,
-        "X-Content-Type-Options": "nosniff",
-      },
+      headers: storedFileHeaders({
+        cacheControl: "private, max-age=3600",
+        contentType: result.blob.contentType,
+        fileName: pathname.split("/").pop(),
+      }),
     });
   } catch {
     return new Response("Not found", { status: 404 });

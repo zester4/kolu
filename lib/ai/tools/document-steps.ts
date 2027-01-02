@@ -109,6 +109,7 @@ export async function deliverDocument({
   logoUrl?: string;
   mediaType:
     | "application/pdf"
+    | "application/vnd.openxmlformats-officedocument.presentationml.presentation"
     | "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
     | "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
   name: string;
@@ -135,7 +136,7 @@ export async function deliverDocument({
 // Stores a copy of the document's logo, so the file's card can show it. Nothing is stored when the
 // agent gave no logo, so a document without one is shown without a logo.
 export async function storeLogoPreview(
-  doc: DocumentModel,
+  doc: { logo?: string },
   userId: string,
   baseName: string
 ): Promise<string | undefined> {

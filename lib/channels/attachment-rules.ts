@@ -14,10 +14,27 @@ export function attachmentKind(input: {
   if (input.type === "audio" || mime.startsWith("audio/")) {
     return "audio";
   }
+  // HTML and office files stay documents. A channel must not treat HTML as a page.
   if (input.type === "image" || mime.startsWith("image/")) {
     return "image";
   }
   return "file";
+}
+
+export function isChannelDocument(input: {
+  mimeType?: string;
+  name?: string;
+}): boolean {
+  const mime = input.mimeType?.toLowerCase() ?? "";
+  const name = input.name?.toLowerCase() ?? "";
+  return (
+    mime === "text/html" ||
+    mime.includes("presentationml") ||
+    mime.includes("spreadsheetml") ||
+    mime.includes("wordprocessingml") ||
+    mime === "application/pdf" ||
+    /\.(html|pptx|xlsx|docx|pdf)$/.test(name)
+  );
 }
 
 export function attachmentName(input: {
