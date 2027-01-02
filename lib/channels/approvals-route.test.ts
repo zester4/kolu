@@ -16,6 +16,8 @@ describe("channel approval routing", () => {
     assert.match(bot, /provider === "email"/);
     assert.match(source, /handleEmailApprovalReply/);
     assert.match(source, /parseEmailApprovalReply/);
+    assert.match(source, /isDiscordGuildThreadId/);
+    assert.match(source, /syncApprovalDeliveries/);
     const card = readFileSync(
       new URL("./approval-card.ts", import.meta.url),
       "utf8"

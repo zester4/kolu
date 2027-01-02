@@ -43,7 +43,7 @@ When a feature changes, update the matching page in the same pull request. See [
 
 | Doc | What it covers |
 | --- | --- |
-| [Channels: Slack and Telegram](channel-integrations.md) | Webhooks, linking, Redis |
+| [Channels: Slack, Telegram and Discord](channel-integrations.md) | Webhooks, linking, Redis, Discord Gateway, Email |
 | [WhatsApp](whatsapp.md) | Meta Cloud API setup |
 | [iMessage](imessage-photon.md) | Photon Beta setup |
 | [Email](email-channel.md) | Resend inbound webhook, linking, no Vercel Connect |

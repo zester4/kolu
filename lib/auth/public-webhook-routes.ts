@@ -26,6 +26,8 @@ export const PUBLIC_WEBHOOK_ROUTES = [
   "/api/webhooks/whatsapp",
   "/api/webhooks/slack",
   "/api/webhooks/telegram",
+  "/api/webhooks/discord",
+  "/api/discord/gateway",
   "/api/webhooks/resend",
   "/api/workflows/missions",
   "/api/voice/status",

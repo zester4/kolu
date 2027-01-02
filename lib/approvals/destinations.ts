@@ -44,7 +44,13 @@ export function approvalDestinations(input: {
     });
   }
 
-  if (input.preferred?.threadId) {
+  if (
+    input.preferred?.threadId &&
+    !(
+      input.preferred.threadId.startsWith("discord:") &&
+      !input.preferred.threadId.startsWith("discord:@me:")
+    )
+  ) {
     add({
       destination: input.preferred.threadId,
       kind: "channel",
@@ -84,6 +90,9 @@ export function deliveryWherePosted(
   }
   if (channel.provider === "email") {
     return "email";
+  }
+  if (channel.provider === "discord") {
+    return "Discord";
   }
   return "your channel";
 }

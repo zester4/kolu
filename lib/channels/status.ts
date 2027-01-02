@@ -6,6 +6,7 @@ import {
 } from "@/lib/channels/email-config";
 import { readEmailLastInbound } from "@/lib/channels/email-webhook";
 import {
+  discordConfigured,
   emailConfigured,
   normalizeIMessageNumber,
   photonConfigured,
@@ -81,6 +82,73 @@ export function getWhatsAppStatus(redisReady: boolean): WhatsAppStatus {
   return { ...base, error: null };
 }
 
+export type DiscordStatus = {
+  configured: boolean;
+  // The bot's name on Discord, from its application ID. Null until the check runs.
+  bot: string | null;
+  // The Interactions Endpoint URL to paste into the Discord Developer Portal.
+  expectedUrl: string | null;
+  error: string | null;
+};
+
+// Discord's bot token check. Discord exposes no webhook status to read back, so this
+// confirms the token works and names the bot. Regular messages arrive through the
+// Gateway listener on Railway.
+export async function getDiscordStatus(
+  redisReady: boolean
+): Promise<DiscordStatus> {
+  const token = process.env.DISCORD_BOT_TOKEN;
+  const origin = getPublicAppOrigin();
+  const expectedUrl = origin ? `${origin}/api/webhooks/discord` : null;
+  const base: DiscordStatus = {
+    bot: null,
+    configured: discordConfigured(),
+    error: null,
+    expectedUrl,
+  };
+  if (!base.configured) {
+    return {
+      ...base,
+      error:
+        "DISCORD_BOT_TOKEN, DISCORD_PUBLIC_KEY or DISCORD_APPLICATION_ID is missing.",
+    };
+  }
+  if (!redisReady) {
+    return { ...base, error: "REDIS_URL is missing, so the bot cannot run." };
+  }
+  if (!expectedUrl) {
+    return {
+      ...base,
+      error:
+        "PUBLIC_API_BASE_URL is missing, so the Interactions URL is unknown.",
+    };
+  }
+
+  try {
+    const response = await fetch("https://discord.com/api/v10/users/@me", {
+      cache: "no-store",
+      headers: { authorization: `Bot ${token}` },
+      signal: AbortSignal.timeout(CHECK_TIMEOUT_MS),
+    });
+    const body = (await response.json().catch(() => null)) as {
+      username?: string;
+      message?: string;
+    } | null;
+    if (!response.ok) {
+      return {
+        ...base,
+        error: `Discord rejected the bot token: ${body?.message ?? response.status}`,
+      };
+    }
+    return { ...base, bot: body?.username ? `@${body.username}` : null };
+  } catch {
+    return {
+      ...base,
+      error: "Could not reach Discord right now. Refresh in a moment.",
+    };
+  }
+}
+
 export type EmailStatus = {
   configured: boolean;
   // The address people email to start linking. Set from RESEND_CHANNEL_FROM_ADDRESS.
@@ -132,6 +200,7 @@ export type ChannelStatus = {
   slack: SlackStatus;
   imessage: PhotonStatus;
   whatsapp: WhatsAppStatus;
+  discord: DiscordStatus;
   email: EmailStatus;
 };
 
@@ -331,12 +400,13 @@ async function getSlackStatus(redisReady: boolean): Promise<SlackStatus> {
 
 export async function getChannelStatus(): Promise<ChannelStatus> {
   const redisReady = Boolean(process.env.REDIS_URL);
-  const [telegram, slack] = await Promise.all([
+  const [telegram, slack, discord] = await Promise.all([
     getTelegramStatus(redisReady),
     getSlackStatus(redisReady),
+    getDiscordStatus(redisReady),
   ]);
   const imessage = getPhotonStatus(redisReady);
   const whatsapp = getWhatsAppStatus(redisReady);
   const email = await getEmailStatus(redisReady);
-  return { email, imessage, redisReady, slack, telegram, whatsapp };
+  return { discord, email, imessage, redisReady, slack, telegram, whatsapp };
 }

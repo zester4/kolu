@@ -2,6 +2,7 @@ import { repairInvalidToolInput } from "@/lib/ai/tool-repair";
 import { externalAgentTools } from "@/lib/ai/tools/agent-toolkit";
 import "server-only";
 
+import { createDiscordAdapter } from "@chat-adapter/discord";
 import { createSlackAdapter } from "@chat-adapter/slack";
 import { createRedisState } from "@chat-adapter/state-redis";
 import { createTelegramAdapter } from "@chat-adapter/telegram";
@@ -50,6 +51,18 @@ import {
   findChannelConnection,
   updateChannelThread,
 } from "@/lib/channels/connections";
+import { installDiscordHttpGuards } from "@/lib/channels/discord-http";
+import { isDiscordDmThreadId } from "@/lib/channels/discord-ids";
+import {
+  DISCORD_RATE_LIMIT_RETRIES,
+  discordErrorRetryAfterMs,
+} from "@/lib/channels/discord-rate-limit";
+import {
+  DISCORD_MAX_ATTACHMENT_BYTES,
+  discordOutboundAttachment,
+  discordTextFromPostable,
+  splitDiscordText,
+} from "@/lib/channels/discord-send";
 import {
   type ChannelTurn,
   type ChannelTurnInput,
@@ -94,6 +107,7 @@ import {
 } from "@/lib/channels/messages";
 import {
   type ChannelProvider,
+  discordConfigured,
   emailConfigured,
   photonConfigured,
   providerForThreadId,
@@ -138,6 +152,7 @@ export const channelBot = new Chat({
       : {}),
     ...(photonConfigured() ? { photon: createPhotonAdapter() } : {}),
     ...(whatsappConfigured() ? { whatsapp: createWhatsAppAdapter() } : {}),
+    ...(discordConfigured() ? { discord: createDiscordAdapter() } : {}),
     ...(emailConfigured() ? { resend: createEmailAdapter() } : {}),
   },
   state: createRedisState({ keyPrefix: "yed:channels" }),
@@ -145,6 +160,68 @@ export const channelBot = new Chat({
 }).registerSingleton();
 
 installTelegramHtmlOutbound();
+installDiscordOutbound();
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
+async function postDiscordWithRetry<T>(send: () => Promise<T>): Promise<T> {
+  let lastError: unknown;
+  for (let attempt = 0; attempt <= DISCORD_RATE_LIMIT_RETRIES; attempt += 1) {
+    try {
+      // biome-ignore lint/performance/noAwaitInLoops: retry after Discord's retry-after
+      return await send();
+    } catch (error) {
+      lastError = error;
+      const waitMs = discordErrorRetryAfterMs(error);
+      if (waitMs === null || attempt === DISCORD_RATE_LIMIT_RETRIES) {
+        throw error;
+      }
+      await sleep(waitMs);
+    }
+  }
+  throw lastError;
+}
+
+// Discord caps a message at 2,000 characters and would cut a longer one to "...".
+// A long plain-text or markdown reply goes as several messages, in order. Cards
+// and file posts stay one message.
+function installDiscordOutbound() {
+  const adapter = channelBot.getAdapter("discord");
+  if (!adapter) {
+    return;
+  }
+  installDiscordHttpGuards(adapter);
+  const postMessage = adapter.postMessage.bind(adapter);
+  adapter.postMessage = async (threadId, postable) => {
+    const text = discordTextFromPostable(postable);
+    if (text === null) {
+      return (await postDiscordWithRetry(() =>
+        postMessage(threadId, postable)
+      )) as Awaited<ReturnType<typeof postMessage>>;
+    }
+    const parts = splitDiscordText(text);
+    const markdown =
+      typeof postable === "object" &&
+      postable !== null &&
+      "markdown" in postable;
+    const [first, ...rest] = parts;
+    const firstBody = markdown ? { markdown: first ?? "" } : (first ?? "");
+    // Parts are sent in order, so each waits for the one before it.
+    let last = await postDiscordWithRetry(() =>
+      postMessage(threadId, firstBody)
+    );
+    for (const part of rest) {
+      const body = markdown ? { markdown: part } : part;
+      // biome-ignore lint/performance/noAwaitInLoops: ordered delivery, one part at a time
+      last = await postDiscordWithRetry(() => postMessage(threadId, body));
+    }
+    return last as Awaited<ReturnType<typeof postMessage>>;
+  };
+}
 
 // The email adapter: the sender comes from RESEND_CHANNEL_FROM_ADDRESS. The Resend key is read from
 // RESEND_API_KEY, and inbound webhooks are checked with RESEND_WEBHOOK_SECRET.
@@ -208,7 +285,7 @@ async function postPairingInstructions(
   provider: ChannelProvider
 ) {
   const command =
-    provider === "telegram" || provider === "email"
+    provider === "telegram" || provider === "discord" || provider === "email"
       ? "/link CODE"
       : "link CODE";
   await thread.post(
@@ -460,11 +537,15 @@ async function handleChannelMessage(
   }
 
   const chatId = await resolveProactiveChatId(existing.userId);
-  await updateChannelThread({
-    chatId,
-    connectionId: existing.id,
-    threadId: thread.id,
-  });
+  // Preferred updates and approval cards stay on the linked DM. A guild thread
+  // must not become the destination for private approval details.
+  if (provider !== "discord" || isDiscordDmThreadId(thread.id)) {
+    await updateChannelThread({
+      chatId,
+      connectionId: existing.id,
+      threadId: thread.id,
+    });
+  }
   await setLastChatId({ chatId, userId: existing.userId });
   const received = inbound.attachments ?? [];
   const stored = await Promise.all(
@@ -631,7 +712,7 @@ type InboundMessage = Partial<
 // The adapter's name for a provider. Photon serves the iMessage provider.
 function adapterNameFor(
   provider: ChannelProvider
-): "slack" | "telegram" | "photon" | "whatsapp" | "resend" {
+): "slack" | "telegram" | "photon" | "whatsapp" | "discord" | "resend" {
   if (provider === "imessage") {
     return "photon";
   }
@@ -689,7 +770,9 @@ async function runLegacyChannelTurn(
           input.provider === "telegram" ||
           input.provider === "slack" ||
           input.provider === "whatsapp" ||
-          input.provider === "imessage"
+          input.provider === "imessage" ||
+          input.provider === "discord" ||
+          input.provider === "email"
             ? input.provider
             : "web",
         threadId: input.threadId,
@@ -803,10 +886,22 @@ async function deliverFiles(
         if (!stored) {
           throw new Error("file read failed");
         }
+        if (
+          stored.data.byteLength > DISCORD_MAX_ATTACHMENT_BYTES &&
+          thread.id.startsWith("discord:")
+        ) {
+          throw new Error("file exceeds Discord attachment limit");
+        }
+        const attachment = thread.id.startsWith("discord:")
+          ? discordOutboundAttachment({
+              filename: file.name,
+              mimeType: file.mediaType,
+            })
+          : { filename: file.name, mimeType: file.mediaType };
         return {
           data: stored.data,
-          filename: file.name,
-          mimeType: file.mediaType,
+          filename: attachment.filename,
+          mimeType: attachment.mimeType,
         };
       } catch (error) {
         console.error("[channels] file fetch failed", {

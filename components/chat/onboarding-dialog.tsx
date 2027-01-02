@@ -104,6 +104,8 @@ const CHANNELS: { name: string; provider: ChannelProvider }[] = [
   { name: "iMessage", provider: "imessage" },
   { name: "Slack", provider: "slack" },
   { name: "Telegram", provider: "telegram" },
+  { name: "WhatsApp", provider: "whatsapp" },
+  { name: "Discord", provider: "discord" },
   { name: "Email", provider: "email" },
 ];
 
@@ -982,7 +984,11 @@ export function OnboardingDialog({ initial }: { initial: OnboardingInitial }) {
                         </div>
                       </div>
                     ) : null}
-                    {issued && channel.provider === "slack" ? (
+                    {issued &&
+                    (channel.provider === "slack" ||
+                      channel.provider === "whatsapp" ||
+                      channel.provider === "discord" ||
+                      channel.provider === "email") ? (
                       <p className="text-muted-foreground text-xs">
                         Send{" "}
                         <span className="font-mono font-semibold text-foreground">

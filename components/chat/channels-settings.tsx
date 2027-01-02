@@ -26,6 +26,7 @@ import {
 } from "@/lib/channels/providers";
 import type {
   ChannelStatus,
+  DiscordStatus,
   EmailStatus,
   PhotonStatus,
   SlackStatus,
@@ -41,6 +42,12 @@ type ChannelConnectionView = {
 };
 
 const channelDetails = {
+  discord: {
+    command: (code: string) => `link ${code}`,
+    instructions:
+      "Open a direct message with the Yed Discord bot and send the command, or use /link with the code.",
+    label: "Discord",
+  },
   email: {
     command: (code: string) => `/link ${code}`,
     instructions:
@@ -234,6 +241,7 @@ function BotStatus({
     | SlackStatus
     | PhotonStatus
     | WhatsAppStatus
+    | DiscordStatus
     | EmailStatus;
 }) {
   if (status.error) {
@@ -290,6 +298,22 @@ function BotStatus({
     return (
       <StatusLine tone="ok">
         Message {whatsapp.number} from your phone to start.
+      </StatusLine>
+    );
+  }
+
+  if (provider === "discord") {
+    const discord = status as DiscordStatus;
+    if (!discord.bot) {
+      return (
+        <StatusLine tone="warn">
+          Discord is not set up yet. Check back later.
+        </StatusLine>
+      );
+    }
+    return (
+      <StatusLine tone="ok">
+        Live as {discord.bot}. Send the command in a direct message.
       </StatusLine>
     );
   }
@@ -372,6 +396,7 @@ function ProviderCard({
     | SlackStatus
     | PhotonStatus
     | WhatsAppStatus
+    | DiscordStatus
     | EmailStatus;
 }) {
   const details = channelDetails[provider];
@@ -454,17 +479,26 @@ export function ChannelsSettings({
   const telegramLive = telegramReady && status.telegram.webhookMatches;
   const imessageReady = status.imessage.configured && !status.imessage.error;
   const whatsappReady = status.whatsapp.configured && !status.whatsapp.error;
+  const discordReady = status.discord.configured && !status.discord.error;
   const emailReady = status.email.configured && !status.email.error;
-  const readyFor = (provider: ChannelProvider) =>
-    provider === "slack"
-      ? slackReady
-      : provider === "telegram"
-        ? telegramReady
-        : provider === "whatsapp"
-          ? whatsappReady
-          : provider === "email"
-            ? emailReady
-            : imessageReady;
+  const readyFor = (provider: ChannelProvider) => {
+    if (provider === "slack") {
+      return slackReady;
+    }
+    if (provider === "telegram") {
+      return telegramReady;
+    }
+    if (provider === "whatsapp") {
+      return whatsappReady;
+    }
+    if (provider === "discord") {
+      return discordReady;
+    }
+    if (provider === "email") {
+      return emailReady;
+    }
+    return imessageReady;
+  };
 
   const generateCode = useCallback((provider: ChannelProvider) => {
     startTransition(async () => {
@@ -487,7 +521,7 @@ export function ChannelsSettings({
           ? "Telegram is ready. Open the bot to finish linking."
           : provider === "email"
             ? "Email code ready. Send the command to the Yed address to finish linking."
-            : "Code ready. Send the command to finish linking."
+            : `${channelDetails[provider].label} code ready. Send the command to your bot to finish linking.`
       );
     });
   }, []);

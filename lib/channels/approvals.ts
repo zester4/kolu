@@ -9,6 +9,7 @@ import {
   decisionReply,
 } from "@/lib/channels/approval-message";
 import { findChannelConnection } from "@/lib/channels/connections";
+import { isDiscordGuildThreadId } from "@/lib/channels/discord-ids";
 import {
   approvalShortCode as emailApprovalShortCode,
   parseEmailApprovalReply,
@@ -119,6 +120,12 @@ export async function handleApprovalAction(event: ActionEvent): Promise<void> {
         : null;
     if (!canDecideFromChannel(connection?.userId ?? null, approval.userId)) {
       await reply(decisionReply({ kind: "not-owner" }));
+      return;
+    }
+    if (isDiscordGuildThreadId(event.threadId)) {
+      await reply(
+        "Decide this approval in the direct message with the bot, or on the Missions page."
+      );
       return;
     }
     await reply(

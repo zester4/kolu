@@ -53,11 +53,30 @@ describe("approval origin", () => {
       }),
       false
     );
+    assert.equal(
+      originNeedsPrivateDelivery({
+        surface: "discord",
+        threadId: "discord:@me:123",
+      }),
+      false
+    );
+    assert.equal(
+      originNeedsPrivateDelivery({
+        surface: "discord",
+        threadId: "discord:guild:123",
+      }),
+      true
+    );
   });
 
   it("labels the origin for the Missions page", () => {
     assert.equal(originLabel({ surface: "web" }), "Web chat");
     assert.equal(originLabel({ surface: "email" }), "Email");
+    assert.equal(originLabel({ surface: "discord" }), "Discord");
+    assert.equal(
+      originLabel({ group: true, surface: "discord" }),
+      "Discord server"
+    );
     assert.equal(
       originLabel({ group: true, surface: "telegram" }),
       "Telegram group"
@@ -92,6 +111,20 @@ describe("approval origin", () => {
         provider: "email",
         surface: "email",
         threadId: "resend:owner@example.com",
+      }
+    );
+    assert.deepEqual(
+      originFromChatContext({
+        channel: true,
+        chatId: "chat-1",
+        provider: "discord",
+        threadId: "discord:@me:123",
+      }),
+      {
+        chatId: "chat-1",
+        provider: "discord",
+        surface: "discord",
+        threadId: "discord:@me:123",
       }
     );
     assert.deepEqual(originFromChatContext({ chatId: "chat-1" }), {

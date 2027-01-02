@@ -71,9 +71,11 @@ const nextConfig: NextConfig = {
     "/api/autopilot/[id]/run": ["./lib/skills/bodies.json"],
     "/api/chat": ["./lib/skills/bodies.json"],
     "/api/chat/[id]/stream": ["./lib/skills/bodies.json"],
+    "/api/discord/gateway": ["./lib/skills/bodies.json"],
     "/api/meetings/tools/[meetingId]/[name]": ["./lib/skills/bodies.json"],
     "/api/recipes/[id]/run": ["./lib/skills/bodies.json"],
     "/api/webhooks/composio": ["./lib/skills/bodies.json"],
+    "/api/webhooks/discord": ["./lib/skills/bodies.json"],
     "/api/webhooks/photon": ["./lib/skills/bodies.json"],
     "/api/webhooks/resend": ["./lib/skills/bodies.json"],
     "/api/webhooks/slack": ["./lib/skills/bodies.json"],
@@ -87,7 +89,14 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactCompiler: true,
   // The SVG rasterizer ships a native binary, so it is loaded at run time rather than bundled.
-  serverExternalPackages: ["@resvg/resvg-js"],
+  serverExternalPackages: [
+    "@resvg/resvg-js",
+    "@chat-adapter/discord",
+    "discord.js",
+    "@discordjs/ws",
+    "zlib-sync",
+    "bufferutil",
+  ],
 };
 
 export default withWorkflow(withBotId(nextConfig));

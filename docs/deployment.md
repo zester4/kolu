@@ -50,7 +50,7 @@ Railway uses the same build and starts with `pnpm start`. Railway sets `PORT`.
 - Long-running or scheduled work goes on Railway. Add the path to `QSTASH_WORKER_PATHS`.
 - Never start a Vercel Workflow run on Railway. Hand off to `PUBLIC_API_BASE_URL`.
 - Do not add `@workflow/world-postgres` or point `WORKFLOW_TARGET_WORLD` at Postgres so Railway can host Vercel Workflow.
-- Do not point Slack, Telegram, WhatsApp, Photon, Resend email, Composio, Polar, Recall, or Twilio webhooks at Railway.
+- Do not point Slack, Telegram, Discord, WhatsApp, Photon, Resend email, Composio, Polar, Recall, or Twilio webhooks at Railway. Discord Interactions stay on Vercel; Railway only holds the Gateway socket.
 - Put a long-lived connection on Railway, then forward events to Vercel if the turn needs Vercel Workflow.
 - Deploy the same commit to both hosts.
 
@@ -73,6 +73,7 @@ Set the same value on both hosts when the row says both. A secret that only one 
 | `REDIS_URL` | yes | yes | Channels, locks, rate limits. |
 | `BLOB_READ_WRITE_TOKEN` | yes | yes | Files the worker may send. |
 | Channel tokens and webhook secrets | yes | yes | Vercel receives webhooks. Railway sends notices and approval cards. |
+| `DISCORD_BOT_TOKEN`, `DISCORD_PUBLIC_KEY`, `DISCORD_APPLICATION_ID` | yes | yes | Vercel verifies Interactions. Railway holds the Gateway and forwards events. |
 | `WHATSAPP_UPDATE_TEMPLATE` | if WhatsApp | if WhatsApp | Approval card outside the 24-hour window. |
 | `COMPOSIO_API_KEY` | yes | yes | Apps tools on chat and missions. |
 | `RESEND_API_KEY` | yes | yes, when Email is a channel | Auth mail and inbound downloads on Vercel. Railway sends mission, reminder, and approval email. |
@@ -106,7 +107,7 @@ Deploy Railway first when a migration or a worker route changed, then Vercel. Bo
 7. Redeploy both after those env changes. Startup registers daily check, autopilot, watchdog, number billing, and the billing-charge retry sweep against `QSTASH_WORKER_BASE_URL`. The retry sweep runs at minute 0 (`0 * * * *`), with the other hourly ticks.
 8. Check the logs and the checklist below.
 
-A single-host deploy sets `QSTASH_WORKER_BASE_URL` to the same public origin as `PUBLIC_API_BASE_URL`. If the worker URL is missing or invalid on Vercel or Railway, startup logs a warning and does **not** point worker schedules at the Vercel production origin. Preview deploys (`VERCEL_ENV` other than `production`) do not register or rewrite QStash schedules.
+A single-host deploy sets `QSTASH_WORKER_BASE_URL` to the same public origin as `PUBLIC_API_BASE_URL`. If the worker URL is missing or invalid on Vercel or Railway, startup logs a warning and does **not** point worker schedules at the Vercel production origin. Preview deploys (`VERCEL_ENV` other than `production`) do not register or rewrite QStash schedules. Railway `pnpm start` loads `instrumentation.ts`. When Discord env is set, that boot path starts the persistent Gateway listener and releases its Redis leader lock on SIGTERM.
 
 ## Checklist
 
@@ -156,6 +157,7 @@ Point each provider at the Vercel production origin:
 | --- | --- |
 | Slack | `/api/webhooks/slack` (events and Interactivity) |
 | Telegram | `/api/webhooks/telegram` |
+| Discord | `/api/webhooks/discord` (Interactions endpoint) |
 | WhatsApp | `/api/webhooks/whatsapp` |
 | Photon | `/api/webhooks/photon` |
 | Resend (email channel) | `/api/webhooks/resend` |

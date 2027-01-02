@@ -49,7 +49,9 @@ async function syncOne(
     if (
       delivery.threadId &&
       delivery.messageId &&
-      (delivery.provider === "telegram" || delivery.provider === "slack")
+      (delivery.provider === "telegram" ||
+        delivery.provider === "slack" ||
+        delivery.provider === "discord")
     ) {
       const adapter = channelBot.getAdapter(delivery.provider);
       if (adapter) {

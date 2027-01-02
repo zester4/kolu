@@ -1,5 +1,5 @@
 import { MailIcon, MessageCircleIcon } from "lucide-react";
-import { siTelegram } from "simple-icons";
+import { siDiscord, siTelegram } from "simple-icons";
 import type { ChannelProvider } from "@/lib/channels/providers";
 
 // Telegram's mark, from Simple Icons, in Telegram's brand colour.
@@ -13,6 +13,21 @@ export function TelegramIcon({ className }: { className?: string }) {
     >
       <title>Telegram</title>
       <path d={siTelegram.path} fill={`#${siTelegram.hex}`} />
+    </svg>
+  );
+}
+
+// Discord's mark, from Simple Icons, in Discord's brand colour.
+export function DiscordIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      aria-label="Discord"
+      className={className}
+      role="img"
+      viewBox="0 0 24 24"
+    >
+      <title>Discord</title>
+      <path d={siDiscord.path} fill={`#${siDiscord.hex}`} />
     </svg>
   );
 }
@@ -58,6 +73,9 @@ export function ChannelIcon({
 }) {
   if (provider === "telegram") {
     return <TelegramIcon className={className} />;
+  }
+  if (provider === "discord") {
+    return <DiscordIcon className={className} />;
   }
   if (provider === "imessage" || provider === "whatsapp") {
     return <MessageCircleIcon className={className} />;

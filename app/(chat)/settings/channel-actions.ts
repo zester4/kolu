@@ -14,6 +14,7 @@ import {
 import type { ChannelProvider } from "@/lib/channels/providers";
 import {
   CHANNEL_PROVIDERS,
+  discordConfigured,
   emailConfigured,
   photonConfigured,
   whatsappConfigured,
@@ -37,7 +38,9 @@ export async function createChannelLinkCode(provider: ChannelProvider) {
     return { error: "Sign in with a registered account to link a channel." };
   }
   if (!CHANNEL_PROVIDERS.includes(provider)) {
-    return { error: "Choose Slack, Telegram, iMessage, WhatsApp, or Email." };
+    return {
+      error: "Choose Slack, Telegram, iMessage, WhatsApp, Discord, or Email.",
+    };
   }
 
   try {
@@ -46,6 +49,12 @@ export async function createChannelLinkCode(provider: ChannelProvider) {
       if (!webhook.ok) {
         return { error: webhook.error };
       }
+    }
+    if (provider === "discord" && !discordConfigured()) {
+      return {
+        error:
+          "Discord is not set up on this deployment. Add the Discord bot token, public key and application ID first.",
+      };
     }
     if (provider === "whatsapp" && !whatsappConfigured()) {
       return {

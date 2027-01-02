@@ -48,6 +48,9 @@ Every public webhook verifies a signature before it does work. Unsigned requests
 | Twilio voice | `X-Twilio-Signature` against the public callback URL | Status updates are idempotent |
 | Voice bridge | HMAC + 5 minute skew | Signature claimed in Redis. Tests close that client with `closeBridgeReplayClient()`. |
 | Slack, Telegram, WhatsApp, Photon | Provider adapter secrets | Adapter / Redis state |
+| Discord Interactions | Ed25519 with `DISCORD_PUBLIC_KEY` | Adapter / Redis state |
+| Discord Gateway forward | `x-discord-gateway-token` equals the bot token | Discord message id claimed in Redis for 24 hours |
+| Discord Gateway fallback | QStash signature or `CRON_SECRET` | Off unless `DISCORD_GATEWAY_QSTASH=1` |
 | Resend email channel | Svix signature on the raw body (`RESEND_WEBHOOK_SECRET`) | Svix id and Resend email id remembered after the adapter accepts a valid `email.received` event |
 
 The Resend webhook uses the default Node.js runtime. It does not export `runtime`, because Cache Components rejects that route segment config.

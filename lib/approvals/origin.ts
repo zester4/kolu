@@ -8,6 +8,7 @@ export const APPROVAL_SURFACES = [
   "whatsapp",
   "imessage",
   "email",
+  "discord",
   "meeting",
   "call",
   "mission",
@@ -129,6 +130,12 @@ export function originNeedsPrivateDelivery(
   if (!origin) {
     return false;
   }
+  if (
+    origin.threadId?.startsWith("discord:") &&
+    !origin.threadId.startsWith("discord:@me:")
+  ) {
+    return true;
+  }
   return (
     origin.surface === "meeting" ||
     origin.surface === "call" ||
@@ -157,6 +164,9 @@ export function originLabel(origin: ApprovalOrigin | null): string {
   }
   if (origin.surface === "email") {
     return "Email";
+  }
+  if (origin.surface === "discord") {
+    return origin.group ? "Discord server" : "Discord";
   }
   if (origin.surface === "meeting") {
     return "Meeting";
