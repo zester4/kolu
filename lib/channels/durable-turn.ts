@@ -19,6 +19,8 @@ import { durableChatMaxSteps } from "@/lib/workflows/durable-flag";
 import { resolveToolManifestStep } from "@/lib/workflows/tool-steps";
 import { assertDurableWorkflowWorld } from "@/lib/workflows/world-guard";
 
+// Approval-pause copy stays the existing Allow-card sentence. Another change
+// may replace that sentence; this file only re-exports it.
 export {
   CHANNEL_APPROVAL_REPLY,
   NO_UPDATE_REPLY,
