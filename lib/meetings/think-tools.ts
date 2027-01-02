@@ -246,6 +246,7 @@ export async function meetingThinkTools(
                 surface: "event",
               }),
               missionId: null,
+              origin: { meetingId, surface: "meeting" },
               payload: { appSlugs, input, meetingId, toolName: name },
               reason: decision.reason,
               summary: `${name} in a meeting`,

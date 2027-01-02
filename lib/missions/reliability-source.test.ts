@@ -21,7 +21,7 @@ describe("mission reliability wiring", () => {
     const approvals = source("lib/ai/tools/approvals.ts");
     const planner = source("lib/missions/planner.ts");
     const steps = source("lib/missions/steps.ts");
-    assert.match(nativeTools, /createApprovalTools\(userId, missionId\)/);
+    assert.match(nativeTools, /createApprovalTools\(\s*userId,\s*missionId/);
     assert.match(approvals, /missionId: missionId \?\? null/);
     assert.match(planner, /nativeMissionTools\([\s\S]*mission\.id/);
     assert.match(planner, /describeDecidedApprovals/);

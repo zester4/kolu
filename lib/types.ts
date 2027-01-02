@@ -56,6 +56,11 @@ export type CustomUIDataTypes = {
   streamStatus: {
     status: "streaming" | "completed" | "interrupted" | "failed";
   };
+  approval: {
+    approvalId: string;
+    status?: string;
+    summary?: string;
+  };
 };
 
 export type ChatMessage = UIMessage<

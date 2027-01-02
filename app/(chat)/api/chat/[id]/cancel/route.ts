@@ -74,6 +74,23 @@ export async function POST(
         status: "interrupted",
         turnId: chat.activeTurnId ?? undefined,
       });
+      const { getMessageById } = await import("@/lib/db/queries");
+      const { persistChatToolApprovals } = await import(
+        "@/lib/approvals/chat-hold"
+      );
+      const [saved] = await getMessageById({ id: reply.id });
+      if (saved && Array.isArray(saved.parts)) {
+        await persistChatToolApprovals({
+          chatId: id,
+          parts: saved.parts as {
+            state?: unknown;
+            toolCallId?: unknown;
+            type?: unknown;
+          }[],
+          provider: "web",
+          userId: chat.userId,
+        }).catch(() => undefined);
+      }
     }
   }
   if (chat.activeTurnId) {

@@ -32,7 +32,24 @@ async function handler(): Promise<Response> {
   const recipes = await runSweep("recipes", () =>
     recoverStaleRecipeRunsOnWorkflowHost()
   );
-  return Response.json({ events, followups, missions, recipes });
+  const approvalDeliveries = await runSweep("approval-deliveries", async () => {
+    const { retryFailedApprovalDeliveries } = await import(
+      "@/lib/approvals/deliver"
+    );
+    return retryFailedApprovalDeliveries();
+  });
+  const healedApprovals = await runSweep("approval-heal", async () => {
+    const { healApprovedApprovals } = await import("@/lib/approvals/heal");
+    return healApprovedApprovals();
+  });
+  return Response.json({
+    approvalDeliveries,
+    events,
+    followups,
+    healedApprovals,
+    missions,
+    recipes,
+  });
 }
 
 export const POST = verifyQStashAppRouter(handler);

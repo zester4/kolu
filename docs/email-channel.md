@@ -16,7 +16,7 @@ Yed can be reached by email. A person links their address once, then emails the 
 ## What was built
 
 - A fifth linkable channel, `email`. The database column is a 16-character varchar, so no migration was needed.
-- A webhook at `/api/webhooks/resend` on the Node.js runtime. Resend signs each inbound email (Svix). The route checks the signature, then the adapter passes the message to the shared channel handler. The agent turn uses the same durable path as the other channels, including the 45-second delivery wait.
+- A webhook at `/api/webhooks/resend`. Cache Components requires the default Node.js runtime, so the route does not export `runtime`. Resend signs each inbound email (Svix). The route checks the signature, then the adapter passes the message to the shared channel handler. The agent turn uses the same durable path as the other channels, including the 45-second delivery wait.
 - Linking uses the same one-time code as the other channels. The person emails `/link CODE`. The parser accepts a signature, a quoted reply, an HTML-only body, and a code in the subject. The sender address is matched case-insensitively.
 - Replies from an address that is not linked get a short instruction to link. They do not reach the agent.
 - Follow-ups stay on the same Chat SDK thread through `In-Reply-To` and `References`. The first message is subscribed. Quoted history is stripped before the agent sees the text.
@@ -25,7 +25,7 @@ Yed can be reached by email. A person links their address once, then emails the 
 - Replies go out through Resend from `RESEND_CHANNEL_FROM_ADDRESS` as HTML. Email has no edits, reactions or typing indicators, so those adapter operations are not used.
 - Agent files, including PDF, DOCX, XLSX, PPTX, and HTML, are sent with the Resend SDK as attachments on the same thread, with `In-Reply-To` and `References`. HTML is attached as a download, not rendered as the email body. The chat adapter itself cannot attach files. Durable turns deliver from the workflow step, which looks up the last inbound Message-ID stored for that thread.
 - Inbound attachments are listed on `message.raw.attachments`, downloaded through Resend's receiving attachments API, and stored through the existing channel attachment pipeline. When Resend reports `application/octet-stream`, the filename decides the type, so `.pptx`, `.html`, and `.xlsx` stay documents.
-- Approvals have no buttons in email. The card includes a link to Missions and the reply codes `APPROVE XXXX` / `REJECT XXXX`, parsed before the agent runs.
+- Approvals have no buttons in email. The origin-aware dispatcher posts the card to the email thread when the request came from email, or when Email is the preferred update channel. The card includes a link to Missions and the reply codes `APPROVE XXXXXXXX` / `REJECT XXXXXXXX`. Those replies are parsed before the agent runs and decided by `decideMissionApproval`. After a decision, the same thread gets a short result email.
 - Proactive updates use the stored thread, and `openDM` if that post fails, so Email can be the preferred update channel for missions, reminders, follow-ups, and the daily check.
 
 ## How it works

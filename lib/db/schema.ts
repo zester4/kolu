@@ -1309,6 +1309,8 @@ export const missionApproval = pgTable(
       .defaultNow(),
     decidedAt: timestamp("decidedAt", { withTimezone: true }),
     decisionNote: text("decisionNote"),
+    // Each place the card was posted: destination, provider message id, status.
+    deliveries: jsonb("deliveries").$type<Record<string, unknown>[] | null>(),
     // When the approval stops waiting. Null on rows made before this column existed,
     // which keep the old 7-day limit.
     expiresAt: timestamp("expiresAt", { withTimezone: true }),
@@ -1316,6 +1318,9 @@ export const missionApproval = pgTable(
     missionId: uuid("missionId").references(() => mission.id, {
       onDelete: "cascade",
     }),
+    // Where the request started. Separate from payload so a tool input cannot
+    // overwrite the conversation the card should return to.
+    origin: jsonb("origin").$type<Record<string, unknown> | null>(),
     payload: json("payload").$type<Record<string, unknown>>(),
     // Why the owner is being asked. Required for new approvals; null only on rows made
     // before this column existed.

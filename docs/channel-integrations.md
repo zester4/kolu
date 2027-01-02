@@ -27,7 +27,7 @@ In Yed, open **Settings → Channels** and press **Connect bot to Yed** or gener
 https://YOUR_DOMAIN/api/webhooks/telegram
 ```
 
-The webhook is configured with `allowed_updates: ["message"]` and the secret token. Refresh channel status; it should show the webhook URL matching the expected URL and no recent delivery error.
+The webhook is configured with `allowed_updates: ["message", "callback_query", "message_reaction"]` and the secret token. `callback_query` delivers Approve and Decline presses. Refresh channel status; it re-registers the webhook when the URL or allowed updates are stale. Startup does the same repair.
 
 Outbound Telegram messages are formatted as HTML by [`lib/channels/telegram-html.ts`](../lib/channels/telegram-html.ts) and sent with the Bot API. Chat SDK still receives the webhook. See [telegram-formatting.md](telegram-formatting.md). If missions run on the Railway worker, redeploy that worker with the same commit.
 
@@ -44,8 +44,9 @@ In the Slack app configuration:
 
 1. Under **Event Subscriptions**, enable events and set the Request URL to `https://YOUR_DOMAIN/api/webhooks/slack`.
 2. Subscribe to the bot event **`message.im`**. This is required for direct messages; subscribing only to `app_mention` or channel messages will not deliver a private DM containing a linking code.
-3. Under **OAuth & Permissions**, grant the bot at least `im:history` and `chat:write`. The Chat SDK's standard manifest also includes `im:read` and `users:read`.
-4. Reinstall the app to the workspace after changing scopes or event subscriptions.
+3. Under **Interactivity & Shortcuts**, turn Interactivity on and set the Request URL to `https://YOUR_DOMAIN/api/webhooks/slack`. Button presses arrive as `block_actions` and are decided by `decideMissionApproval`.
+4. Under **OAuth & Permissions**, grant the bot at least `im:history` and `chat:write`. The Chat SDK's standard manifest also includes `im:read` and `users:read`.
+5. Reinstall the app to the workspace after changing scopes or event subscriptions.
 
 Slack sends a URL-verification challenge when the Request URL is saved. The Yed route delegates that request to the Chat SDK webhook handler. After Slack marks the URL verified, open a direct message with the installed bot and send the generated command exactly as shown, for example `link A1B2C3D4E5F6`.
 
