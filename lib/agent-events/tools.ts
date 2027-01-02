@@ -111,6 +111,7 @@ export function gateEventTool(
           surface: "event",
         }),
         missionId: null,
+        origin: { chatId: chatId ?? undefined, surface: "event" },
         payload: { chatId, input, surface: "event", toolName: name },
         reason: approvalReason({
           action: evaluated.action,

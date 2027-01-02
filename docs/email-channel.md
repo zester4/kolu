@@ -25,7 +25,7 @@ Yed can be reached by email. A person links their address once, then emails the 
 - Replies go out through Resend from `RESEND_CHANNEL_FROM_ADDRESS` as HTML. Email has no edits, reactions or typing indicators, so those adapter operations are not used.
 - Agent files, including PDF, DOCX, XLSX, PPTX, and HTML, are sent with the Resend SDK as attachments on the same thread, with `In-Reply-To` and `References`. HTML is attached as a download, not rendered as the email body. The chat adapter itself cannot attach files. Durable turns deliver from the workflow step, which looks up the last inbound Message-ID stored for that thread.
 - Inbound attachments are listed on `message.raw.attachments`, downloaded through Resend's receiving attachments API, and stored through the existing channel attachment pipeline. When Resend reports `application/octet-stream`, the filename decides the type, so `.pptx`, `.html`, and `.xlsx` stay documents.
-- Approvals have no buttons in email. The card includes a link to Missions and the reply codes `APPROVE XXXX` / `REJECT XXXX`, parsed before the agent runs.
+- Approvals have no buttons in email. The origin-aware dispatcher posts the card to the email thread when the request came from email, or when Email is the preferred update channel. The card includes a link to Missions and the reply codes `APPROVE XXXXXXXX` / `REJECT XXXXXXXX`. Those replies are parsed before the agent runs and decided by `decideMissionApproval`. After a decision, the same thread gets a short result email.
 - Proactive updates use the stored thread, and `openDM` if that post fails, so Email can be the preferred update channel for missions, reminders, follow-ups, and the daily check.
 
 ## How it works
@@ -84,4 +84,4 @@ The Settings page shows Email as ready when the key, the webhook secret, and a v
 
 CI `validate` failed at `.github/workflows/ci.yml` (`pnpm audit --audit-level=high`) because `@resend/chat-sdk-adapter` pulled `@react-email/render` → `html-to-text` → `htmlparser2` → `domutils@3.2.2`, which has two high advisories (`GHSA-42h4-gpjh-8xhf`, `GHSA-67qx-9g9r-35qr`). The override `domutils: ">=4.1.0"` in `pnpm-workspace.yaml` is the fix.
 
-The Vercel production build then failed because `app/api/webhooks/resend/route.ts` exported `runtime = "nodejs"`. Cache Components rejects that export even when the value is the default Node.js runtime. The route now relies on the default runtime and keeps `maxDuration`. CI scans `app/` for the same class of export and runs `next build` without migrations.
+The Vercel production build then failed because `app/api/webhooks/resend/route.ts` exported `runtime = "nodejs"`. Cache Components rejects that export even when the value is the default Node.js runtime. Main already dropped that export. CI now scans `app/` for the same class of export (`pnpm test:next`) and runs `next build` without a second migration step, so a later route cannot reintroduce the failure.

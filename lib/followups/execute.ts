@@ -222,8 +222,10 @@ export async function runFollowupStep(
       }
       const approval = await createApproval({
         action: step.action,
+        deliver: decision?.allow !== true,
         idempotencyKey: objectKey,
         missionId: null,
+        origin: { surface: "followup" },
         payload: send.payload,
         reason: decision?.reason ?? send.reason,
         summary: `${step.summary}\nTo: ${send.to}\nChannel: ${send.channel}\nDraft: ${draft}`,

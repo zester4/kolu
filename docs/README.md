@@ -36,8 +36,8 @@ When a feature changes, update the matching page in the same pull request. See [
 | [Auth and workspaces](auth-and-workspaces.md) | Sessions, teams, owner admin |
 | [Security](security.md) | Headers, rate limits, webhook verification, secrets |
 | [Bot protection](bot-protection.md) | Lazy guests, BotID, rate limits, stale-guest cleanup |
-| [Deployment](deployment.md) | Build, env groups, one-time QStash schedules |
-| [Hosting map](hosting.md) | Which host runs UI, webhooks, Vercel Workflow, QStash, and missions |
+| [Deployment](deployment.md) | Why the hosts are split, env matrix, deploy checklist, troubleshooting |
+| [Hosting map](hosting.md) | What runs on Vercel and Railway, request flow, and rules for new features |
 
 ## Operator runbooks
 

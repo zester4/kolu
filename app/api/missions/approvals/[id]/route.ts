@@ -37,6 +37,7 @@ export async function GET(
       action: approval.action,
       decisionNote: approval.decisionNote,
       id: approval.id,
+      origin: approval.origin,
       payload: approval.payload,
       reason: approval.reason,
       status: approval.status,

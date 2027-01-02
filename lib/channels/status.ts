@@ -11,6 +11,7 @@ import {
   photonConfigured,
   whatsappConfigured,
 } from "@/lib/channels/providers";
+import { telegramWebhookNeedsRepair } from "@/lib/channels/telegram-updates";
 import {
   getPublicAppOrigin,
   registerTelegramWebhook,
@@ -222,6 +223,7 @@ async function getTelegramStatus(redisReady: boolean): Promise<TelegramStatus> {
       description?: string;
       result?: {
         url?: string;
+        allowed_updates?: string[];
         pending_update_count?: number;
         last_error_date?: number;
         last_error_message?: string;
@@ -236,9 +238,14 @@ async function getTelegramStatus(redisReady: boolean): Promise<TelegramStatus> {
     }
     const webhookUrl = hook?.result?.url || null;
     const matches = Boolean(webhookUrl && webhookUrl === expectedUrl);
-    if (!matches && expectedUrl) {
+    const needsRepair = telegramWebhookNeedsRepair({
+      allowedUpdates: hook?.result?.allowed_updates,
+      expectedUrl,
+      webhookUrl,
+    });
+    if (needsRepair && expectedUrl) {
       // The webhook is a deployment setting, not a user choice. Setting it again
-      // is idempotent, so it is safe to do whenever the deployed URL differs.
+      // is idempotent, so it is safe to do whenever the URL or allowed updates differ.
       const repaired = await registerTelegramWebhook();
       if (repaired.ok) {
         return {

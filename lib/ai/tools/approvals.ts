@@ -1,5 +1,6 @@
 import { tool } from "ai";
 import { z } from "zod";
+import type { ApprovalOrigin } from "@/lib/approvals/origin";
 import { MISSION_ACTIONS } from "@/lib/missions/rules";
 import {
   createApproval,
@@ -11,7 +12,11 @@ import { classifyBackgroundTool } from "@/lib/policy/classify";
 // Approvals the agent can see and ask for. It cannot decide one: the owner decides
 // in the workbook or the missions page. Pass missionId when the request is made
 // inside a mission, so the run can wait for the decision and feed it back.
-export function createApprovalTools(userId: string, missionId?: string | null) {
+export function createApprovalTools(
+  userId: string,
+  missionId?: string | null,
+  origin?: ApprovalOrigin | null
+) {
   return {
     approvalList: tool({
       description:
@@ -39,6 +44,10 @@ export function createApprovalTools(userId: string, missionId?: string | null) {
         const approval = await createApproval({
           action: labeled,
           missionId: missionId ?? null,
+          origin: origin ?? {
+            missionId: missionId ?? undefined,
+            surface: missionId ? "mission" : "web",
+          },
           payload: toolName ? { input: payload ?? {}, toolName } : undefined,
           reason,
           summary: summary.slice(0, 2000),

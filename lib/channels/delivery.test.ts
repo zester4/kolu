@@ -11,11 +11,22 @@ describe("channel saved reply", () => {
     assert.equal(turn.reply, "Sent the invoice.");
   });
 
-  it("asks the owner to approve on the web when a tool is waiting", () => {
+  it("says the approval card was posted when a tool is waiting", () => {
     const turn = channelTurnFromSavedParts(
       [{ type: "tool-approval-request" }],
       "user-1"
     );
-    assert.match(turn.reply, /Allow card/);
+    assert.match(turn.reply, /card was posted/);
+  });
+
+  it("does not treat an approval status check as a waiting card", () => {
+    const turn = channelTurnFromSavedParts(
+      [
+        { text: "Still waiting.", type: "text" },
+        { type: "tool-approvalStatus" },
+      ],
+      "user-1"
+    );
+    assert.equal(turn.reply, "Still waiting.");
   });
 });

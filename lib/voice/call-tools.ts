@@ -305,6 +305,7 @@ async function callTools(call: VoiceCall): Promise<ToolSet> {
                 surface: "event",
               }),
               missionId: null,
+              origin: { callId: call.id, surface: "call" },
               payload: {
                 appSlugs,
                 callId: call.id,

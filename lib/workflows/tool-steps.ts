@@ -220,10 +220,13 @@ runChatToolStep.maxRetries = 0;
 // holds every chunk the model and tools wrote, and turns it into one UI message.
 type DurableReplyArgs = {
   chatId: string;
+  group?: boolean;
   messageId: string;
   failureText?: string;
+  provider?: string;
   runId: string;
   status: "completed" | "failed" | "interrupted";
+  threadId?: string;
   turnId?: string;
 };
 
@@ -233,6 +236,27 @@ export async function persistDurableReplyStep(
   "use step";
 
   await persistDurableReply(args);
+  const { getChatById, getMessageById } = await import("@/lib/db/queries");
+  const { persistChatToolApprovals } = await import(
+    "@/lib/approvals/chat-hold"
+  );
+  const chatRow = await getChatById({ id: args.chatId });
+  const [saved] = await getMessageById({ id: args.messageId });
+  if (chatRow && saved && Array.isArray(saved.parts)) {
+    await persistChatToolApprovals({
+      channel: Boolean(args.provider),
+      chatId: args.chatId,
+      group: args.group,
+      parts: saved.parts as {
+        state?: unknown;
+        toolCallId?: unknown;
+        type?: unknown;
+      }[],
+      provider: args.provider,
+      threadId: args.threadId,
+      userId: chatRow.userId,
+    }).catch(() => undefined);
+  }
 }
 
 async function replyTextFromStream(runId: string): Promise<string> {
@@ -336,20 +360,21 @@ export async function persistDurableReply(
     status: args.status,
   });
 
+  const savedParts = [
+    ...parts,
+    {
+      data: { status: args.status },
+      id: `stream-status-${args.messageId}`,
+      type: "data-streamStatus",
+    },
+  ];
   await upsertMessage({
     message: {
       attachments: [],
       chatId: args.chatId,
       createdAt: new Date(),
       id: args.messageId,
-      parts: [
-        ...parts,
-        {
-          data: { status: args.status },
-          id: `stream-status-${args.messageId}`,
-          type: "data-streamStatus",
-        },
-      ],
+      parts: savedParts,
       role: "assistant",
     },
   });

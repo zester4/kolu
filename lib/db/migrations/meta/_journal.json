@@ -729,6 +729,13 @@
       "when": 1798814435825,
       "tag": "0103_harsh_monster_badoon",
       "breakpoints": true
+    },
+    {
+      "idx": 104,
+      "version": "7",
+      "when": 1798848986388,
+      "tag": "0104_lazy_synch",
+      "breakpoints": true
     }
   ]
 }

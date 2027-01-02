@@ -57,7 +57,7 @@ expire after 10 minutes and work once.
 
 - Free-form messages are allowed only within 24 hours of the person's last message.
   Replies are always within that window. Updates outside it need the template above.
-- Interactive buttons and CTA link messages are not used.
+- Approval cards use interactive buttons when the 24-hour window is open. Outside that window Yed sends the approved update template, or the card on another linked channel. The owner can also reply `APPROVE A1B2` or `REJECT A1B2`. A bare `yes` is ignored.
 - A person's identifier can change (Meta's business-scoped user IDs). The adapter
   keeps the conversation together when that happens, but it needs the
   `user_id_update` field subscribed to follow the change.

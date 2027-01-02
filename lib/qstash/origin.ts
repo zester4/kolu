@@ -13,6 +13,7 @@ export const QSTASH_WORKER_PATHS = [
   "/api/agent/followup",
   "/api/agent/memory-maintain",
   "/api/agent/recipes-tick",
+  "/api/approvals/deliver",
   "/api/forge/poll",
   "/api/missions/watchdog",
   "/api/voice/numbers/billing",

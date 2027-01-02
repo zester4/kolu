@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { ToolSet } from "ai";
+import type { ApprovalOrigin } from "@/lib/approvals/origin";
 import { isDecisionsEnabled } from "@/lib/decisions/config";
 import {
   shouldAutoApproveQueuedAction,
@@ -24,6 +25,7 @@ import { withSkillGate } from "@/lib/skills/gate";
 type GateContext = {
   chatId: string | null;
   missionId?: string | null;
+  origin?: ApprovalOrigin | null;
   recipeRunId?: string | null;
   surface: BackgroundSurface;
   untrustedContent?: string | null;
@@ -119,6 +121,20 @@ export function gateOneTool(
           surface: context.surface,
         }),
         missionId: context.missionId ?? null,
+        origin: context.origin ?? {
+          chatId: context.chatId ?? undefined,
+          missionId: context.missionId ?? undefined,
+          surface:
+            context.surface === "recipe"
+              ? "recipe"
+              : context.surface === "mission"
+                ? "mission"
+                : context.surface === "event"
+                  ? "event"
+                  : context.chatId
+                    ? "web"
+                    : "event",
+        },
         payload: {
           chatId: context.chatId,
           input,

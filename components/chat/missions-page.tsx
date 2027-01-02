@@ -29,6 +29,7 @@ type ApprovalRow = {
   createdAt: string;
   id: string;
   missionId: string | null;
+  origin?: { surface?: string; group?: boolean } | null;
   reason?: string | null;
   summary: string;
 };
@@ -184,6 +185,14 @@ function ApprovalItem({
         </MessageResponse>
         {approval.reason ? (
           <p className="text-muted-foreground text-xs">{approval.reason}</p>
+        ) : null}
+        {approval.origin?.surface ? (
+          <p className="text-muted-foreground text-xs">
+            From{" "}
+            {approval.origin.group
+              ? `${approval.origin.surface} group`
+              : approval.origin.surface}
+          </p>
         ) : null}
         {approval.missionId ? (
           <Link

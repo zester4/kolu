@@ -134,24 +134,58 @@ function findHostedConnectionUrl(value: unknown, depth = 0): string | null {
 function ToolApprovalActions({
   addToolApprovalResponse,
   approvalId,
+  chatId,
+  input,
+  toolCallId,
+  toolName,
 }: {
   addToolApprovalResponse: UseChatHelpers<ChatMessage>["addToolApprovalResponse"];
   approvalId: string;
+  chatId: string;
+  input: unknown;
+  toolCallId: string;
+  toolName: string;
 }) {
+  const decide = useCallback(
+    async (decision: "approved" | "rejected") => {
+      const response = await fetch("/api/missions/approvals/chat-tool", {
+        body: JSON.stringify({
+          chatId,
+          decision,
+          input: input && typeof input === "object" ? input : {},
+          sdkApprovalId: approvalId,
+          toolCallId,
+          toolName,
+        }),
+        headers: { "Content-Type": "application/json" },
+        method: "POST",
+      });
+      if (!response.ok) {
+        return;
+      }
+      const browser =
+        toolName === "chusky_buy" ||
+        toolName === "chusky_pay_arm" ||
+        toolName === "chusky_pay_confirm_order";
+      if (!browser) {
+        return;
+      }
+      addToolApprovalResponse({
+        approved: decision === "approved",
+        id: approvalId,
+        reason: decision === "rejected" ? "User denied the request" : undefined,
+      });
+    },
+    [addToolApprovalResponse, approvalId, chatId, input, toolCallId, toolName]
+  );
+
   const handleDeny = useCallback(() => {
-    addToolApprovalResponse({
-      approved: false,
-      id: approvalId,
-      reason: "User denied the request",
-    });
-  }, [addToolApprovalResponse, approvalId]);
+    decide("rejected");
+  }, [decide]);
 
   const handleAllow = useCallback(() => {
-    addToolApprovalResponse({
-      approved: true,
-      id: approvalId,
-    });
-  }, [addToolApprovalResponse, approvalId]);
+    decide("approved");
+  }, [decide]);
 
   return (
     <div className="flex items-center justify-end gap-2 border-t px-4 py-3">
@@ -305,6 +339,27 @@ const PurePreviewMessage = ({
         );
       }
       return null;
+    }
+
+    if (type === "data-approval") {
+      const { data } = part as {
+        data?: { approvalId?: unknown; summary?: unknown };
+      };
+      const approvalId =
+        typeof data?.approvalId === "string" ? data.approvalId : null;
+      if (!approvalId) {
+        return null;
+      }
+      return (
+        <OwnerApprovalCard
+          approvalId={approvalId}
+          fallbackSummary={
+            typeof data?.summary === "string" ? data.summary : ""
+          }
+          key={key}
+          sendMessage={sendMessage}
+        />
+      );
     }
 
     if (type === "text" && eventUpdate?.eventId) {
@@ -513,6 +568,10 @@ const PurePreviewMessage = ({
                 <ToolApprovalActions
                   addToolApprovalResponse={addToolApprovalResponse}
                   approvalId={approvalId}
+                  chatId={chatId}
+                  input={part.input}
+                  toolCallId={toolCallId}
+                  toolName="getWeather"
                 />
               )}
             </ToolContent>
@@ -675,9 +734,6 @@ const PurePreviewMessage = ({
       // Owner approvals the agent asked for (approvalRequest). They are stored
       // in the same queue as the Missions page, so either place can decide them.
       const ownerApprovals = activityParts.flatMap((item) => {
-        if (item.type !== "tool-approvalRequest") {
-          return [];
-        }
         const { output, input } = item as {
           input?: { summary?: unknown };
           output?: { approvalId?: unknown };
@@ -710,6 +766,10 @@ const PurePreviewMessage = ({
               <ToolApprovalActions
                 addToolApprovalResponse={addToolApprovalResponse}
                 approvalId={approvalId}
+                chatId={chatId}
+                input={item.input}
+                toolCallId={item.toolCallId}
+                toolName={String(item.type).replace(/^tool-/, "")}
               />
             </div>
           ))}
