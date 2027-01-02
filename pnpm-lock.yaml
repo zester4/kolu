@@ -177,6 +177,7 @@ overrides:
   parse5@7: 8.1.1
   unzipper: 0.12.5
   tar: '>=8.0.2'
+  image-size: '>=2.0.3'
 
 importers:
 
@@ -5500,9 +5501,9 @@ packages:
     resolution: {integrity: sha512-0c3zcBRlWmcKhcIQWckzkYncJRv5HHB8O32wO/FcWL8DDXWDJgiEF6SX9ThbTv5h/eZ+xJK+VvDjjQ+cQJhp3Q==}
     engines: {node: '>= 4'}
 
-  image-size@1.2.1:
-    resolution: {integrity: sha512-rH+46sQJ2dlwfjfhCyNx5thzrv+dtmBIhPHk0zgRUukHzZ/kRueTJXoYYsclBaKcSMBWuGbOFXtioLpzTb5euw==}
-    engines: {node: '>=16.x'}
+  image-size@2.4.0:
+    resolution: {integrity: sha512-eGePLgMFrKqI7uDdbn961p+yrb1UbpU2pB/918H+FEhUc9Vtsh59x7hfBN+oa0rpxeTo3tiNOmR5O47AWbWwTw==}
+    engines: {node: '>=22'}
     hasBin: true
 
   immediate@3.0.6:
@@ -6656,9 +6657,6 @@ packages:
 
   pusher-js@8.6.0:
     resolution: {integrity: sha512-wShJPfCS/kYkCBVzVW67wa9cnQIgHTszEK2XHNrFkOgGruuGw081aERAxfRjfdFU+WcIt8x6dvbwkTW4iZuQ8Q==}
-
-  queue@6.0.2:
-    resolution: {integrity: sha512-iHZWu+q3IdFZFX36ro/lKBkSvfkztY5Y7HMiPlOUjhupPcG2JMfst2KKEpu5XndviX/3UhFbRngUPNKtgvtZiA==}
 
   quickjs-wasi@3.11.1:
     resolution: {integrity: sha512-HyJrexkSUl4LaMswMJC4tX1uNvr0KVbpNL7p3MDdbvwrkPmEJYbXW0SYpCgfEacEurvWBM95kzNe51SU42fe9A==}
@@ -12641,9 +12639,7 @@ snapshots:
 
   ignore@7.0.17: {}
 
-  image-size@1.2.1:
-    dependencies:
-      queue: 6.0.2
+  image-size@2.4.0: {}
 
   immediate@3.0.6: {}
 
@@ -13859,7 +13855,7 @@ snapshots:
     dependencies:
       '@types/node': 22.20.8
       https: 1.0.0
-      image-size: 1.2.1
+      image-size: 2.4.0
       jszip: 3.10.2
 
   preact-render-to-string@6.5.11(preact@10.24.3):
@@ -14004,10 +14000,6 @@ snapshots:
   pusher-js@8.6.0:
     dependencies:
       tweetnacl: 1.0.3
-
-  queue@6.0.2:
-    dependencies:
-      inherits: 2.0.4
 
   quickjs-wasi@3.11.1: {}
 

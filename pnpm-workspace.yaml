@@ -13,6 +13,7 @@ overrides:
   parse5@7: "8.1.1"
   unzipper: "0.12.5"
   tar: ">=8.0.2"
+  image-size: ">=2.0.3"
 allowBuilds:
   '@swc/core': false
   bufferutil: false
