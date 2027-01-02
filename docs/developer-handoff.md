@@ -14,6 +14,35 @@ Skill loading is optional. When Jev is confident, Yed pre-loads that one skill b
 
 Follow-ups after meetings and calls send recaps only to people who attended, and only when a verified email is known. A name is never turned into an address.
 
+## Recent changes (January 1 and 2, 2027)
+
+These pull requests are merged into `main`, newest first. Each one updated its own docs.
+
+| PR | What changed |
+| --- | --- |
+| #517 | Discord is a linkable channel. One persistent Discord Gateway runs on Railway, guarded by a Redis leader lock, and forwards events to Vercel at `/api/webhooks/discord`. It never runs on Vercel, in builds, or in tests. `/link` links an account. Approvals go to DMs only, with HMAC-signed buttons. See [channel-integrations.md](channel-integrations.md). |
+| #520 | CI runs `pnpm test:next`, which scans `app/` for route segment config that breaks Cache Components (`runtime`, `dynamic`, `dynamicParams`, `revalidate`, `fetchCache`), and runs a full `next build`. Routes may keep `maxDuration` only. |
+| #518 | Approvals go through one dispatcher. A card goes to the chat it came from plus the owner's preferred channel, with buttons on web, Telegram, Slack and Discord and APPROVE/REJECT codes by email. Callbacks are HMAC-signed with `APPROVAL_CALLBACK_SECRET`. Cards expire, and every delivered copy is updated after a decision. Stuck approved actions heal automatically in the Railway watchdog (`lib/approvals/heal.ts`), so no manual replay script is needed. Confirmed in production on January 2, when a stuck approved prospect email went out. See [approvals.md](approvals.md). |
+| #516 | Email channel on the Resend chat adapter, with Svix signature checks, a DMARC/SPF/DKIM spoof guard, reply-loop limits and attachments. See [email-channel.md](email-channel.md). |
+| #519 | File formats: PowerPoint decks (`createPresentation`), safe HTML downloads, and Excel formulas with native charts. |
+| #515 | Reliability across the hosting split. Railway never starts Vercel workflows. Adds a retry ledger, cancel lock release, step budgets, watchdog isolation and 15 second external timeouts. |
+| #514 | Meeting and call agents send emails, book meetings and post in meeting chat with their assigned apps without approval. Only destructive actions wait. |
+| #510 to #513 | Approvals through `unifiedApprovalDecision` in `lib/decisions/unified.ts` only, owner commitment reminders limited to due items and one notice per 4 hours, Plans and Meetings UI polish. |
+
+### Hosting and environment
+
+Vercel runs the UI, chat, provider webhooks and Vercel Workflow. Railway runs QStash missions, the watchdog, scheduled jobs and the Discord Gateway. Read [hosting.md](hosting.md) and [deployment.md](deployment.md) for why hosting is split and how to deploy. Every variable is listed in `.env.example`.
+
+- `APPROVAL_CALLBACK_SECRET` is set to the same value on Vercel and on the Railway worker. Both hosts must match, or approval buttons fail.
+- To turn on email, set `RESEND_CHANNEL_FROM_ADDRESS` on both hosts and `RESEND_WEBHOOK_SECRET` on Vercel. Then point a Resend `email.received` webhook at `/api/webhooks/resend`.
+- To turn on Discord, set `DISCORD_BOT_TOKEN`, `DISCORD_PUBLIC_KEY` and `DISCORD_APPLICATION_ID` on both hosts. In the Developer Portal, enable Message Content Intent and set the Interactions URL to `/api/webhooks/discord`. On Railway, check the logs for `[discord-gateway] listener started`.
+- The `Vercel – kolu` GitHub check fails with "Account is blocked". It belongs to an old Vercel account and can be ignored.
+
+### Still to verify
+
+- A real approval from each channel in production.
+- Discord and email end to end, once their keys are set.
+
 ## Where to start
 
 | Area | Code |
@@ -28,6 +57,10 @@ Follow-ups after meetings and calls send recaps only to people who attended, and
 | Telegram HTML sends | `lib/channels/telegram-html.ts`, `lib/channels/telegram-send.ts`, [telegram-formatting.md](telegram-formatting.md) |
 | Follow-ups | `lib/followups/`, [follow-through.md](follow-through.md) |
 | Schema and migrations | `lib/db/schema.ts`, `lib/db/migrations/` |
+| Approval delivery, callbacks, healing | `lib/approvals/`, `lib/channels/approvals.ts` |
+| Discord channel | `lib/channels/discord-*.ts` |
+| Email channel | `lib/channels/email-*.ts`, [email-channel.md](email-channel.md) |
+| Hosting split | [hosting.md](hosting.md), [deployment.md](deployment.md) |
 | CI | `.github/workflows/ci.yml` |
 
 ## Architecture
