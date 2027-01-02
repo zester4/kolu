@@ -3,6 +3,7 @@ import {
   FileIcon,
   FileSpreadsheetIcon,
   FileTextIcon,
+  PresentationIcon,
 } from "lucide-react";
 import Image from "next/image";
 import {
@@ -43,11 +44,13 @@ export function AgentFileCard({ file }: { file: AgentFile }) {
   const Icon =
     kind.tone === "sheet"
       ? FileSpreadsheetIcon
-      : kind.tone === "pdf" || kind.tone === "word"
-        ? FileTextIcon
-        : kind.tone === "data"
-          ? FileCodeIcon
-          : FileIcon;
+      : kind.tone === "slide"
+        ? PresentationIcon
+        : kind.tone === "pdf" || kind.tone === "word"
+          ? FileTextIcon
+          : kind.tone === "data" || kind.label === "HTML"
+            ? FileCodeIcon
+            : FileIcon;
   return (
     <a
       className="flex w-full max-w-md flex-col overflow-hidden rounded-2xl border border-border/60 bg-card shadow-sm transition-colors hover:bg-accent"
@@ -99,6 +102,7 @@ const TONE: Record<FileKind["tone"], string> = {
   generic: "bg-muted text-foreground",
   pdf: "bg-red-500/10 text-red-600 dark:text-red-400",
   sheet: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+  slide: "bg-muted text-foreground",
   text: "bg-muted text-foreground",
   word: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
 };

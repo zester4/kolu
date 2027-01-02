@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import {
   attachmentKind,
   attachmentName,
+  isChannelDocument,
   isHeicLike,
   isModelImageType,
   isWithinAttachmentLimit,
@@ -20,6 +21,22 @@ describe("attachmentKind", () => {
     assert.equal(attachmentKind({ mimeType: "image/heic" }), "image");
     assert.equal(attachmentKind({ type: "image" }), "image");
     assert.equal(attachmentKind({ mimeType: "application/pdf" }), "file");
+    assert.equal(attachmentKind({ mimeType: "text/html" }), "file");
+    assert.equal(
+      attachmentKind({
+        mimeType:
+          "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+      }),
+      "file"
+    );
+  });
+});
+
+describe("isChannelDocument", () => {
+  it("treats HTML and PowerPoint as document attachments", () => {
+    assert.equal(isChannelDocument({ mimeType: "text/html" }), true);
+    assert.equal(isChannelDocument({ name: "deck.pptx" }), true);
+    assert.equal(isChannelDocument({ mimeType: "image/png" }), false);
   });
 });
 

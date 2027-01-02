@@ -35,7 +35,7 @@ The honest limit is that yed is the coordinator, not the system of record for cu
 | Leads and research | Forge and Reach catalogs, department agents (`lead-finder`, `company-researcher`, `person-enricher`, `contact-verifier`), web search | `FORGE_API_KEY` / `REACH_API_KEY`; spends catalog credit |
 | Browser and computer | chuskybrowser (58 browser tools, including purchases), computer and sandbox tools | `CHUSKYBROWSER_API_KEY` for the browser |
 | Memory | Memory files, business memory facts, knowledge base, automatic fact extraction, hybrid search | Built in |
-| Output | Pages, dashboards, charts, diagrams, PDF, Word, spreadsheets, `sendFile` | Built in |
+| Output | Pages, dashboards, charts, diagrams, PDF, Word, spreadsheets, PowerPoint, HTML, `sendFile` | Built in |
 
 ## The operating system I would use
 

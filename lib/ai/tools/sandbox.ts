@@ -3,7 +3,10 @@ import { posix } from "node:path";
 import { tool } from "ai";
 import { z } from "zod";
 import { createComputerTools } from "@/lib/ai/tools/computer";
-import { MAX_AGENT_FILE_BYTES } from "@/lib/files/agent-file-rules";
+import {
+  MAX_AGENT_FILE_BYTES,
+  mimeFromFileName,
+} from "@/lib/files/agent-file-rules";
 import { storeAgentBytes } from "@/lib/files/agent-files";
 import { withDaytonaCapacityRetry } from "@/lib/sandbox/daytona-retry";
 import {
@@ -48,41 +51,7 @@ function errorMessage(error: unknown) {
 }
 
 function mimeFromSandboxName(name: string): string {
-  const lower = name.toLowerCase();
-  if (lower.endsWith(".pdf")) {
-    return "application/pdf";
-  }
-  if (lower.endsWith(".png")) {
-    return "image/png";
-  }
-  if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) {
-    return "image/jpeg";
-  }
-  if (lower.endsWith(".gif")) {
-    return "image/gif";
-  }
-  if (lower.endsWith(".webp")) {
-    return "image/webp";
-  }
-  if (lower.endsWith(".csv")) {
-    return "text/csv";
-  }
-  if (lower.endsWith(".json")) {
-    return "application/json";
-  }
-  if (lower.endsWith(".md")) {
-    return "text/markdown";
-  }
-  if (lower.endsWith(".txt")) {
-    return "text/plain";
-  }
-  if (lower.endsWith(".docx")) {
-    return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-  }
-  if (lower.endsWith(".xlsx")) {
-    return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-  }
-  return "application/octet-stream";
+  return mimeFromFileName(name);
 }
 
 const sandboxIdField = z.uuid().describe("The id returned by sandboxCreate.");

@@ -1106,13 +1106,14 @@ export const SKILLS: GeneratedSkill[] = [
   },
   {
     "always": false,
-    "description": "Create PDF, Word and spreadsheet documents. Use when the person asks for a report, invoice, quote, proposal, receipt, letter, contract, meeting minutes, or an Excel file of numbers.",
+    "description": "Create PDF, Word, spreadsheet, PowerPoint and HTML files. Use when the person asks for a report, invoice, quote, proposal, receipt, letter, contract, meeting minutes, an Excel file of numbers, a slide deck, or an HTML mockup.",
     "name": "documents",
     "resources": [],
     "tools": [
       "createPdfDocument",
       "createWordDocument",
       "createSpreadsheet",
+      "createPresentation",
       "sendFile"
     ]
   },

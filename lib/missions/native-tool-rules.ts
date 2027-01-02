@@ -150,6 +150,7 @@ const DRAFT = new Set([
   "createPdfDocument",
   "createWordDocument",
   "createSpreadsheet",
+  "createPresentation",
   // The in-meeting agent posting in that meeting's own chat.
   "send_meeting_chat",
 ]);

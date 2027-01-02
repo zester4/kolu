@@ -78,7 +78,7 @@ function svgChart(
 ): string {
   const width = 480;
   const height = 180;
-  if (block.chart === "donut") {
+  if (block.chart === "donut" || block.chart === "pie") {
     const outer = 70;
     const inner = 42;
     const centre = 90;

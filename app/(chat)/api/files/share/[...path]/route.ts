@@ -1,4 +1,5 @@
 import { get } from "@vercel/blob";
+import { storedFileHeaders } from "@/lib/files/serve-headers";
 import { sharedPathname, verifyShareLink } from "@/lib/files/share-links";
 
 // Serves a stored file to anyone holding a valid, unexpired link made by the
@@ -22,11 +23,11 @@ export async function GET(
       return new Response("Not found", { status: 404 });
     }
     return new Response(result.stream, {
-      headers: {
-        "Cache-Control": "private, max-age=300",
-        "Content-Type": result.blob.contentType,
-        "X-Content-Type-Options": "nosniff",
-      },
+      headers: storedFileHeaders({
+        cacheControl: "private, max-age=300",
+        contentType: result.blob.contentType,
+        fileName: pathname.split("/").pop(),
+      }),
     });
   } catch {
     return new Response("Not found", { status: 404 });

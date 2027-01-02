@@ -1,13 +1,13 @@
 # Files and Composio attachments
 
-Start here if a generated PDF, Word file, spreadsheet, sandbox file, or upload must be emailed or uploaded through a connected app.
+Start here if a generated PDF, Word file, spreadsheet, PowerPoint deck, HTML file, sandbox file, or upload must be emailed or uploaded through a connected app.
 
 ## Where to start
 
 | Area | Code |
 | --- | --- |
 | Stored files and handles | `lib/files/agent-files.ts`, `lib/files/handles.ts` |
-| Document and sendFile tools | `lib/files/document-tools.ts`, `lib/ai/tools/pdf-document.ts`, `lib/ai/tools/office-document.ts`, `lib/ai/tools/send-file.ts` |
+| Document and sendFile tools | `lib/files/document-tools.ts`, `lib/ai/tools/pdf-document.ts`, `lib/ai/tools/office-document.ts`, `lib/ai/tools/powerpoint.ts`, `lib/ai/tools/send-file.ts` |
 | Staging bridge | `lib/composio/stage-files.ts`, `lib/composio/file-schema.ts` |
 | Composio execution | `lib/ai/tools/apps.ts` (`getAppsAgentTools`, `executeAppTool`) |
 | Unattended tools | `lib/missions/native-tools.ts` |
@@ -20,7 +20,7 @@ Every file Yed stores now also returns a stable owner-scoped handle, `file:<path
 
 ## How it works
 
-1. `createPdfDocument`, `createWordDocument`, `createSpreadsheet`, `sendFile`, and `sandboxFileLink` store the bytes and return `handle`.
+1. `createPdfDocument`, `createWordDocument`, `createSpreadsheet`, `createPresentation`, `sendFile`, and `sandboxFileLink` store the bytes and return `handle`.
 2. The model passes that handle in the tool's attachment field.
 3. Chat, mission, recipe, event, timer, autopilot, voice, and meeting app calls all go through `getAppsAgentTools` or `executeAppTool`.
 4. After the approval decision, `stageComposioFiles` runs immediately before the Composio call. It walks `COMPOSIO_MULTI_EXECUTE_TOOL` `tools[].arguments` and direct `session.execute` inputs.

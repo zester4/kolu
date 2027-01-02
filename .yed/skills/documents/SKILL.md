@@ -1,16 +1,17 @@
 ---
 name: documents
-description: Create PDF, Word and spreadsheet documents. Use when the person asks for a report, invoice, quote, proposal, receipt, letter, contract, meeting minutes, or an Excel file of numbers.
+description: Create PDF, Word, spreadsheet, PowerPoint and HTML files. Use when the person asks for a report, invoice, quote, proposal, receipt, letter, contract, meeting minutes, an Excel file of numbers, a slide deck, or an HTML mockup.
 tools:
   - createPdfDocument
   - createWordDocument
   - createSpreadsheet
+  - createPresentation
   - sendFile
 ---
 
 # Documents
 
-Use `createPdfDocument` for a file to keep, print, email or share. Use `createWordDocument` when the person will edit or sign it. Use `createSpreadsheet` for numbers they will sort or sum.
+Use `createPdfDocument` for a file to keep, print, email or share. Use `createWordDocument` when the person will edit or sign it. Use `createSpreadsheet` for numbers they will sort, sum or chart. Use `createPresentation` for a PowerPoint deck. Use `sendFile` with `text/html` for an HTML report, landing mockup or email template; the file is a download, never a page in the app.
 
 ## Preferred input
 
@@ -36,6 +37,14 @@ Pass `markdown` first. Headings, paragraphs, lists, tables, quotes and code beco
 ## Branding and amounts
 
 Use the company's own logo and accent only. Never invent a logo. Write amounts as text, right-align amount columns, and put the total last and strong.
+
+## Spreadsheets and decks
+
+A spreadsheet table may give a formula on a cell or a column. Numeric columns get a totals row with SUM unless `totals` is `average` or `false`. Chart blocks become native Excel charts (`bar`, `column`, `line`, `pie`, `donut`). Text that starts with `=`, `+`, `-` or `@` is stored as text unless it is an intended formula.
+
+A deck uses layouts title, section, bullets, two-column, table, chart, image, quote, stats and closing. Chart slides take `bar`, `column`, `line` or `pie`. Put speaker notes on the slide when the person will present it.
+
+HTML from `sendFile` is a download. Do not tell the person to open it as a page in Yed.
 
 ## After the file exists
 

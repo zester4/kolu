@@ -435,7 +435,7 @@ function wedge(
 
 function drawChart(layout: Layout, block: Extract<Block, { kind: "chart" }>) {
   const { fonts } = layout;
-  const height = block.chart === "donut" ? 150 : 190;
+  const height = block.chart === "donut" || block.chart === "pie" ? 150 : 190;
   layout.ensure(height + 40);
   layout.text(block.title, { colour: INK, font: fonts.sansBold, size: 10 });
   layout.skip(6);
@@ -445,7 +445,11 @@ function drawChart(layout: Layout, block: Extract<Block, { kind: "chart" }>) {
   const plotH = height - 40;
   const plotY = top - height + 26;
 
-  if (block.chart === "bar" || block.chart === "line") {
+  if (
+    block.chart === "bar" ||
+    block.chart === "column" ||
+    block.chart === "line"
+  ) {
     const { top: axisTop, ticks } = niceTicks(
       Math.max(...block.points.map((p) => p.value))
     );
@@ -468,7 +472,7 @@ function drawChart(layout: Layout, block: Extract<Block, { kind: "chart" }>) {
         });
       }
     });
-    if (block.chart === "bar") {
+    if (block.chart === "bar" || block.chart === "column") {
       // Positions come from the shared geometry; heights are scaled to the gridded axis.
       const bars = barGeometry(block.points, plotW, plotH);
       layout.draw((page) => {

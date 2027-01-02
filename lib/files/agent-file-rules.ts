@@ -1,12 +1,16 @@
 // Rules for files the agent creates and sends. Pure, so they can be tested directly.
-// The formats are deliberately narrow: text the person can open anywhere, and PDF.
-// HTML is left out, because a file served from storage should never run in a browser.
+// HTML may be stored, but a stored HTML file must never execute in our origin.
+// Serve it only as a download (Content-Disposition: attachment and
+// X-Content-Type-Options: nosniff). Any inline preview belongs in a sandboxed
+// iframe without allow-same-origin, with a strict CSP, or on a separate origin.
 
 export const MAX_AGENT_FILE_BYTES = 10 * 1024 * 1024;
 
 export const AGENT_FILE_TYPES = {
   "application/json": ".json",
   "application/pdf": ".pdf",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation":
+    ".pptx",
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": ".xlsx",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
     ".docx",
@@ -15,6 +19,7 @@ export const AGENT_FILE_TYPES = {
   "image/png": ".png",
   "image/webp": ".webp",
   "text/csv": ".csv",
+  "text/html": ".html",
   "text/markdown": ".md",
   "text/plain": ".txt",
 } as const;
@@ -31,7 +36,24 @@ export function extensionFor(mediaType: AgentFileMediaType): string {
   return AGENT_FILE_TYPES[mediaType];
 }
 
-// Binary formats (PDF and images) travel as base64; the rest are text.
+export function mimeFromFileName(name: string): string {
+  const lower = name.toLowerCase();
+  if (lower.endsWith(".jpeg")) {
+    return "image/jpeg";
+  }
+  for (const [mediaType, extension] of Object.entries(AGENT_FILE_TYPES)) {
+    if (lower.endsWith(extension)) {
+      return mediaType;
+    }
+  }
+  return "application/octet-stream";
+}
+
+export function isHtmlMediaType(mediaType: string): boolean {
+  return mediaType.toLowerCase().split(";")[0]?.trim() === "text/html";
+}
+
+// Binary formats (PDF, Office files and images) travel as base64; the rest are text.
 export function isBinaryAgentFile(mediaType: AgentFileMediaType): boolean {
   return (
     mediaType === "application/pdf" ||
@@ -39,6 +61,8 @@ export function isBinaryAgentFile(mediaType: AgentFileMediaType): boolean {
       "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ||
     mediaType ===
       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" ||
+    mediaType ===
+      "application/vnd.openxmlformats-officedocument.presentationml.presentation" ||
     mediaType.startsWith("image/")
   );
 }
@@ -70,7 +94,7 @@ export function decodeAgentFileContent(input: {
   mediaType: AgentFileMediaType;
 }): Buffer {
   if (isBinaryAgentFile(input.mediaType) && input.encoding !== "base64") {
-    throw new Error("PDF and image files must be sent as base64.");
+    throw new Error("PDF, Office and image files must be sent as base64.");
   }
   const data =
     input.encoding === "base64"
