@@ -121,6 +121,7 @@ Both hosts:
 Vercel:
 
 - [ ] Provider webhooks point at `PUBLIC_API_BASE_URL`, not Railway
+- [ ] Resend email webhook is `https://YOUR_DOMAIN/api/webhooks/resend`, with `RESEND_WEBHOOK_SECRET` on Vercel
 - [ ] Slack Interactivity Request URL is `https://YOUR_DOMAIN/api/webhooks/slack`
 - [ ] Telegram webhook includes `callback_query` and `message_reaction` (startup and channel status repair this)
 - [ ] `WORKFLOW_TARGET_WORLD` and `WORKFLOW_POSTGRES_URL` are unset

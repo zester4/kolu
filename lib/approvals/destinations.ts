@@ -82,5 +82,8 @@ export function deliveryWherePosted(
   if (channel.provider === "imessage") {
     return "iMessage";
   }
+  if (channel.provider === "email") {
+    return "email";
+  }
   return "your channel";
 }

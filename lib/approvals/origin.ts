@@ -7,6 +7,7 @@ export const APPROVAL_SURFACES = [
   "slack",
   "whatsapp",
   "imessage",
+  "email",
   "meeting",
   "call",
   "mission",
@@ -153,6 +154,9 @@ export function originLabel(origin: ApprovalOrigin | null): string {
   }
   if (origin.surface === "imessage") {
     return "iMessage";
+  }
+  if (origin.surface === "email") {
+    return "Email";
   }
   if (origin.surface === "meeting") {
     return "Meeting";

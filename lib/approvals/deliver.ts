@@ -40,20 +40,26 @@ async function postChannelCard(
   threadId: string
 ): Promise<{ messageId?: string }> {
   const { channelBot } = await import("@/lib/channels/bot");
-  const { buildApprovalCard } = await import("@/lib/channels/approval-card");
-  const card = buildApprovalCard(
-    approval.id,
-    approval.summary,
-    approval.reason,
-    approval.payload
+  const { providerForThreadId } = await import("@/lib/channels/providers");
+  const { buildApprovalCard, buildEmailApprovalCard } = await import(
+    "@/lib/channels/approval-card"
   );
+  const provider = providerForThreadId(threadId);
+  const card =
+    provider === "email"
+      ? buildEmailApprovalCard(approval)
+      : buildApprovalCard(
+          approval.id,
+          approval.summary,
+          approval.reason,
+          approval.payload
+        );
   const sent = await channelBot.thread(threadId).post(card);
   const messageId =
     sent && typeof sent === "object" && "id" in sent
       ? String((sent as { id: unknown }).id)
       : undefined;
-  const [provider] = threadId.split(":");
-  if (provider === "whatsapp" || provider === "photon") {
+  if (provider === "whatsapp" || provider === "imessage") {
     await channelBot
       .thread(threadId)
       .post(approvalCodeHint(approval.id))
@@ -121,7 +127,9 @@ export async function deliverApprovalCard(
   const preferred = await getPreferredChannelForUser(approval.userId);
   const destinations = approvalDestinations({
     origin,
-    preferred: preferred?.threadId ? { threadId: preferred.threadId } : null,
+    preferred: preferred?.threadId
+      ? { provider: preferred.provider, threadId: preferred.threadId }
+      : null,
   });
   const previous = parseApprovalDeliveries(approval.deliveries);
   const deliveries: ApprovalDelivery[] = [];

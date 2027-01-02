@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { approvalDestinations } from "@/lib/approvals/destinations";
+import {
+  approvalDestinations,
+  deliveryWherePosted,
+} from "@/lib/approvals/destinations";
 
 describe("approval destinations", () => {
   it("posts to the origin thread and the preferred channel when they differ", () => {
@@ -43,6 +46,26 @@ describe("approval destinations", () => {
       destinations.map((item) => item.destination),
       ["telegram:owner"]
     );
+  });
+
+  it("posts an email-origin approval to the email thread", () => {
+    const destinations = approvalDestinations({
+      origin: {
+        provider: "email",
+        surface: "email",
+        threadId: "resend:owner@example.com",
+      },
+      preferred: null,
+    });
+    assert.deepEqual(destinations, [
+      {
+        destination: "resend:owner@example.com",
+        kind: "channel",
+        provider: "email",
+        threadId: "resend:owner@example.com",
+      },
+    ]);
+    assert.equal(deliveryWherePosted(destinations), "email");
   });
 
   it("falls back to the web chat when no channel applies", () => {

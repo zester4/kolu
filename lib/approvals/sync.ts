@@ -58,6 +58,8 @@ async function syncOne(
         await channelBot.thread(delivery.threadId).post(text);
       }
     } else if (delivery.threadId) {
+      // WhatsApp, iMessage, and email cannot edit a delivered card, so the
+      // result is a short follow-up on the same thread.
       await channelBot.thread(delivery.threadId).post(text);
     } else if (delivery.destination.startsWith("web:")) {
       const origin = parseApprovalOrigin(approval.origin);

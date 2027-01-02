@@ -2,12 +2,8 @@ import "server-only";
 
 import type { ActionEvent } from "chat";
 import { parseSignedApprovalAction } from "@/lib/approvals/callback-sign";
-import {
-  approvalShortCode,
-  parseApprovalCode,
-} from "@/lib/approvals/codes";
+import { approvalShortCode, parseApprovalCode } from "@/lib/approvals/codes";
 import { syncApprovalDeliveries } from "@/lib/approvals/sync";
-import { appUrl } from "@/lib/auth/app-url";
 import {
   canDecideFromChannel,
   decisionReply,
@@ -30,40 +26,6 @@ export async function postApprovalCard(
   const { deliverApprovalCard } = await import("@/lib/approvals/deliver");
   const result = await deliverApprovalCard(approval.id);
   return result.deliveries.some((item) => item.status === "sent");
-}
-
-export function buildEmailApprovalCard(approval: MissionApproval) {
-  const code = emailApprovalShortCode(approval.id);
-  const href = appUrl("/missions");
-  return {
-    card: {
-      children: [
-        {
-          content:
-            approval.summary || "An action is waiting for your decision.",
-          type: "text" as const,
-        },
-        { type: "divider" as const },
-        {
-          children: [
-            {
-              label: "Review in Yed",
-              type: "link-button" as const,
-              url: href,
-            },
-          ],
-          type: "actions" as const,
-        },
-        {
-          content: `Reply APPROVE ${code} or REJECT ${code}.`,
-          type: "text" as const,
-        },
-      ],
-      title: "Approval needed",
-      type: "card" as const,
-    },
-    fallbackText: `Approval needed. Reply APPROVE ${code} or REJECT ${code}. ${href}`,
-  };
 }
 
 async function decideFromOwner(input: {

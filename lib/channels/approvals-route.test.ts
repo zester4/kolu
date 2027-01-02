@@ -13,6 +13,14 @@ describe("channel approval routing", () => {
     const bot = readFileSync(new URL("./bot.ts", import.meta.url), "utf8");
     assert.match(bot, /handleApprovalAction/);
     assert.match(bot, /handleApprovalCodeMessage/);
+    assert.match(bot, /provider === "email"/);
+    assert.match(source, /handleEmailApprovalReply/);
+    assert.match(source, /parseEmailApprovalReply/);
+    const card = readFileSync(
+      new URL("./approval-card.ts", import.meta.url),
+      "utf8"
+    );
+    assert.match(card, /buildEmailApprovalCard/);
   });
 
   it("registers Slack interactivity on the same webhook path", () => {
