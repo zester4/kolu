@@ -6,7 +6,9 @@ import {
   discordGatewayFallbackTarget,
   discordGatewayQstashEnabled,
   discordWebhookUrl,
+  runDiscordGatewayLeaderLoop,
   shouldRunPersistentDiscordGateway,
+  stopDiscordGatewayListener,
 } from "@/lib/channels/discord-gateway";
 import {
   createMemoryDiscordGatewayLockStore,
@@ -106,6 +108,26 @@ describe("leader lock", () => {
     now += DISCORD_GATEWAY_LOCK_TTL_MS + 1;
     assert.equal(
       await store.acquire("replica-a", DISCORD_GATEWAY_LOCK_TTL_MS),
+      true
+    );
+  });
+
+  it("releases the leader lock when the process is asked to stop", async () => {
+    process.env.PUBLIC_API_BASE_URL = "https://yed.example.com";
+    const store = createMemoryDiscordGatewayLockStore();
+    const loop = runDiscordGatewayLeaderLoop(store);
+    await new Promise((resolve) => {
+      setTimeout(resolve, 20);
+    });
+    await stopDiscordGatewayListener();
+    await Promise.race([
+      loop,
+      new Promise((_, reject) => {
+        setTimeout(() => reject(new Error("leader loop did not stop")), 1000);
+      }),
+    ]);
+    assert.equal(
+      await store.acquire("replica-b", DISCORD_GATEWAY_LOCK_TTL_MS),
       true
     );
   });

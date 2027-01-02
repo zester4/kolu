@@ -177,6 +177,36 @@ export async function runDiscordGatewayFallbackListener(): Promise<Response> {
   );
 }
 
+let leaderHalt: AbortController | null = null;
+let sliceAbort: AbortController | null = null;
+let leaderOwner: string | null = null;
+let leaderStore: DiscordGatewayLockStore | null = null;
+let shutdownInstalled = false;
+
+export async function stopDiscordGatewayListener(): Promise<void> {
+  leaderHalt?.abort();
+  sliceAbort?.abort();
+  if (leaderStore && leaderOwner) {
+    await leaderStore.release(leaderOwner);
+  }
+}
+
+function installDiscordGatewayShutdown(): void {
+  if (shutdownInstalled) {
+    return;
+  }
+  shutdownInstalled = true;
+  const stop = () => {
+    stopDiscordGatewayListener().catch((error: unknown) => {
+      console.error("[discord-gateway] shutdown failed", {
+        errorName: error instanceof Error ? error.name : "UnknownError",
+      });
+    });
+  };
+  process.once("SIGTERM", stop);
+  process.once("SIGINT", stop);
+}
+
 export async function runDiscordGatewayLeaderLoop(
   store: DiscordGatewayLockStore
 ): Promise<void> {
@@ -190,6 +220,10 @@ export async function runDiscordGatewayLeaderLoop(
   }
 
   const halt = new AbortController();
+  leaderHalt = halt;
+  leaderOwner = owner;
+  leaderStore = store;
+  installDiscordGatewayShutdown();
   while (!halt.signal.aborted) {
     // The leader loop is sequential on purpose: one Gateway session at a time.
     // biome-ignore lint/performance/noAwaitInLoops: one Gateway session at a time
@@ -201,6 +235,7 @@ export async function runDiscordGatewayLeaderLoop(
     }
 
     const abort = new AbortController();
+    sliceAbort = abort;
     const heartbeat = setInterval(() => {
       store
         .refresh(owner, DISCORD_GATEWAY_LOCK_TTL_MS)
@@ -230,9 +265,18 @@ export async function runDiscordGatewayLeaderLoop(
       });
     } finally {
       clearInterval(heartbeat);
+      sliceAbort = null;
       await store.release(owner);
     }
+    if (halt.signal.aborted) {
+      break;
+    }
     await sleep(1000);
+  }
+  if (leaderOwner === owner) {
+    leaderOwner = null;
+    leaderStore = null;
+    leaderHalt = null;
   }
 }
 

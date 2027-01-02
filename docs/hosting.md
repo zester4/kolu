@@ -52,6 +52,6 @@ Both hosts: `AUTH_SECRET`, `POSTGRES_URL`, `AI_GATEWAY_API_KEY`, QStash token an
 
 Vercel only needs the Workflow runtime that Vercel provides. Do not add `WORKFLOW_TARGET_WORLD` or `WORKFLOW_POSTGRES_URL`. Discord on Vercel: `DISCORD_BOT_TOKEN`, `DISCORD_PUBLIC_KEY`, `DISCORD_APPLICATION_ID`, `REDIS_URL`. Vercel does not hold the Gateway.
 
-Railway does not start Vercel Workflow. It still needs the same commit as Vercel so mission Telegram notices match. Discord on Railway: the same three Discord variables, `REDIS_URL`, and `PUBLIC_API_BASE_URL` so forwarded events reach Vercel. Optional `DISCORD_GATEWAY_QSTASH=1` turns on the QStash fallback listener. Optional `CRON_SECRET` authorizes that fallback route.
+Railway does not start Vercel Workflow. It still needs the same commit as Vercel so mission Telegram notices match. Railway starts with `pnpm start`. That loads `instrumentation.ts`, which starts the Discord Gateway listener when Discord env is set. On SIGTERM the listener releases the Redis leader lock. Discord on Railway: `DISCORD_BOT_TOKEN`, `DISCORD_PUBLIC_KEY`, `DISCORD_APPLICATION_ID`, `REDIS_URL`, and `PUBLIC_API_BASE_URL` so forwarded events reach Vercel. Optional `DISCORD_GATEWAY_QSTASH=1` turns on the QStash fallback listener. Optional `CRON_SECRET` authorizes that fallback route. Optional `DISCORD_MENTION_ROLE_IDS`, `DISCORD_RESPOND_TO_CHANNEL_IDS`, and `DISCORD_API_URL` are read by the adapter on both hosts.
 
 Optional: `EXTERNAL_FETCH_TIMEOUT_MS` (default 15000) bounds Telegram, Discord, Composio HTTP, and Composio tool execution.

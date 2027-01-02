@@ -329,6 +329,9 @@ importers:
       diff-match-patch:
         specifier: ^1.0.5
         version: 1.0.5
+      discord.js:
+        specifier: 14.29.0
+        version: 14.29.0(bufferutil@4.0.9)
       docx:
         specifier: ^9.18.0
         version: 9.18.0

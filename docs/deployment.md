@@ -31,7 +31,7 @@ A single-host deploy should set `QSTASH_WORKER_BASE_URL` to the same public orig
 
 To run heavy QStash and Upstash Workflow work on Railway while the UI, live chat, and Vercel Workflow stay on Vercel:
 
-1. Deploy the same repository to Railway. Build with `pnpm build` and start with `pnpm start`. Railway sets `PORT`. Use Node 22 and pnpm 12.17.0.
+1. Deploy the same repository to Railway. Build with `pnpm build` and start with `pnpm start`. Railway sets `PORT`. Use Node 22 and pnpm 12.17.0. `pnpm start` runs `next start`, which loads `instrumentation.ts`. When Discord env is set, that boot path starts the persistent Gateway listener and releases its Redis leader lock on SIGTERM.
 2. Give Railway the same `POSTGRES_URL`, Redis, QStash keys, `AI_GATEWAY_API_KEY`, and the other production secrets the worker routes need. `pnpm build` applies migrations, so `POSTGRES_URL` must be present at build time.
 3. Set `PUBLIC_API_BASE_URL` on both deployments to the Vercel production origin.
 4. Set `QSTASH_WORKER_BASE_URL` on both deployments to the Railway public HTTPS origin, with no trailing slash.

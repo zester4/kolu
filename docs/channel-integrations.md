@@ -73,9 +73,10 @@ The QStash 10-minute listener is off by default. Set `DISCORD_GATEWAY_QSTASH=1` 
 Requirements and checks:
 
 - Vercel needs `DISCORD_BOT_TOKEN`, `DISCORD_PUBLIC_KEY`, `DISCORD_APPLICATION_ID`, `REDIS_URL`, and `PUBLIC_API_BASE_URL`.
-- Railway needs the same Discord variables and `REDIS_URL` so it can open the Gateway and forward events. `PUBLIC_API_BASE_URL` stays the Vercel origin.
+- Railway needs the same Discord variables and `REDIS_URL` so it can open the Gateway and forward events. `PUBLIC_API_BASE_URL` stays the Vercel origin. Railway starts with `pnpm start`, which loads `instrumentation.ts` and the persistent listener.
+- Optional on both hosts: `DISCORD_MENTION_ROLE_IDS`, `DISCORD_RESPOND_TO_CHANNEL_IDS`, `DISCORD_API_URL`. Optional fallback: `DISCORD_GATEWAY_QSTASH=1` and `CRON_SECRET`.
 - Settings → Channels shows the bot name when Discord accepts the token.
-- Confirm Railway logs show `[discord-gateway] listener started` with `"mode":"persistent"`.
+- Confirm Railway logs show `[discord-gateway] listener started` with `"mode":"persistent"`. On SIGTERM the process releases the Redis leader lock so another replica can take over.
 
 Then, in Yed, open **Settings → Channels**, generate a code for Discord, and send `link CODE` or `/link CODE` in a direct message with the bot. Linking happens only in a DM. In a server channel, the bot answers when it is mentioned, and only for people who are already linked. Approval cards with private details stay in the DM. Messages over 2,000 characters are sent as several Discord messages, in order, and fenced code stays intact. Files up to Discord's 20 MiB default upload limit go as attachments.
 
