@@ -15,6 +15,8 @@ export function approvalActionId(
 }
 
 // Reads a button id back to its decision and approval, or null for any other button.
+// Signed ids are preferred. Unsigned legacy ids still parse so a card posted
+// before this change can be decided by the linked owner.
 export function parseApprovalAction(
   actionId: string
 ): { approvalId: string; decision: ApprovalDecision } | null {

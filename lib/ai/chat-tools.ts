@@ -50,6 +50,7 @@ import { updateDocument } from "@/lib/ai/tools/update-document";
 import { renderChart, renderDiagram } from "@/lib/ai/tools/visualizations";
 import { createVoiceCallTools } from "@/lib/ai/tools/voice-calls";
 import { createWebTools } from "@/lib/ai/tools/web";
+import { originFromChatContext } from "@/lib/approvals/origin";
 import { withStoredFileRefs } from "@/lib/files/body-files";
 import { createDocumentFileTools } from "@/lib/files/document-tools";
 import { forgeEnabled } from "@/lib/forge/sdk";
@@ -68,10 +69,15 @@ export type ChatToolContext = {
   // event tools the channel agent has, on top of the chat tools.
   channel?: boolean;
   channelThreadId?: string;
+  // True when the channel turn is a group or channel, not a private DM.
+  group?: boolean;
   // Current system instructions, including any pre-loaded skill body.
   // Durable runs pass preloadedSkillSlug instead of the full prompt.
   instructions?: string;
   preloadedSkillSlug?: string | null;
+  // Channel provider and thread for the current turn, set by the server.
+  provider?: string;
+  threadId?: string;
   includeChusky: boolean;
   modelId: string;
   providerOptions: SubagentProviderOptions;
@@ -96,13 +102,14 @@ export function buildChatTools({
 }): ToolSet {
   const { chatId, modelId, providerOptions, supportsTools, timeZone, userId } =
     context;
+  const origin = originFromChatContext(context);
 
   const tools: ToolSet = {
     createDocument: createDocument({ dataStream, modelId, session }),
     ...createDocumentFileTools({ dataStream, userId }),
     editDocument: editDocument({ dataStream, session }),
     sheetSetCells: sheetSetCells({ dataStream, session }),
-    ...createKnowledgeTools(userId),
+    ...createKnowledgeTools(userId, origin),
     ...createConversationTools(userId),
     ...createAutopilotTools(userId),
     askQuestionnaire: askQuestionnaireTool,
@@ -113,7 +120,7 @@ export function buildChatTools({
     read_skill_resource: readSkillResourceTool,
     ...createDashboardTools(userId),
     ...createPageTools(),
-    ...createApprovalTools(userId),
+    ...createApprovalTools(userId, null, origin),
     ...createFollowupTools(userId),
     ...createOwnerNotifyTools(userId),
     ...createBusinessTools(userId, timeZone),

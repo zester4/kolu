@@ -1,97 +1,59 @@
 import "server-only";
 
-import type { ActionEvent, Thread } from "chat";
-import { appUrl } from "@/lib/auth/app-url";
-import { buildApprovalCard } from "@/lib/channels/approval-card";
+import type { ActionEvent } from "chat";
+import { parseSignedApprovalAction } from "@/lib/approvals/callback-sign";
+import { approvalShortCode, parseApprovalCode } from "@/lib/approvals/codes";
+import { syncApprovalDeliveries } from "@/lib/approvals/sync";
 import {
   canDecideFromChannel,
   decisionReply,
-  parseApprovalAction,
 } from "@/lib/channels/approval-message";
 import { findChannelConnection } from "@/lib/channels/connections";
 import { isDiscordGuildThreadId } from "@/lib/channels/discord-ids";
-import { approvalShortCode } from "@/lib/channels/email-inbound";
+import {
+  approvalShortCode as emailApprovalShortCode,
+  parseEmailApprovalReply,
+} from "@/lib/channels/email-inbound";
 import { providerForThreadId } from "@/lib/channels/providers";
 import type { MissionApproval } from "@/lib/db/schema";
 import { decideMissionApproval } from "@/lib/missions/service";
 import { getApproval, listPendingApprovals } from "@/lib/missions/store";
 
-// An approval shows in the owner's preferred channel as a card with Approve and Decline. A press is
-// decided by the same function as the chat and the Missions page, so every surface agrees.
-
-// Posts the card for a newly created approval. A failed post never fails the run that asked for it;
-// the approval is still on the chat and Missions pages.
+// Posts the card for a newly created approval. Delivery is owned by the
+// dispatcher; this helper stays for reminders that already have a row.
 export async function postApprovalCard(
   approval: MissionApproval
 ): Promise<boolean> {
-  try {
-    const { getPreferredChannelForUser, channelBot } = await import(
-      "@/lib/channels/bot"
-    );
-    const preferred = await getPreferredChannelForUser(approval.userId);
-    if (!preferred?.threadId) {
-      return false;
-    }
-    const thread = channelBot.thread(preferred.threadId);
-    if (isDiscordGuildThreadId(preferred.threadId)) {
-      await thread.post(
-        "An approval is waiting. Open Yed, or the direct message with this bot, to decide."
-      );
-      return true;
-    }
-    if (providerForThreadId(preferred.threadId) === "email") {
-      await thread.post(buildEmailApprovalCard(approval));
-      return true;
-    }
-    await thread.post(
-      buildApprovalCard(
-        approval.id,
-        approval.summary,
-        approval.reason,
-        approval.payload
-      )
-    );
-    return true;
-  } catch (error) {
-    console.error("[approvals] Unable to post the approval to the channel", {
-      errorName: error instanceof Error ? error.name : "UnknownError",
-    });
-    return false;
-  }
+  const { deliverApprovalCard } = await import("@/lib/approvals/deliver");
+  const result = await deliverApprovalCard(approval.id);
+  return result.deliveries.some((item) => item.status === "sent");
 }
 
-function buildEmailApprovalCard(approval: MissionApproval) {
-  const code = approvalShortCode(approval.id);
-  const href = appUrl("/missions");
-  return {
-    card: {
-      children: [
-        {
-          content:
-            approval.summary || "An action is waiting for your decision.",
-          type: "text" as const,
-        },
-        { type: "divider" as const },
-        {
-          children: [
-            {
-              label: "Review in Yed",
-              type: "link-button" as const,
-              url: href,
-            },
-          ],
-          type: "actions" as const,
-        },
-        {
-          content: `Reply APPROVE ${code} or REJECT ${code}.`,
-          type: "text" as const,
-        },
-      ],
-      title: "Approval needed",
-      type: "card" as const,
-    },
-    fallbackText: `Approval needed. Reply APPROVE ${code} or REJECT ${code}. ${href}`,
-  };
+async function decideFromOwner(input: {
+  approval: MissionApproval;
+  decision: "approved" | "rejected";
+}): Promise<string> {
+  const decided = await decideMissionApproval({
+    approvalId: input.approval.id,
+    decision: input.decision,
+  });
+  const current = (await getApproval(input.approval.id)) ?? input.approval;
+  await syncApprovalDeliveries(current).catch(() => undefined);
+  if (!decided) {
+    return decisionReply({
+      kind: "already-decided",
+      status: current.status,
+    });
+  }
+  return decisionReply({
+    carriedOut:
+      "carriedOut" in decided
+        ? (decided as { carriedOut?: boolean }).carriedOut
+        : undefined,
+    decision: input.decision,
+    kind: "decided",
+    note: decided.decisionNote ?? undefined,
+  });
 }
 
 export async function handleEmailApprovalReply({
@@ -102,12 +64,12 @@ export async function handleEmailApprovalReply({
 }: {
   code: string;
   decision: "approved" | "rejected";
-  thread: Thread;
+  thread: { post: (text: string) => Promise<unknown> };
   userId: string;
 }): Promise<void> {
   const pending = await listPendingApprovals(userId);
   const matches = pending.filter(
-    (row) => approvalShortCode(row.id) === code.toUpperCase()
+    (row) => emailApprovalShortCode(row.id) === code.toUpperCase()
   );
   const approval = matches.length === 1 ? matches.at(0) : undefined;
   if (!approval) {
@@ -122,36 +84,17 @@ export async function handleEmailApprovalReply({
     await thread.post(decisionReply({ kind: "not-owner" }));
     return;
   }
-  const decided = await decideMissionApproval({
-    approvalId: approval.id,
-    decision,
-  });
-  if (!decided) {
-    const current = await getApproval(approval.id);
-    await thread.post(
-      decisionReply({
-        kind: "already-decided",
-        status: current?.status ?? "decided",
-      })
-    );
-    return;
-  }
   await thread.post(
-    decisionReply({
-      carriedOut:
-        "carriedOut" in decided
-          ? (decided as { carriedOut?: boolean }).carriedOut
-          : undefined,
+    await decideFromOwner({
+      approval,
       decision,
-      kind: "decided",
-      note: decided.decisionNote ?? undefined,
     })
   );
 }
 
-// A button press from a channel. Only the linked owner can decide; the answer is posted in the thread.
+// A button press from a channel. Only the linked owner can decide.
 export async function handleApprovalAction(event: ActionEvent): Promise<void> {
-  const parsed = parseApprovalAction(event.actionId);
+  const parsed = parseSignedApprovalAction(event.actionId);
   if (!parsed) {
     return;
   }
@@ -185,29 +128,10 @@ export async function handleApprovalAction(event: ActionEvent): Promise<void> {
       );
       return;
     }
-    const decided = await decideMissionApproval({
-      approvalId: approval.id,
-      decision: parsed.decision,
-    });
-    if (!decided) {
-      const current = await getApproval(approval.id);
-      await reply(
-        decisionReply({
-          kind: "already-decided",
-          status: current?.status ?? "decided",
-        })
-      );
-      return;
-    }
     await reply(
-      decisionReply({
-        carriedOut:
-          "carriedOut" in decided
-            ? (decided as { carriedOut?: boolean }).carriedOut
-            : undefined,
+      await decideFromOwner({
+        approval,
         decision: parsed.decision,
-        kind: "decided",
-        note: decided.decisionNote ?? undefined,
       })
     );
   } catch (error) {
@@ -221,4 +145,57 @@ export async function handleApprovalAction(event: ActionEvent): Promise<void> {
       "Something went wrong deciding this approval. Try again from the Missions page."
     );
   }
+}
+
+// WhatsApp, iMessage, and email decide with a reply code. Returns true
+// when the message was a decision and should not reach the agent.
+export async function handleApprovalCodeMessage(input: {
+  provider: string;
+  text: string;
+  thread: { post: (text: string) => Promise<unknown> };
+  userId: string;
+}): Promise<boolean> {
+  if (input.provider === "email") {
+    const parsed = parseEmailApprovalReply(input.text);
+    if (!parsed) {
+      return false;
+    }
+    await handleEmailApprovalReply({
+      code: parsed.code,
+      decision: parsed.decision,
+      thread: input.thread,
+      userId: input.userId,
+    });
+    return true;
+  }
+  if (input.provider !== "whatsapp" && input.provider !== "imessage") {
+    return false;
+  }
+  const parsed = parseApprovalCode(input.text);
+  if (!parsed) {
+    return false;
+  }
+  const pending = await listPendingApprovals(input.userId);
+  const matches = pending.filter(
+    (row) => approvalShortCode(row.id) === parsed.code
+  );
+  if (matches.length !== 1) {
+    await input.thread.post(
+      matches.length === 0
+        ? "No waiting approval has that code."
+        : "More than one approval has that code. Decide it on the Missions page."
+    );
+    return true;
+  }
+  const [approval] = matches;
+  if (!approval) {
+    return true;
+  }
+  await input.thread.post(
+    await decideFromOwner({
+      approval,
+      decision: parsed.decision,
+    })
+  );
+  return true;
 }

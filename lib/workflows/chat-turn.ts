@@ -151,14 +151,20 @@ export async function durableChatTurn(input: DurableChatInput) {
   await persistDurableReplyStep({
     chatId: input.context.chatId,
     failureText,
+    group: input.context.group,
     messageId: input.assistantMessageId,
+    provider: input.context.provider,
     runId: workflowRunId,
     status,
+    threadId: input.context.threadId ?? input.context.channelThreadId,
     turnId: input.turnId,
   });
   if (input.context.channel && input.context.channelThreadId) {
     await deliverChannelReplyStep({
       assistantMessageId: input.assistantMessageId,
+      chatId: input.context.chatId,
+      group: input.context.group,
+      provider: input.context.provider,
       threadId: input.context.channelThreadId,
       userId: input.context.userId,
     });

@@ -82,7 +82,6 @@ import {
   emailPlainBody,
   ignoreInboundEmail,
   normalizeEmailAddress,
-  parseEmailApprovalReply,
   parseEmailLinkCommand,
   senderAuthVerdict,
   stripQuotedHistory,
@@ -493,18 +492,21 @@ async function handleChannelMessage(
     return;
   }
 
-  if (provider === "email") {
-    const approvalReply = parseEmailApprovalReply(inboundText);
-    if (approvalReply) {
-      const { handleEmailApprovalReply } = await import(
-        "@/lib/channels/approvals"
-      );
-      await handleEmailApprovalReply({
-        code: approvalReply.code,
-        decision: approvalReply.decision,
-        thread,
-        userId: existing.userId,
-      });
+  if (
+    provider === "email" ||
+    provider === "whatsapp" ||
+    provider === "imessage"
+  ) {
+    const { handleApprovalCodeMessage } = await import(
+      "@/lib/channels/approvals"
+    );
+    const decided = await handleApprovalCodeMessage({
+      provider,
+      text: inboundText,
+      thread,
+      userId: existing.userId,
+    });
+    if (decided) {
       return;
     }
   }
@@ -634,8 +636,10 @@ async function handleChannelMessage(
     const turnInput: ChannelTurnInput = {
       assistantMessageId,
       chatId,
+      group: !thread.channel.isDM,
       instructions,
       messages: prompt,
+      provider: provider ?? undefined,
       threadId: thread.id,
       turnId,
       userId: existing.userId,
@@ -758,6 +762,21 @@ async function runLegacyChannelTurn(
     ...skillTools,
     ...(await gateBackgroundTools(externalAgentTools(input.userId), {
       chatId: input.chatId,
+      origin: {
+        chatId: input.chatId,
+        group: input.group,
+        provider: input.provider,
+        surface:
+          input.provider === "telegram" ||
+          input.provider === "slack" ||
+          input.provider === "whatsapp" ||
+          input.provider === "imessage" ||
+          input.provider === "discord" ||
+          input.provider === "email"
+            ? input.provider
+            : "web",
+        threadId: input.threadId,
+      },
       surface: "channel",
       userId: input.userId,
       userRequest: input.messages
@@ -1010,6 +1029,8 @@ channelBot.onSubscribedMessage((thread, incoming) =>
 // and the Missions page, and only the owner can decide it.
 channelBot.onAction(async (event) => {
   const { handleApprovalAction } = await import("@/lib/channels/approvals");
+  // Slack needs a response within 3 seconds. The webhook route already
+  // acknowledges through waitUntil; the decision still runs here.
   await handleApprovalAction(event);
 });
 
@@ -1184,7 +1205,10 @@ async function sendWhatsAppTemplateUpdate(threadId: string, text: string) {
 
 export async function getPreferredChannelForUser(userId: string) {
   const [preferred] = await db
-    .select({ threadId: channelConnection.threadId })
+    .select({
+      provider: channelConnection.provider,
+      threadId: channelConnection.threadId,
+    })
     .from(channelConnection)
     .where(
       and(

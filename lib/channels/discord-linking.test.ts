@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
-  approvalActionId,
-  canDecideFromChannel,
-  parseApprovalAction,
-} from "@/lib/channels/approval-message";
+  parseSignedApprovalAction,
+  signApprovalAction,
+} from "@/lib/approvals/callback-sign";
+import { canDecideFromChannel } from "@/lib/channels/approval-message";
 import {
   isDiscordDmThreadId,
   isDiscordGuildThreadId,
@@ -40,18 +40,21 @@ describe("Discord linking", () => {
 });
 
 describe("Discord approval buttons", () => {
-  it("round-trips Approve and Decline ids that fit Discord custom_id", () => {
-    const approve = approvalActionId("approved", APPROVAL_ID);
-    const decline = approvalActionId("rejected", APPROVAL_ID);
+  it("round-trips HMAC-signed Approve and Decline ids that fit Discord custom_id", () => {
+    const secret = "test-approval-secret";
+    const approve = signApprovalAction("approved", APPROVAL_ID, secret);
+    const decline = signApprovalAction("rejected", APPROVAL_ID, secret);
     assert.ok(approve.length <= 100);
     assert.ok(decline.length <= 100);
-    assert.deepEqual(parseApprovalAction(approve), {
+    assert.deepEqual(parseSignedApprovalAction(approve, secret), {
       approvalId: APPROVAL_ID,
       decision: "approved",
+      signed: true,
     });
-    assert.deepEqual(parseApprovalAction(decline), {
+    assert.deepEqual(parseSignedApprovalAction(decline, secret), {
       approvalId: APPROVAL_ID,
       decision: "rejected",
+      signed: true,
     });
   });
 

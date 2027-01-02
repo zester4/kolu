@@ -18,6 +18,7 @@ export const PUBLIC_WEBHOOK_ROUTES = [
   "/api/webhooks/photon",
   "/api/webhooks/polar",
   "/api/agent/daily-check",
+  "/api/approvals/deliver",
   "/api/missions/watchdog",
   "/api/voice/numbers/billing",
   "/api/billing/charges/retry",

@@ -20,6 +20,10 @@ export async function register() {
       "[workflow] this host is not the Vercel Workflow runtime. Chat, event, and recipe starts must land on PUBLIC_API_BASE_URL. Local World is refused here."
     );
   }
+  const { getChannelStatus } = await import("@/lib/channels/status");
+  await getChannelStatus().catch(() => undefined);
+  const { healApprovedApprovals } = await import("@/lib/approvals/heal");
+  await healApprovedApprovals().catch(() => undefined);
   const { canRegisterQstashSchedules } = await import("@/lib/qstash/origin");
   if (!canRegisterQstashSchedules()) {
     console.warn(

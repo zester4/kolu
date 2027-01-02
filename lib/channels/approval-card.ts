@@ -1,5 +1,8 @@
 import { Actions, Button, Card, CardText } from "chat";
-import { approvalActionId } from "@/lib/channels/approval-message";
+import { signApprovalAction } from "@/lib/approvals/callback-sign";
+import { appUrl } from "@/lib/auth/app-url";
+import { approvalShortCode } from "@/lib/channels/email-inbound";
+import type { MissionApproval } from "@/lib/db/schema";
 
 // The card shown in the owner's channel: the summary, with Approve and Decline.
 export function buildApprovalCard(
@@ -57,12 +60,12 @@ export function buildApprovalCard(
       Actions({
         children: [
           Button({
-            id: approvalActionId("approved", approvalId),
+            id: signApprovalAction("approved", approvalId),
             label: "Approve",
             style: "primary",
           }),
           Button({
-            id: approvalActionId("rejected", approvalId),
+            id: signApprovalAction("rejected", approvalId),
             label: "Decline",
           }),
         ],
@@ -70,4 +73,39 @@ export function buildApprovalCard(
     ],
     title: "Approval needed",
   });
+}
+
+// Email has no buttons. The card carries a Missions link and reply codes.
+export function buildEmailApprovalCard(approval: MissionApproval) {
+  const code = approvalShortCode(approval.id);
+  const href = appUrl("/missions");
+  return {
+    card: {
+      children: [
+        {
+          content:
+            approval.summary || "An action is waiting for your decision.",
+          type: "text" as const,
+        },
+        { type: "divider" as const },
+        {
+          children: [
+            {
+              label: "Review in Yed",
+              type: "link-button" as const,
+              url: href,
+            },
+          ],
+          type: "actions" as const,
+        },
+        {
+          content: `Reply APPROVE ${code} or REJECT ${code}.`,
+          type: "text" as const,
+        },
+      ],
+      title: "Approval needed",
+      type: "card" as const,
+    },
+    fallbackText: `Approval needed. Reply APPROVE ${code} or REJECT ${code}. ${href}`,
+  };
 }

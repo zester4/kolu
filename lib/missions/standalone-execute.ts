@@ -138,6 +138,29 @@ async function runStoredTool(input: {
       (await getUserTimeZone(input.userId)) ?? "UTC"
     ),
   };
+  if (!tools[input.toolName]?.execute) {
+    const { buildChatTools } = await import("@/lib/ai/chat-tools");
+    const chatTools = buildChatTools({
+      apps: await getAppsAgentTools(input.userId, input.appSlugs),
+      context: {
+        chatId: "approval",
+        includeChusky: false,
+        modelId: "openai/gpt-6-luna",
+        providerOptions: {},
+        supportsTools: true,
+        userId: input.userId,
+        userType: "regular",
+      },
+      dataStream: {
+        write: () => undefined,
+      } as never,
+      session: {
+        expires: new Date(0).toISOString(),
+        user: { id: input.userId, type: "regular" },
+      } as never,
+    });
+    Object.assign(tools, chatTools);
+  }
   const tool = tools[input.toolName];
   if (!tool?.execute) {
     return {
@@ -293,6 +316,24 @@ export async function executeStandaloneApproval(
     }
     const note = successNote(stored.toolName, stored.input);
     await finishApprovalSend(approval.id, "sent", note);
+    const payload = approval.payload as {
+      chatId?: unknown;
+      toolCallId?: unknown;
+    } | null;
+    if (
+      typeof payload?.chatId === "string" &&
+      typeof payload.toolCallId === "string"
+    ) {
+      const { markChatApprovalDecided } = await import(
+        "@/lib/approvals/chat-message"
+      );
+      await markChatApprovalDecided({
+        approved: true,
+        chatId: payload.chatId,
+        output: result,
+        toolCallId: payload.toolCallId,
+      }).catch(() => undefined);
+    }
     await notify(approval.userId, note, approval.id);
     return { note, ok: true, status: "sent" };
   } catch (error) {

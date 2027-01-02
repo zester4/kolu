@@ -14,6 +14,7 @@ describe("public webhook routes", () => {
     assert.equal(isPublicWebhookRoute("/api/agent/recipes-tick"), true);
     assert.equal(isPublicWebhookRoute("/api/agent/daily-check"), true);
     assert.equal(isPublicWebhookRoute("/api/missions/watchdog"), true);
+    assert.equal(isPublicWebhookRoute("/api/approvals/deliver"), true);
     assert.equal(isPublicWebhookRoute("/api/agent/followup"), true);
     assert.equal(isPublicWebhookRoute("/api/agent/memory-maintain"), true);
   });

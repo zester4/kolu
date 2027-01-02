@@ -1,8 +1,12 @@
+import {
+  isPendingApprovalPart,
+  pendingApprovalReply,
+} from "@/lib/approvals/pending-parts";
 import type { DeliverableFile } from "@/lib/channels/durable-turn";
 import { ownedPathnameFromUrl } from "@/lib/files/uploads";
 
 export const CHANNEL_APPROVAL_REPLY =
-  "This action is waiting for your approval. Open the same chat on the web and use the Allow card.";
+  "This action is waiting for your approval. The card was posted in this chat.";
 
 export const NO_UPDATE_REPLY =
   "I finished that task, but have no additional update.";
@@ -30,7 +34,8 @@ function nameOf(part: SavedPart, pathname: string): string {
 
 export function channelTurnFromSavedParts(
   parts: unknown,
-  userId: string
+  userId: string,
+  approvalWhere?: string
 ): { files: DeliverableFile[]; reply: string } {
   const saved = (Array.isArray(parts) ? parts : []) as SavedPart[];
   const text = saved
@@ -54,13 +59,14 @@ export function channelTurnFromSavedParts(
       pathname,
     });
   }
-  const waitingForApproval = saved.some(
-    (part) =>
-      part.type === "tool-approval-request" ||
-      (typeof part.type === "string" && part.type.includes("approval"))
-  );
+  const waitingForApproval = saved.some((part) => isPendingApprovalPart(part));
   if (waitingForApproval) {
-    return { files, reply: CHANNEL_APPROVAL_REPLY };
+    return {
+      files,
+      reply: approvalWhere
+        ? pendingApprovalReply(approvalWhere)
+        : CHANNEL_APPROVAL_REPLY,
+    };
   }
   return { files, reply: text || NO_UPDATE_REPLY };
 }

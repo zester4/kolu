@@ -1,51 +1,19 @@
-// Replay meeting, call, and other standalone approvals that were marked
-// approved but never executed. This is not a migration and it does not run
-// on deploy. Do not point it at production unless an owner asks.
+// Thin wrapper around the automatic heal sweep. Production recovers stuck
+// approved rows from the hourly watchdog and once on boot. This script is
+// only for a local check.
 //
 //   pnpm exec tsx --conditions=react-server scripts/replay-approved-standalone-approvals.ts
-//   pnpm exec tsx --conditions=react-server scripts/replay-approved-standalone-approvals.ts --yes
-//
-// Without --yes the script only lists matching rows.
 
-import {
-  executeStandaloneApproval,
-  listStuckStandaloneApprovals,
-} from "../lib/missions/standalone-execute";
-
-const APPLY = process.argv.includes("--yes");
+import { healApprovedApprovals } from "../lib/approvals/heal";
 
 async function main() {
   if (!process.env.POSTGRES_URL) {
     throw new Error("POSTGRES_URL is required.");
   }
-  const rows = await listStuckStandaloneApprovals();
+  const result = await healApprovedApprovals();
   console.log(
-    `Found ${rows.length} standalone approval(s) still marked approved.`
+    `Healed ${result.healed} approval(s); skipped ${result.skipped}.`
   );
-  for (const row of rows) {
-    const payload = row.payload ?? {};
-    console.log(
-      `- ${row.id} ${row.summary} tool=${String(payload.toolName ?? "")} meeting=${String(payload.meetingId ?? "")} call=${String(payload.callId ?? "")}`
-    );
-  }
-  if (!APPLY) {
-    console.log("Re-run with --yes to execute those approvals once each.");
-    return;
-  }
-  await replayRows(rows, 0);
-}
-
-async function replayRows(
-  rows: Awaited<ReturnType<typeof listStuckStandaloneApprovals>>,
-  index: number
-): Promise<void> {
-  const row = rows.at(index);
-  if (!row) {
-    return;
-  }
-  const outcome = await executeStandaloneApproval(row.id);
-  console.log(`${row.id}: ${outcome.status} ${outcome.note}`);
-  await replayRows(rows, index + 1);
 }
 
 main().catch((error) => {

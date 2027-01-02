@@ -19,8 +19,7 @@ import { durableChatMaxSteps } from "@/lib/workflows/durable-flag";
 import { resolveToolManifestStep } from "@/lib/workflows/tool-steps";
 import { assertDurableWorkflowWorld } from "@/lib/workflows/world-guard";
 
-// Approval-pause copy stays the existing Allow-card sentence. Another change
-// may replace that sentence; this file only re-exports it.
+// Approval-pause copy lives with the saved-reply reader.
 export {
   CHANNEL_APPROVAL_REPLY,
   NO_UPDATE_REPLY,
@@ -34,8 +33,10 @@ export type DeliverableFile = Pick<
 export type ChannelTurnInput = {
   assistantMessageId: string;
   chatId: string;
+  group?: boolean;
   instructions: string;
   messages: ModelMessage[];
+  provider?: string;
   threadId: string;
   turnId?: string;
   userId: string;
@@ -67,11 +68,14 @@ export async function runDurableChannelTurn(
     channel: true,
     channelThreadId: input.threadId,
     chatId: input.chatId,
+    group: input.group,
     includeChusky: false,
     modelId: unattendedModelId(),
     preloadedSkillSlug,
+    provider: input.provider,
     providerOptions: {},
     supportsTools: true,
+    threadId: input.threadId,
     timeZone: ownerTimeZone(await getUserTimeZone(input.userId)),
     userId: input.userId,
     userType: "regular",

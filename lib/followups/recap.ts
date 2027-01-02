@@ -262,8 +262,10 @@ export async function prepareInteractionRecap(input: {
 
   const approval = await createApproval({
     action: "send_followup",
+    deliver: !decision.allow,
     idempotencyKey: `${key}:recap`,
     missionId: null,
+    origin: { surface: "followup" },
     payload: payload as unknown as Record<string, unknown>,
     reason: `Recap for ${recipients}. Approving sends this exact text through your connected ${mailboxLabel(toolkit)}.`,
     summary: `Send recap to ${recipients} via ${mailboxLabel(toolkit)}\nSubject: ${payload.subject}\n${payload.body}`,
