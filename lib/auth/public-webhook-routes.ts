@@ -8,6 +8,7 @@ export const PUBLIC_WEBHOOK_ROUTES = [
   "/api/agent/account-purge",
   "/api/agent/memory-maintain",
   "/api/agent/recipes",
+  "/api/agent/recipes-recover",
   "/api/agent/recipes-tick",
   "/api/forge/poll",
   "/api/webhooks/composio",

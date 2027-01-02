@@ -28,7 +28,8 @@ Missions run on **Upstash Workflow (QStash)**. Chat turns stay on Vercel Workflo
   it for a staging test. A cycle may take up to 60 model steps.
 - Create the watchdog schedule once per deployment with
   `pnpm exec tsx --conditions=react-server scripts/schedule-mission-watchdog.ts`.
-- Each cycle: plan (`runCycleStep`), settle every queued approval, then wait for the next cycle. A later approval can finish before an earlier one.
+- Each cycle: plan (`runCycleStep`), settle every queued approval, then wait for the next cycle. A later approval can finish before an earlier one. The cycle step is not retried (`retries: 0`); mutating tools are recorded under a retry-stable key, and a timeout leaves that row unknown instead of sending again.
+- Inner waits (pause, quiet hours, approval reminders, rules signals) check the step budget and continue in a new run when needed. Approval reminders stop after eight rounds; the wait itself continues until the owner decides or the approval expires.
 - The wait is `waitForEvent` on `mission:<id>:signal` with a timeout of the cycle
   length. A timeout means the cycle is due.
 - **Pause** sets status `paused` and signals the run. The run then waits on the same

@@ -21,6 +21,7 @@ import {
   telegramHtml,
   truncateTelegramHtml,
 } from "@/lib/channels/telegram-html";
+import { withFetchTimeout } from "@/lib/http/external-timeout";
 
 // Thin Telegram Bot API sender. Chat SDK still owns webhooks and the other
 // channels. Every Telegram send and edit goes through here so formatting is
@@ -301,13 +302,15 @@ async function telegramRequest(
   const fetchImpl = deps?.fetch ?? fetch;
   const response = await fetchImpl(
     `https://api.telegram.org/bot${token}/${method}`,
-    body instanceof FormData
-      ? { body, method: "POST" }
-      : {
-          body: JSON.stringify(body),
-          headers: { "content-type": "application/json" },
-          method: "POST",
-        }
+    withFetchTimeout(
+      body instanceof FormData
+        ? { body, method: "POST" }
+        : {
+            body: JSON.stringify(body),
+            headers: { "content-type": "application/json" },
+            method: "POST",
+          }
+    )
   );
   return (await response.json()) as TelegramApiResult;
 }

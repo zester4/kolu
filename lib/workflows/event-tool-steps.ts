@@ -166,14 +166,16 @@ export async function wakeMissionsStep({
 }): Promise<string[]> {
   "use step";
 
-  try {
-    return await wakeMissionsForEvent({ data, triggerSlug, userId });
-  } catch (error) {
-    console.error("[agent-event] mission wake failed", {
-      errorName: error instanceof Error ? error.name : "UnknownError",
-    });
-    return [];
-  }
+  return await withStepErrors("wakeMissions", async () => {
+    try {
+      return await wakeMissionsForEvent({ data, triggerSlug, userId });
+    } catch (error) {
+      console.error("[agent-event] mission wake failed", {
+        errorName: error instanceof Error ? error.name : "UnknownError",
+      });
+      return [];
+    }
+  });
 }
 
 // Saves the run's result: the chat message, the preferred channel, and the
@@ -195,6 +197,33 @@ export async function finishEventStep({
 }) {
   "use step";
 
+  return await withStepErrors("finishEvent", () =>
+    finishEventStepBody({
+      chatId,
+      error,
+      eventId,
+      reply,
+      triggerSlug,
+      userId,
+    })
+  );
+}
+
+async function finishEventStepBody({
+  chatId,
+  error,
+  eventId,
+  reply,
+  triggerSlug,
+  userId,
+}: {
+  chatId: string;
+  error?: string;
+  eventId: string;
+  reply?: string;
+  triggerSlug: string;
+  userId: string;
+}) {
   // A replayed step must not write a second message or post to the channel
   // again. The row is "processed" or "failed" once an earlier attempt finished.
   const [previous] = await db
@@ -285,12 +314,14 @@ export async function notifyStoppedEventStep({
   userId: string;
 }) {
   "use step";
-  await alertOwnerFailure({
-    critical: true,
-    source: "event",
-    text: stoppedNotice(source, error),
-    userId,
-  });
+  await withStepErrors("notifyStoppedEvent", () =>
+    alertOwnerFailure({
+      critical: true,
+      source: "event",
+      text: stoppedNotice(source, error),
+      userId,
+    })
+  );
 }
 
 // When an event run hits its step cap, checkpoint the work and start a mission
@@ -309,30 +340,32 @@ export async function handoffUnfinishedEventStep({
   userId: string;
 }) {
   "use step";
-  const note = capHandoffNote({
-    inspection: {
-      remainingHint:
-        "The job is unfinished. Continue from the last verified tool result.",
-      stalled: false,
-      stallReason: null,
-      stepCount: EVENT_MAX_STEPS,
-      stoppedBy: "step-cap",
-    },
-    surface: "event",
-    text: reply,
-  });
-  try {
-    const mission = await startMission({
-      chatId,
-      goal: `Finish the unfinished ${triggerSlug} event ${eventId}. Last report:\n${reply.slice(0, 1500)}`,
-      modelId: unattendedModelId(),
-      title: `Continue ${triggerSlug}`.slice(0, 200),
-      userId,
+  return await withStepErrors("handoffUnfinishedEvent", async () => {
+    const note = capHandoffNote({
+      inspection: {
+        remainingHint:
+          "The job is unfinished. Continue from the last verified tool result.",
+        stalled: false,
+        stallReason: null,
+        stepCount: EVENT_MAX_STEPS,
+        stoppedBy: "step-cap",
+      },
+      surface: "event",
+      text: reply,
     });
-    return `${note}\nA mission was started to continue the remaining work: ${mission.title}.`;
-  } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "The mission could not start.";
-    return `${note}\nThe remaining work could not be handed to a mission: ${message}`;
-  }
+    try {
+      const mission = await startMission({
+        chatId,
+        goal: `Finish the unfinished ${triggerSlug} event ${eventId}. Last report:\n${reply.slice(0, 1500)}`,
+        modelId: unattendedModelId(),
+        title: `Continue ${triggerSlug}`.slice(0, 200),
+        userId,
+      });
+      return `${note}\nA mission was started to continue the remaining work: ${mission.title}.`;
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : "The mission could not start.";
+      return `${note}\nThe remaining work could not be handed to a mission: ${message}`;
+    }
+  });
 }

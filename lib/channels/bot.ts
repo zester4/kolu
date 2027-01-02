@@ -383,6 +383,7 @@ async function handleChannelMessage(
       chatId,
       instructions,
       messages: prompt,
+      threadId: thread.id,
       turnId,
       userId: existing.userId,
     };
@@ -401,13 +402,15 @@ async function handleChannelMessage(
     }
     stopTyping();
     const { reply } = turn;
-    // Markdown, so each platform renders bold, lists and links. Slack gets its
-    // own mrkdwn and Telegram its own formatting from the adapter.
-    // iMessage and Telegram show **bold** as raw asterisks; see text-emphasis.
-    const sent = await thread.post({
-      markdown: markdownForChannel(provider ?? undefined, reply),
-    });
-    await deliverFiles(thread, turn.files);
+    // Durable turns deliver from the workflow's final step, exactly once.
+    const sent = turn.deliveredByWorkflow
+      ? { id: `workflow:${assistantMessageId}` }
+      : await thread.post({
+          markdown: markdownForChannel(provider ?? undefined, reply),
+        });
+    if (!turn.deliveredByWorkflow) {
+      await deliverFiles(thread, turn.files);
+    }
     if (provider) {
       await linkChannelMessage({
         externalMessageId: sent.id,
@@ -550,7 +553,7 @@ async function runLegacyChannelTurn(
       },
     ],
   });
-  return { files: producedFiles, reply };
+  return { deliveredByWorkflow: false, files: producedFiles, reply };
 }
 
 // Posts each file the agent created. A platform that cannot carry a file (for
@@ -796,6 +799,19 @@ for (const command of ["/link", "/start"]) {
     );
     return handleInbound(inbound.thread, inbound.incoming, inbound.channel);
   });
+}
+
+export async function deliverSavedChannelTurn(input: {
+  files: DeliverableFile[];
+  reply: string;
+  threadId: string;
+}): Promise<void> {
+  const thread = channelBot.thread(input.threadId);
+  const provider = providerForThreadId(input.threadId);
+  await thread.post({
+    markdown: markdownForChannel(provider ?? undefined, input.reply),
+  });
+  await deliverFiles(thread, input.files);
 }
 
 export async function postChannelUpdate({

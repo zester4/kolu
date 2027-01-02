@@ -7,8 +7,10 @@ import {
   listStaleRunningRecipeRuns,
 } from "@/lib/recipes/engine-store";
 import { canClaimRecipeRun } from "@/lib/recipes/lease";
+import { assertDurableWorkflowWorld } from "@/lib/workflows/world-guard";
 
 export async function startRecipeRun(runId: string) {
+  assertDurableWorkflowWorld("start a recipe run");
   const [{ start }, { durableRecipeRun }] = await Promise.all([
     import("workflow/api"),
     import("@/lib/workflows/recipe-turn"),
@@ -76,4 +78,18 @@ export async function recoverStaleRecipeRuns(now = new Date()) {
     recovered: results.filter((result) => result.status === "fulfilled").length,
     stale: stale.length,
   };
+}
+
+// Railway's watchdog must not start Vercel Workflow runs on the Local World.
+// It wakes the primary Vercel recover route instead.
+export async function recoverStaleRecipeRunsOnWorkflowHost(now = new Date()) {
+  const { workflowRunsOnThisHost } = await import(
+    "@/lib/workflows/world-guard"
+  );
+  if (workflowRunsOnThisHost()) {
+    return recoverStaleRecipeRuns(now);
+  }
+  const { wakeRecipeRecovery } = await import("@/lib/recipes/tick-schedule");
+  await wakeRecipeRecovery();
+  return { handedOff: true as const, recovered: 0, stale: 0 };
 }
