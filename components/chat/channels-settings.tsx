@@ -26,6 +26,7 @@ import {
 } from "@/lib/channels/providers";
 import type {
   ChannelStatus,
+  DiscordStatus,
   PhotonStatus,
   SlackStatus,
   TelegramStatus,
@@ -40,6 +41,12 @@ type ChannelConnectionView = {
 };
 
 const channelDetails = {
+  discord: {
+    command: (code: string) => `link ${code}`,
+    instructions:
+      "Open a direct message with the Yed Discord bot and send the command. Discord delivers direct messages through a short-lived listener, so the first reply can take a moment.",
+    label: "Discord",
+  },
   imessage: {
     command: (code: string) => `link ${code}`,
     instructions:
@@ -222,7 +229,12 @@ function BotStatus({
   status,
 }: {
   provider: ChannelProvider;
-  status: TelegramStatus | SlackStatus | PhotonStatus | WhatsAppStatus;
+  status:
+    | TelegramStatus
+    | SlackStatus
+    | PhotonStatus
+    | WhatsAppStatus
+    | DiscordStatus;
 }) {
   if (status.error) {
     return <StatusLine tone="warn">{status.error}</StatusLine>;
@@ -282,6 +294,22 @@ function BotStatus({
     );
   }
 
+  if (provider === "discord") {
+    const discord = status as DiscordStatus;
+    if (!discord.bot) {
+      return (
+        <StatusLine tone="warn">
+          Discord is not set up yet. Check back later.
+        </StatusLine>
+      );
+    }
+    return (
+      <StatusLine tone="ok">
+        Live as {discord.bot}. Send the command in a direct message.
+      </StatusLine>
+    );
+  }
+
   if (provider === "imessage") {
     const photon = status as PhotonStatus;
     if (photon.error || !photon.number) {
@@ -328,7 +356,12 @@ function ProviderCard({
   provider: ChannelProvider;
   ready: boolean;
   connectionCount: number;
-  status: TelegramStatus | SlackStatus | PhotonStatus | WhatsAppStatus;
+  status:
+    | TelegramStatus
+    | SlackStatus
+    | PhotonStatus
+    | WhatsAppStatus
+    | DiscordStatus;
 }) {
   const details = channelDetails[provider];
   const link = useCallback(() => onLink(provider), [onLink, provider]);
@@ -410,6 +443,7 @@ export function ChannelsSettings({
   const telegramLive = telegramReady && status.telegram.webhookMatches;
   const imessageReady = status.imessage.configured && !status.imessage.error;
   const whatsappReady = status.whatsapp.configured && !status.whatsapp.error;
+  const discordReady = status.discord.configured && !status.discord.error;
   const readyFor = (provider: ChannelProvider) =>
     provider === "slack"
       ? slackReady
@@ -417,7 +451,9 @@ export function ChannelsSettings({
         ? telegramReady
         : provider === "whatsapp"
           ? whatsappReady
-          : imessageReady;
+          : provider === "discord"
+            ? discordReady
+            : imessageReady;
 
   const generateCode = useCallback((provider: ChannelProvider) => {
     startTransition(async () => {

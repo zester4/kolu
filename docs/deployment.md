@@ -63,6 +63,7 @@ Point each provider at the production origin:
 | --- | --- |
 | Slack | `/api/webhooks/slack` |
 | Telegram | `/api/webhooks/telegram` |
+| Discord | `/api/webhooks/discord` (Interactions endpoint) |
 | WhatsApp | `/api/webhooks/whatsapp` |
 | Photon | `/api/webhooks/photon` |
 | Composio | `/api/webhooks/composio` |

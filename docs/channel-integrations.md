@@ -1,4 +1,4 @@
-# Connecting Telegram and Slack to Yed
+# Connecting Telegram, Slack and Discord to Yed
 
 Yed uses the Chat SDK webhook adapters. A linking code is only the final pairing step: the provider must first deliver the direct message to Yed's webhook.
 
@@ -51,6 +51,30 @@ Slack sends a URL-verification challenge when the Request URL is saved. The Yed 
 
 The Settings page can verify that the bot token works with Slack's `auth.test` API, but Slack does not expose the app's event-subscription configuration through that bot-token check. A valid token alone does **not** prove that direct messages are being delivered. Confirm `message.im` and the verified Request URL in the Slack app settings.
 
+## Discord
+
+Discord uses its own bot account. Yed does not use Vercel Connect for Discord; the credentials are plain environment variables. Set:
+
+- `DISCORD_BOT_TOKEN`: the bot token from the Developer Portal **Bot** page. Discord shows it once.
+- `DISCORD_PUBLIC_KEY`: the application's public key from **General Information**. Yed uses it to verify interactions signed by Discord.
+- `DISCORD_APPLICATION_ID`: the application ID from **General Information**.
+
+In the Discord Developer Portal:
+
+1. Create an application, then open **Bot**, reset the token, and enable **Message Content Intent**. Server Members Intent is not needed.
+2. In **General Information**, set **Interactions Endpoint URL** to `https://YOUR_DOMAIN/api/webhooks/discord`. Discord sends a signed PING; Yed answers it.
+3. In **OAuth2 → URL Generator**, select the `bot` and `applications.commands` scopes with Send Messages, Send Messages in Threads, Create Public Threads, Read Message History and Add Reactions. Open the generated URL to add the bot to a server.
+
+Discord sends regular messages and reactions only over a persistent Gateway connection, which a serverless function cannot hold open. Yed keeps that connection alive with a QStash schedule. The first time someone generates a Discord code, Yed registers the schedule for `https://YOUR_DOMAIN/api/discord/gateway` every 9 minutes (`*/9 * * * *`). Each run holds the Gateway connection for 10 minutes and forwards what it hears to `/api/webhooks/discord`. The runs overlap by one minute, so no message falls in a gap. The route is protected by the QStash signature and cannot be called by anyone else.
+
+Requirements and checks:
+
+- `QSTASH_TOKEN` and the QStash signing keys must be set, and `PUBLIC_API_BASE_URL` must be the public HTTPS origin. Preview deploys never register the schedule.
+- The gateway route runs for up to 800 seconds. Confirm on the first scheduled run that `[discord-gateway] listener started` appears in the function logs. If QStash times out before the listener ends, the listener still runs to its end, but the QStash log shows a failed delivery.
+- Settings → Channels shows the bot name when Discord accepts the token.
+
+Then, in Yed, open **Settings → Channels**, generate a code for Discord, and send the command in a direct message with the bot: `link CODE`. In a server channel, the bot answers when it is mentioned. Messages over 2,000 characters are sent as several Discord messages, in order.
+
 ## Expected behavior
 
 1. Yed Settings generates a provider-specific code that expires after 10 minutes and can only be used once.
@@ -58,4 +82,4 @@ The Settings page can verify that the bot token works with Slack's `auth.test` A
 3. Yed replies with either a successful link confirmation or a specific invalid/expired/already-linked/rate-limited message.
 4. The linked conversation appears under **Connected conversations** in Yed Settings.
 
-If the bot gives no reply at all, check the deployment's function logs for `[slack-webhook]`, `[telegram-webhook]`, and `[channels]`. If the webhook route is never reached, the problem is provider configuration or URL delivery. A private Telegram `/start` or `/link` that logs `[channels] slash command received` and then stays silent is a handler bug, not a webhook URL problem. If `[channels] inbound message` appears, delivery works and the remaining failure is in Yed's handler or database path.
+If the bot gives no reply at all, check the function logs for `[slack-webhook]`, `[telegram-webhook]`, `[discord-webhook]`, `[discord-gateway]` and `[channels]`. If the webhook route is never reached, the problem is provider configuration or URL delivery. A private Telegram `/start` or `/link` that logs `[channels] slash command received` and then stays silent is a handler bug, not a webhook URL problem. If `[channels] inbound message` appears, delivery works and the remaining failure is in Yed's handler or database path.

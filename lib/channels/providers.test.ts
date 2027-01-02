@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   CHANNEL_PROVIDERS,
+  discordConfigured,
   photonConfigured,
   providerForThreadId,
   whatsappConfigured,
@@ -22,7 +23,7 @@ describe("providerForThreadId", () => {
   });
 
   it("returns null for unknown adapters", () => {
-    assert.equal(providerForThreadId("discord:1:2"), null);
+    assert.equal(providerForThreadId("github:1:2"), null);
     assert.equal(providerForThreadId(""), null);
   });
 });
@@ -40,11 +41,35 @@ describe("photonConfigured", () => {
 });
 
 describe("CHANNEL_PROVIDERS", () => {
-  it("lists the three linkable channels", () => {
+  it("lists the linkable channels", () => {
     assert.deepEqual(
       [...CHANNEL_PROVIDERS],
-      ["slack", "telegram", "imessage", "whatsapp"]
+      ["slack", "telegram", "imessage", "whatsapp", "discord"]
     );
+  });
+});
+
+describe("discordConfigured", () => {
+  it("needs the bot token, public key and application ID", () => {
+    const full = {
+      DISCORD_APPLICATION_ID: "1",
+      DISCORD_BOT_TOKEN: "token",
+      DISCORD_PUBLIC_KEY: "key",
+    };
+    assert.equal(discordConfigured(full), true);
+    assert.equal(discordConfigured({ ...full, DISCORD_BOT_TOKEN: "" }), false);
+    assert.equal(
+      discordConfigured({ ...full, DISCORD_PUBLIC_KEY: undefined }),
+      false
+    );
+    assert.equal(
+      discordConfigured({ ...full, DISCORD_APPLICATION_ID: "" }),
+      false
+    );
+  });
+
+  it("maps Discord thread IDs to the discord provider", () => {
+    assert.equal(providerForThreadId("discord:123456:789"), "discord");
   });
 });
 

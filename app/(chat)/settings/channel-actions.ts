@@ -11,9 +11,11 @@ import {
   imessageNumberForLinks,
   telegramBotUsername,
 } from "@/lib/channels/deep-links";
+import { ensureDiscordGatewaySchedule } from "@/lib/channels/discord-gateway";
 import type { ChannelProvider } from "@/lib/channels/providers";
 import {
   CHANNEL_PROVIDERS,
+  discordConfigured,
   photonConfigured,
   whatsappConfigured,
 } from "@/lib/channels/providers";
@@ -36,7 +38,7 @@ export async function createChannelLinkCode(provider: ChannelProvider) {
     return { error: "Sign in with a registered account to link a channel." };
   }
   if (!CHANNEL_PROVIDERS.includes(provider)) {
-    return { error: "Choose Slack, Telegram, or iMessage." };
+    return { error: "Choose Slack, Telegram, iMessage, WhatsApp, or Discord." };
   }
 
   try {
@@ -45,6 +47,16 @@ export async function createChannelLinkCode(provider: ChannelProvider) {
       if (!webhook.ok) {
         return { error: webhook.error };
       }
+    }
+    if (provider === "discord") {
+      if (!discordConfigured()) {
+        return {
+          error:
+            "Discord is not set up on this deployment. Add the Discord bot token, public key and application ID first.",
+        };
+      }
+      // The Gateway listener must be running before the person's DM can arrive.
+      await ensureDiscordGatewaySchedule();
     }
     if (provider === "whatsapp" && !whatsappConfigured()) {
       return {

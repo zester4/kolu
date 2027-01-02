@@ -60,6 +60,7 @@
     "@ai-sdk/provider": "4.0.40",
     "@ai-sdk/react": "4.0.192",
     "@ai-sdk/workflow": "2.0.120",
+    "@chat-adapter/discord": "4.45.0",
     "@chat-adapter/slack": "^4.45.0",
     "@chat-adapter/state-redis": "^4.45.0",
     "@chat-adapter/telegram": "^4.45.0",

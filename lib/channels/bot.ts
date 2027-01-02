@@ -2,6 +2,7 @@ import { repairInvalidToolInput } from "@/lib/ai/tool-repair";
 import { externalAgentTools } from "@/lib/ai/tools/agent-toolkit";
 import "server-only";
 
+import { createDiscordAdapter } from "@chat-adapter/discord";
 import { createSlackAdapter } from "@chat-adapter/slack";
 import { createRedisState } from "@chat-adapter/state-redis";
 import { createTelegramAdapter } from "@chat-adapter/telegram";
@@ -49,6 +50,7 @@ import {
   findChannelConnection,
   updateChannelThread,
 } from "@/lib/channels/connections";
+import { splitDiscordText } from "@/lib/channels/discord-send";
 import {
   type ChannelTurn,
   type ChannelTurnInput,
@@ -69,6 +71,7 @@ import {
 } from "@/lib/channels/messages";
 import {
   type ChannelProvider,
+  discordConfigured,
   photonConfigured,
   providerForThreadId,
   slackConfigured,
@@ -111,12 +114,40 @@ export const channelBot = new Chat({
       : {}),
     ...(photonConfigured() ? { photon: createPhotonAdapter() } : {}),
     ...(whatsappConfigured() ? { whatsapp: createWhatsAppAdapter() } : {}),
+    ...(discordConfigured() ? { discord: createDiscordAdapter() } : {}),
   },
   state: createRedisState({ keyPrefix: "yed:channels" }),
   userName: process.env.CHANNEL_BOT_NAME ?? "Yed",
 }).registerSingleton();
 
 installTelegramHtmlOutbound();
+installDiscordOutbound();
+
+// Discord caps a message at 2,000 characters and would cut a longer one to "...".
+// A long plain-text reply goes as several messages, in order. Cards and other
+// postables are sent unchanged.
+function installDiscordOutbound() {
+  const adapter = channelBot.getAdapter("discord");
+  if (!adapter) {
+    return;
+  }
+  const postMessage = adapter.postMessage.bind(adapter);
+  adapter.postMessage = async (threadId, postable) => {
+    if (typeof postable !== "string") {
+      return (await postMessage(threadId, postable)) as Awaited<
+        ReturnType<typeof postMessage>
+      >;
+    }
+    const [first, ...rest] = splitDiscordText(postable);
+    // Parts are sent in order, so each waits for the one before it.
+    let last = await postMessage(threadId, first ?? "");
+    for (const part of rest) {
+      // biome-ignore lint/performance/noAwaitInLoops: ordered delivery, one part at a time
+      last = await postMessage(threadId, part);
+    }
+    return last as Awaited<ReturnType<typeof postMessage>>;
+  };
+}
 
 // Chat SDK still receives Telegram webhooks. Outbound Telegram sends and edits
 // go through the HTML Bot API path so bold, lists and links render.
@@ -449,7 +480,7 @@ type InboundMessage = Partial<
 // The adapter's name for a provider. Photon serves the iMessage provider.
 function adapterNameFor(
   provider: ChannelProvider
-): "slack" | "telegram" | "photon" | "whatsapp" {
+): "slack" | "telegram" | "photon" | "whatsapp" | "discord" {
   return provider === "imessage" ? "photon" : provider;
 }
 
