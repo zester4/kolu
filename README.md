@@ -214,6 +214,7 @@ pnpm test:agent-context
 pnpm test:policy
 pnpm test:composio
 pnpm test:channels
+pnpm test:next
 pnpm exec playwright test tests/e2e/chat-path.test.ts
 pnpm test:voice
 pnpm test:meetings

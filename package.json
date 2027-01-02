@@ -47,6 +47,7 @@
     "test:recipes": "tsx --conditions=react-server --test lib/recipes/*.test.ts",
     "test:policy": "tsx --conditions=react-server --test lib/policy/*.test.ts lib/recovery/*.test.ts lib/operations/*.test.ts lib/timers/*.test.ts lib/autopilot/pre-send.test.ts lib/agent-runs/daily-surface.test.ts",
     "test:channels": "tsx --conditions=react-server --test lib/channels/*.test.ts lib/approvals/*.test.ts",
+    "test:next": "tsx --test lib/next/*.test.ts",
     "test:composio": "tsx --conditions=react-server --test lib/composio/*.test.ts",
     "test:qstash": "tsx --conditions=react-server --test lib/qstash/*.test.ts lib/timers/callback-url.test.ts lib/forge/poll-url.test.ts",
     "test:security": "tsx --conditions=react-server --test lib/security/*.test.ts lib/ratelimit.test.ts lib/webhooks/*.test.ts lib/files/image-bytes.test.ts lib/voice/callback-url.test.ts lib/auth/redirects.test.ts lib/billing/polar-webhook.test.ts lib/composio/webhook-route.test.ts lib/http/*.test.ts",
