@@ -16,6 +16,7 @@ overrides:
   # html-to-text (via @react-email/render) still resolves htmlparser2 10, which
   # pins a vulnerable domutils. 4.1.0 is the patched release CI requires.
   domutils: ">=4.1.0"
+  image-size: ">=2.0.3"
 allowBuilds:
   '@swc/core': false
   bufferutil: false

@@ -2,6 +2,10 @@ import "server-only";
 
 import type { Attachment } from "chat";
 import { Resend } from "resend";
+import {
+  emailAttachmentKind,
+  emailAttachmentMediaType,
+} from "@/lib/channels/email-inbound";
 
 type RawAttachment = {
   contentType?: string;
@@ -89,7 +93,10 @@ export async function hydrateEmailAttachments(
     }
   }
   return remote.map((file) => {
-    const mimeType = file.contentType ?? file.content_type;
+    const mimeType = emailAttachmentMediaType({
+      filename: file.filename,
+      mimeType: file.contentType ?? file.content_type,
+    });
     const url =
       file.url ??
       ("download_url" in file && typeof file.download_url === "string"
@@ -127,11 +134,10 @@ export async function hydrateEmailAttachments(
       },
       mimeType,
       name: file.filename,
-      type: mimeType?.startsWith("image/")
-        ? "image"
-        : mimeType?.startsWith("audio/")
-          ? "audio"
-          : "file",
+      type: emailAttachmentKind({
+        filename: file.filename,
+        mimeType,
+      }),
       url,
     };
   });

@@ -31,7 +31,7 @@ When a feature changes, update the matching page in the same pull request. See [
 | [Workbook](workbook.md) | Owner tasks, plans, calendar, answers, and autopilot |
 | [Background work](background-work.md) | Recipes, timers, daily check, autopilot |
 | [Check-in app sweeps](check-in-app-sweeps.md) | Connected-app sweeps inside the hourly check-in |
-| [Documents](documents.md) | PDF, Word and spreadsheet creation |
+| [Documents](documents.md) | PDF, Word, spreadsheet, PowerPoint and HTML files |
 | [Database](database.md) | Schema, migrations, Drizzle commands |
 | [Auth and workspaces](auth-and-workspaces.md) | Sessions, teams, owner admin |
 | [Security](security.md) | Headers, rate limits, webhook verification, secrets |

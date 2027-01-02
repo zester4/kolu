@@ -27,12 +27,17 @@ export function isImageFile(file: AgentFile): boolean {
 export type FileKind = {
   category: string;
   label: string;
-  tone: "pdf" | "word" | "sheet" | "text" | "data" | "generic";
+  tone: "pdf" | "word" | "sheet" | "slide" | "text" | "data" | "generic";
 };
 
 const KINDS: Record<string, FileKind> = {
   "application/json": { category: "Data", label: "JSON", tone: "data" },
   "application/pdf": { category: "Document", label: "PDF", tone: "pdf" },
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation": {
+    category: "Presentation",
+    label: "PPTX",
+    tone: "slide",
+  },
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
     category: "Spreadsheet",
     label: "XLSX",
@@ -44,6 +49,7 @@ const KINDS: Record<string, FileKind> = {
     tone: "word",
   },
   "text/csv": { category: "Data", label: "CSV", tone: "data" },
+  "text/html": { category: "Text", label: "HTML", tone: "text" },
   "text/markdown": { category: "Text", label: "Markdown", tone: "text" },
   "text/plain": { category: "Text", label: "Text", tone: "text" },
 };

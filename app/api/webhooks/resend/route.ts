@@ -75,8 +75,6 @@ export async function POST(request: Request): Promise<Response> {
   ) {
     return new Response(null, { status: 200 });
   }
-  await rememberEmailWebhook({ emailId: event.emailId, svixId: headers.id });
-  await recordEmailLastInbound();
 
   const { channelBot } = await import("@/lib/channels/bot");
   const handle = channelBot.webhooks.resend;
@@ -88,7 +86,14 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
   console.info("[resend-webhook] email received");
-  return await handle(reconstructRequest(request, body), {
+  const response = await handle(reconstructRequest(request, body), {
     waitUntil: (task) => after(() => task),
   });
+  // Store the Svix id and Resend email id only after the adapter accepts the
+  // delivery, so a failed first attempt can still be retried.
+  if (response.ok) {
+    await rememberEmailWebhook({ emailId: event.emailId, svixId: headers.id });
+    await recordEmailLastInbound();
+  }
+  return response;
 }

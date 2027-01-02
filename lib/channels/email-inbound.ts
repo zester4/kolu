@@ -1,7 +1,9 @@
 // Pure helpers for inbound email: linking, quoted history, loop guards, and
 // sender authentication. Tested without Resend or Redis.
 
+import { isChannelDocument } from "@/lib/channels/attachment-rules";
 import { parseChannelLinkCommand } from "@/lib/channels/link-code";
+import { mimeFromFileName } from "@/lib/files/agent-file-rules";
 
 const ADDRESS = /[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+/;
 const LINK_IN_TEXT =
@@ -214,6 +216,39 @@ export function senderAuthVerdict(
     return "pass";
   }
   return "unknown";
+}
+
+// Resend often reports inbound files as application/octet-stream. Use the
+// filename so PowerPoint, HTML, and Excel stay documents, not unknown blobs.
+export function emailAttachmentMediaType(input: {
+  filename?: string | null;
+  mimeType?: string | null;
+}): string {
+  const reported = input.mimeType?.split(";")[0]?.trim().toLowerCase() ?? "";
+  if (reported && reported !== "application/octet-stream") {
+    return reported;
+  }
+  if (input.filename) {
+    return mimeFromFileName(input.filename);
+  }
+  return reported || "application/octet-stream";
+}
+
+export function emailAttachmentKind(input: {
+  filename?: string | null;
+  mimeType?: string | null;
+}): "audio" | "file" | "image" {
+  const mimeType = emailAttachmentMediaType(input);
+  if (isChannelDocument({ mimeType, name: input.filename ?? undefined })) {
+    return "file";
+  }
+  if (mimeType.startsWith("image/")) {
+    return "image";
+  }
+  if (mimeType.startsWith("audio/")) {
+    return "audio";
+  }
+  return "file";
 }
 
 export function emailFromResendThreadId(threadId: string): string | null {

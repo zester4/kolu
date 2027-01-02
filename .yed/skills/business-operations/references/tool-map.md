@@ -21,7 +21,7 @@ Use the business's own system of record for customer and money data. Use yed's t
 | Conversations in the owner's linked channels | `conversationSearch`, `conversationRead` |
 | Tell the owner something | `notifyOwner` (urgent or needs a decision) |
 | Reports and dashboards | `businessReport`, `showDashboard`, `showPage` |
-| Files | `createSpreadsheet`, `createPdfDocument`, `sendFile` |
+| Files | `createSpreadsheet`, `createPdfDocument`, `createWordDocument`, `createPresentation`, `sendFile` |
 | Autopilot for lead goals | `autopilotCreate`; skill `autopilot-leads` |
 | Approvals waiting | `approvalList` |
 | Lead and company research | `searchGoogleMaps`, `findPeople`, `enrichCompany`, `findWorkEmail`, `verifyEmail` |

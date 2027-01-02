@@ -17,6 +17,8 @@ Cache Components prerenders pages, so a per-request CSP nonce cannot be written 
 | Referrer-Policy | `strict-origin-when-cross-origin` |
 | Permissions-Policy | Microphone allowed for this origin (dictation and call preview). Camera, geolocation, and payment are off. |
 
+Stored HTML files are downloads only. [`lib/files/serve-headers.ts`](../lib/files/serve-headers.ts) adds `Content-Disposition: attachment` and a sandbox CSP, so a stored page never runs in the app origin.
+
 ## Rate limits
 
 [`lib/ratelimit.ts`](../lib/ratelimit.ts) is the shared helper. It uses `@upstash/ratelimit` against `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` (or the Vercel KV REST pair) when those are set, otherwise `REDIS_URL`. If Redis is missing, an in-memory counter still applies for that process.
@@ -46,7 +48,7 @@ Every public webhook verifies a signature before it does work. Unsigned requests
 | Twilio voice | `X-Twilio-Signature` against the public callback URL | Status updates are idempotent |
 | Voice bridge | HMAC + 5 minute skew | Signature claimed in Redis. Tests close that client with `closeBridgeReplayClient()`. |
 | Slack, Telegram, WhatsApp, Photon | Provider adapter secrets | Adapter / Redis state |
-| Resend email channel | Svix signature on the raw body (`RESEND_WEBHOOK_SECRET`) | Svix id and Resend email id remembered after a valid `email.received` event |
+| Resend email channel | Svix signature on the raw body (`RESEND_WEBHOOK_SECRET`) | Svix id and Resend email id remembered after the adapter accepts a valid `email.received` event |
 
 There is no Twilio SMS webhook. WhatsApp is Meta, not Twilio. The email channel does not use Vercel Connect.
 

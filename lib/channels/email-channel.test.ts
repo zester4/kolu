@@ -9,6 +9,8 @@ import {
 } from "@/lib/channels/email-config";
 import {
   approvalShortCode,
+  emailAttachmentKind,
+  emailAttachmentMediaType,
   emailFromResendThreadId,
   emailPlainBody,
   ignoreInboundEmail,
@@ -214,6 +216,47 @@ describe("email threading", () => {
         messageId: "<root@mail.example>",
         subject: "Quarterly note",
       }
+    );
+  });
+});
+
+describe("email attachments", () => {
+  it("keeps PowerPoint, HTML and Excel as document attachments", () => {
+    assert.equal(
+      emailAttachmentMediaType({
+        filename: "deck.pptx",
+        mimeType: "application/octet-stream",
+      }),
+      "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+    );
+    assert.equal(
+      emailAttachmentMediaType({
+        filename: "report.html",
+        mimeType: "application/octet-stream",
+      }),
+      "text/html"
+    );
+    assert.equal(
+      emailAttachmentMediaType({
+        filename: "sheet.xlsx",
+        mimeType: "application/octet-stream",
+      }),
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    );
+    assert.equal(
+      emailAttachmentKind({
+        filename: "report.html",
+        mimeType: "text/html",
+      }),
+      "file"
+    );
+    assert.equal(
+      emailAttachmentKind({
+        filename: "deck.pptx",
+        mimeType:
+          "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+      }),
+      "file"
     );
   });
 });

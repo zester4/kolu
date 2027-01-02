@@ -7,7 +7,11 @@ import {
   fileFieldsFromSchema,
 } from "@/lib/composio/file-schema";
 import { toolkitForToolSlug } from "@/lib/composio/tool-calls";
-import { MAX_AGENT_FILE_BYTES } from "@/lib/files/agent-file-rules";
+import {
+  AGENT_FILE_TYPES,
+  MAX_AGENT_FILE_BYTES,
+  mimeFromFileName,
+} from "@/lib/files/agent-file-rules";
 import { storeAgentBytes } from "@/lib/files/agent-files";
 import {
   fileNameFromPathname,
@@ -491,68 +495,12 @@ function toolkitGuess(toolSlug: string): string {
 }
 
 function mimeFromName(name: string): string {
-  const lower = name.toLowerCase();
-  if (lower.endsWith(".pdf")) {
-    return "application/pdf";
-  }
-  if (lower.endsWith(".docx")) {
-    return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-  }
-  if (lower.endsWith(".xlsx")) {
-    return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-  }
-  if (lower.endsWith(".png")) {
-    return "image/png";
-  }
-  if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) {
-    return "image/jpeg";
-  }
-  if (lower.endsWith(".gif")) {
-    return "image/gif";
-  }
-  if (lower.endsWith(".webp")) {
-    return "image/webp";
-  }
-  if (lower.endsWith(".csv")) {
-    return "text/csv";
-  }
-  if (lower.endsWith(".json")) {
-    return "application/json";
-  }
-  if (lower.endsWith(".md")) {
-    return "text/markdown";
-  }
-  if (lower.endsWith(".txt")) {
-    return "text/plain";
-  }
-  return "application/octet-stream";
+  return mimeFromFileName(name);
 }
 
 function extensionForMime(mimetype: string): string | null {
-  switch (mimetype) {
-    case "application/pdf":
-      return ".pdf";
-    case "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
-      return ".docx";
-    case "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":
-      return ".xlsx";
-    case "image/png":
-      return ".png";
-    case "image/jpeg":
-      return ".jpg";
-    case "image/gif":
-      return ".gif";
-    case "image/webp":
-      return ".webp";
-    case "text/csv":
-      return ".csv";
-    case "application/json":
-      return ".json";
-    case "text/markdown":
-      return ".md";
-    case "text/plain":
-      return ".txt";
-    default:
-      return null;
+  if (mimetype in AGENT_FILE_TYPES) {
+    return AGENT_FILE_TYPES[mimetype as keyof typeof AGENT_FILE_TYPES];
   }
+  return null;
 }

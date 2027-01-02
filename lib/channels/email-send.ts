@@ -6,7 +6,10 @@ import {
   emailChannelFromName,
   parseEmailSender,
 } from "@/lib/channels/email-config";
-import { emailFromResendThreadId } from "@/lib/channels/email-inbound";
+import {
+  emailAttachmentMediaType,
+  emailFromResendThreadId,
+} from "@/lib/channels/email-inbound";
 import { readOwnedFile } from "@/lib/files/uploads";
 
 function channelFromHeader(): string | null {
@@ -40,7 +43,10 @@ export async function sendEmailChannelFiles(input: {
         }
         return {
           content: stored.data,
-          contentType: file.mediaType,
+          contentType: emailAttachmentMediaType({
+            filename: file.name,
+            mimeType: file.mediaType,
+          }),
           filename: file.name,
         };
       })
