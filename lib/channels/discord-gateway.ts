@@ -66,21 +66,58 @@ export function discordGatewayFallbackTarget(env: EnvMap = process.env): {
   };
 }
 
-// Persistent Gateway belongs on Railway (or a single-host Node process). Vercel
-// functions cannot hold the socket, so they never start this loop.
+function discordGatewayPersistentFlag(env: EnvMap): "on" | "off" | "unset" {
+  const raw = env.DISCORD_GATEWAY_PERSISTENT?.trim().toLowerCase();
+  if (raw === "0" || raw === "false") {
+    return "off";
+  }
+  if (raw === "1" || raw === "true") {
+    return "on";
+  }
+  return "unset";
+}
+
+function isDiscordGatewayTestRun(env: EnvMap): boolean {
+  return Boolean(
+    env.PLAYWRIGHT === "True" ||
+      env.NODE_TEST_CONTEXT ||
+      env.npm_lifecycle_event === "test" ||
+      env.npm_lifecycle_event?.startsWith("test:")
+  );
+}
+
+// Persistent Gateway belongs on Railway only. Vercel, the production build,
+// the edge runtime, and tests never start this loop. Local `next start` can
+// opt in with DISCORD_GATEWAY_PERSISTENT=1.
 export function shouldRunPersistentDiscordGateway(
   env: EnvMap = process.env
 ): boolean {
   if (!discordConfigured(env) || !env.REDIS_URL) {
     return false;
   }
-  if (env.DISCORD_GATEWAY_PERSISTENT === "0") {
+  if (env.NEXT_RUNTIME && env.NEXT_RUNTIME !== "nodejs") {
     return false;
   }
-  if (isVercelHost(env) && !isRailwayHost(env)) {
+  if (env.NEXT_PHASE === "phase-production-build") {
     return false;
   }
-  return Boolean(discordWebhookUrl(env) || env.NODE_ENV !== "production");
+  if (isDiscordGatewayTestRun(env)) {
+    return false;
+  }
+  if (env.VERCEL || isVercelHost(env)) {
+    return false;
+  }
+  const flag = discordGatewayPersistentFlag(env);
+  if (flag === "off") {
+    return false;
+  }
+  if (flag === "on") {
+    return Boolean(discordWebhookUrl(env) || env.NODE_ENV !== "production");
+  }
+  if (!env.RAILWAY_ENVIRONMENT && !isRailwayHost(env)) {
+    return false;
+  }
+  return Boolean(discordWebhookUrl(env));
 }
 
 export async function ensureDiscordGatewaySchedule(): Promise<
@@ -281,7 +318,12 @@ export async function runDiscordGatewayLeaderLoop(
 }
 
 export async function startDiscordGatewayFromBoot(): Promise<void> {
-  if (process.env.PLAYWRIGHT === "True" || !discordConfigured()) {
+  if (
+    (process.env.NEXT_RUNTIME && process.env.NEXT_RUNTIME !== "nodejs") ||
+    process.env.NEXT_PHASE === "phase-production-build" ||
+    isDiscordGatewayTestRun(process.env) ||
+    !discordConfigured()
+  ) {
     return;
   }
   try {

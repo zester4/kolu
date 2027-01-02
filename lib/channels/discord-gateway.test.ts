@@ -68,11 +68,83 @@ describe("persistent Gateway host", () => {
   });
 
   it("runs on Railway and stays off Vercel", () => {
-    process.env.RAILWAY_ENVIRONMENT = "production";
-    assert.equal(shouldRunPersistentDiscordGateway(), true);
-    delete process.env.RAILWAY_ENVIRONMENT;
-    process.env.VERCEL = "1";
-    assert.equal(shouldRunPersistentDiscordGateway(), false);
+    const ready = {
+      DISCORD_APPLICATION_ID: "1",
+      DISCORD_BOT_TOKEN: "token",
+      DISCORD_PUBLIC_KEY: "key",
+      NEXT_RUNTIME: "nodejs",
+      PUBLIC_API_BASE_URL: "https://yed.example.com",
+      REDIS_URL: "redis://localhost:6379",
+    };
+    assert.equal(
+      shouldRunPersistentDiscordGateway({
+        ...ready,
+        RAILWAY_ENVIRONMENT: "production",
+      }),
+      true
+    );
+    assert.equal(
+      shouldRunPersistentDiscordGateway({ ...ready, VERCEL: "1" }),
+      false
+    );
+  });
+
+  it("never starts the persistent loop on Vercel, build, edge, or tests", () => {
+    const ready = {
+      DISCORD_APPLICATION_ID: "1",
+      DISCORD_BOT_TOKEN: "token",
+      DISCORD_PUBLIC_KEY: "key",
+      NEXT_RUNTIME: "nodejs",
+      PUBLIC_API_BASE_URL: "https://yed.example.com",
+      RAILWAY_ENVIRONMENT: "production",
+      REDIS_URL: "redis://localhost:6379",
+    };
+    assert.equal(shouldRunPersistentDiscordGateway(ready), true);
+    assert.equal(
+      shouldRunPersistentDiscordGateway({ ...ready, VERCEL: "1" }),
+      false
+    );
+    assert.equal(
+      shouldRunPersistentDiscordGateway({
+        ...ready,
+        RAILWAY_ENVIRONMENT: "production",
+        VERCEL: "1",
+      }),
+      false
+    );
+    assert.equal(
+      shouldRunPersistentDiscordGateway({ ...ready, NEXT_RUNTIME: "edge" }),
+      false
+    );
+    assert.equal(
+      shouldRunPersistentDiscordGateway({
+        ...ready,
+        NEXT_PHASE: "phase-production-build",
+      }),
+      false
+    );
+    assert.equal(
+      shouldRunPersistentDiscordGateway({
+        ...ready,
+        NODE_TEST_CONTEXT: "child",
+      }),
+      false
+    );
+    assert.equal(
+      shouldRunPersistentDiscordGateway({
+        ...ready,
+        RAILWAY_ENVIRONMENT: undefined,
+      }),
+      false
+    );
+    assert.equal(
+      shouldRunPersistentDiscordGateway({
+        ...ready,
+        DISCORD_GATEWAY_PERSISTENT: "1",
+        RAILWAY_ENVIRONMENT: undefined,
+      }),
+      true
+    );
   });
 
   it("keeps the QStash listener behind an explicit flag", () => {
