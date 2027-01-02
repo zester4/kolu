@@ -9,7 +9,8 @@ When `QSTASH_WORKER_BASE_URL` is set, QStash HTTP callbacks and Upstash Workflow
 Reusable automations. Catalog: [`lib/recipes/catalog.ts`](../lib/recipes/catalog.ts). Runner: [`lib/recipes/runner.ts`](../lib/recipes/runner.ts). Durable entry: [`lib/workflows/recipe-turn.ts`](../lib/workflows/recipe-turn.ts). A retry does not re-enter a run whose lease is still live, so a crashed attempt cannot send the same action twice. A running row that has not been touched for 15 minutes can be claimed again. The hourly watchdog restarts those stale runs. Monthly schedules clamp to the last day of the next month, so 31 January becomes 28 February.
 
 - Step cap: 28
-- Scheduled tick: hourly (`0 * * * *`). When `QSTASH_WORKER_BASE_URL` is set, QStash calls the worker route `app/api/agent/recipes-tick`. That route lists due recipes and, only if any are due, publishes to the primary Vercel route `app/api/agent/recipes`. `start(durableRecipeRun)` stays on Vercel. When the split is off, QStash still calls `/api/agent/recipes` directly.
+- Scheduled tick: hourly (`0 * * * *`). When `QSTASH_WORKER_BASE_URL` is set, QStash calls the worker route `app/api/agent/recipes-tick`. That route lists due recipes and, only if any are due, publishes to the primary Vercel route `app/api/agent/recipes`. `start(durableRecipeRun)` stays on Vercel. Stale recipe recovery from the Railway watchdog wakes `/api/agent/recipes-recover` on Vercel. When the split is off, QStash still calls `/api/agent/recipes` directly.
+- Each recipe tool call is a workflow step with a retry-stable ledger key, so a replay after a send does not send again.
 - An idle tick only lists due recipes. The catalog, skills, and durable runner load when a recipe is due
 - Trigger recipes start from Composio events
 - Tools go through the background policy gate

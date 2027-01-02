@@ -83,19 +83,23 @@ async function requestApi<T>(
     body?: unknown;
   } = {}
 ): Promise<T> {
-  const response = await fetch(`${API_ORIGIN}${path}`, {
-    ...(options.cache
-      ? { cache: options.cache }
-      : options.method === "GET" || !options.method
-        ? { next: { revalidate: 900 } }
-        : { cache: "no-store" as const }),
-    headers: {
-      "content-type": "application/json",
-      "x-api-key": getApiKey(),
-    },
-    ...(options.method ? { method: options.method } : {}),
-    ...(options.body ? { body: JSON.stringify(options.body) } : {}),
-  });
+  const { withFetchTimeout } = await import("@/lib/http/external-timeout");
+  const response = await fetch(
+    `${API_ORIGIN}${path}`,
+    withFetchTimeout({
+      ...(options.cache
+        ? { cache: options.cache }
+        : options.method === "GET" || !options.method
+          ? { next: { revalidate: 900 } }
+          : { cache: "no-store" as const }),
+      headers: {
+        "content-type": "application/json",
+        "x-api-key": getApiKey(),
+      },
+      ...(options.method ? { method: options.method } : {}),
+      ...(options.body ? { body: JSON.stringify(options.body) } : {}),
+    })
+  );
 
   if (!response.ok) {
     if (response.status === 401 || response.status === 403) {

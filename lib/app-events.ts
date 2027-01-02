@@ -131,17 +131,21 @@ async function composioRequest<T>(
     body?: unknown;
   } = {}
 ): Promise<T> {
-  const response = await fetch(`${API_ORIGIN}${path}`, {
-    cache: "no-store",
-    headers: {
-      "content-type": "application/json",
-      "x-api-key": getApiKey(),
-    },
-    ...(options.method ? { method: options.method } : {}),
-    ...(options.body === undefined
-      ? {}
-      : { body: JSON.stringify(options.body) }),
-  });
+  const { withFetchTimeout } = await import("@/lib/http/external-timeout");
+  const response = await fetch(
+    `${API_ORIGIN}${path}`,
+    withFetchTimeout({
+      cache: "no-store",
+      headers: {
+        "content-type": "application/json",
+        "x-api-key": getApiKey(),
+      },
+      ...(options.method ? { method: options.method } : {}),
+      ...(options.body === undefined
+        ? {}
+        : { body: JSON.stringify(options.body) }),
+    })
+  );
 
   if (!response.ok) {
     const status =

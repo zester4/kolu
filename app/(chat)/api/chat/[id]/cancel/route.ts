@@ -1,12 +1,14 @@
 import { getRun } from "workflow/api";
 import { auth } from "@/app/(auth)/auth";
 import { planDenial } from "@/lib/billing/plan-denial";
+import { releaseChatTurn } from "@/lib/chat/turn-lock";
 import {
   getChatById,
   getLatestStream,
   getMessagesByChatId,
 } from "@/lib/db/queries";
 import { persistDurableReply } from "@/lib/workflows/tool-steps";
+import { assertDurableWorkflowWorld } from "@/lib/workflows/world-guard";
 
 const STOPPED_REPLY_TEXT = "You stopped this reply before it finished.";
 
@@ -55,6 +57,7 @@ export async function POST(
   const latest = await getLatestStream({ chatId: id });
   if (latest?.runId) {
     // A run that already finished cannot be cancelled. That is not an error.
+    assertDurableWorkflowWorld("cancel a chat turn");
     const cancelled = await getRun(latest.runId)
       .cancel({ cancelReason: "Stopped by the owner from the chat." })
       .then(
@@ -69,8 +72,12 @@ export async function POST(
         messageId: reply.id,
         runId: latest.runId,
         status: "interrupted",
+        turnId: chat.activeTurnId ?? undefined,
       });
     }
+  }
+  if (chat.activeTurnId) {
+    await releaseChatTurn({ chatId: id, turnId: chat.activeTurnId });
   }
   return new Response(null, { status: 204 });
 }

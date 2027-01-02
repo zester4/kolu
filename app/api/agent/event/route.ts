@@ -17,6 +17,7 @@ import { verifyQStashSignature, withQStashReplay } from "@/lib/qstash/verify";
 import { releaseMonthlyUnit, reserveMonthlyUnit } from "@/lib/usage/quota";
 import { limitNotice } from "@/lib/workflows/event-notice";
 import { durableEventTurn } from "@/lib/workflows/event-turn";
+import { assertDurableWorkflowWorld } from "@/lib/workflows/world-guard";
 
 const AUTOMATION_LIMIT_REACHED =
   "This month's automations are used up, so this event did not start a run. Nothing was charged. The owner can see automations on the usage page.";
@@ -156,6 +157,7 @@ async function handler(request: Request) {
       0,
       MAX_EVENT_CHARS
     );
+    assertDurableWorkflowWorld("start an event turn");
     const run = await start(
       durableEventTurn,
       [

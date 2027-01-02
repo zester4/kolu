@@ -2,6 +2,7 @@ import { getRun } from "workflow/api";
 import { auth } from "@/app/(auth)/auth";
 import { planDenial } from "@/lib/billing/plan-denial";
 import { getChatById, getLatestStream } from "@/lib/db/queries";
+import { assertDurableWorkflowWorld } from "@/lib/workflows/world-guard";
 
 // Reports the status of the chat's latest durable run, so a turn that looks
 // stuck can be checked. It returns no reply text, only the run's state.
@@ -29,6 +30,7 @@ export async function GET(
     return Response.json({ runId: null, status: "none" });
   }
   try {
+    assertDurableWorkflowWorld("read a chat turn");
     const status = await getRun(latest.runId).status;
     return Response.json({ runId: latest.runId, status });
   } catch {

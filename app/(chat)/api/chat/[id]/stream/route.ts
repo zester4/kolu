@@ -4,6 +4,7 @@ import { auth } from "@/app/(auth)/auth";
 import { planDenial } from "@/lib/billing/plan-denial";
 import { getChatById, getLatestStream } from "@/lib/db/queries";
 import { createChatChunkTransform } from "@/lib/workflows/chat-chunks";
+import { assertDurableWorkflowWorld } from "@/lib/workflows/world-guard";
 import { getStreamContext } from "../../route";
 
 const noStream = () => new Response(null, { status: 204 });
@@ -47,6 +48,7 @@ export async function GET(
           { status: 400 }
         );
       }
+      assertDurableWorkflowWorld("read a chat turn");
       const run = getRun(latest.runId);
       return createUIMessageStreamResponse({
         stream: run
