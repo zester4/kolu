@@ -21,12 +21,13 @@ import { isRailwayHost, isVercelHost } from "@/lib/workflows/world-guard";
 
 // Discord sends regular messages and reactions only over a persistent Gateway
 // WebSocket. Railway is a long-running Node server, so the listener lives there
-// and forwards events to the Vercel webhook. The QStash 10-minute listener is
-// only a fallback behind DISCORD_GATEWAY_QSTASH.
+// and forwards events to the Vercel webhook. The QStash 280-second listener is
+// only a fallback behind DISCORD_GATEWAY_QSTASH. It finishes inside the
+// 300-second Hobby maxDuration, and the 4-minute cron overlaps the next slice.
 export const DISCORD_GATEWAY_PATH = "/api/discord/gateway";
 export const DISCORD_WEBHOOK_PATH = "/api/webhooks/discord";
-export const DISCORD_GATEWAY_CRON = "*/9 * * * *";
-export const DISCORD_LISTENER_MS = 600_000;
+export const DISCORD_GATEWAY_CRON = "*/4 * * * *";
+export const DISCORD_LISTENER_MS = 280_000;
 // Stay under Node's 24.8-day setTimeout cap; the leader loop reconnects after.
 export const DISCORD_PERSISTENT_SLICE_MS = 6 * 60 * 60 * 1000;
 

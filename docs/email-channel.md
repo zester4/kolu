@@ -71,7 +71,7 @@ The Settings page shows Email as ready when the key, the webhook secret, and a v
 ## Checks
 
 - `pnpm test:channels` covers the provider list, the configured check, the thread mapping, the sender parser, webhook signatures, linking, loop guards, quoted history, and approval reply codes.
-- `pnpm test:next` fails if any `app/` page, layout, or route exports a Cache Components-incompatible segment config (`runtime`, `dynamic`, `revalidate`, `fetchCache`, `dynamicParams`).
+- `pnpm test:next` fails if any `app/` page, layout, or route exports a Cache Components-incompatible segment config (`runtime`, `dynamic`, `revalidate`, `fetchCache`, `dynamicParams`), or if any `app/` `maxDuration` or `vercel.json` function `maxDuration` is over 300.
 - Typecheck and lint pass.
 
 ## Not verified

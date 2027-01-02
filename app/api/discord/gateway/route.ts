@@ -8,7 +8,8 @@ import { discordConfigured } from "@/lib/channels/providers";
 // Optional QStash fallback. The default listener is the persistent Railway
 // process started at boot. This route stays off unless DISCORD_GATEWAY_QSTASH
 // is set, and it accepts a QStash signature or CRON_SECRET.
-export const maxDuration = 800;
+// Hobby plans cap Serverless Functions at 300 seconds.
+export const maxDuration = 300;
 
 async function handler(request: Request): Promise<Response> {
   if (!discordGatewayQstashEnabled()) {
