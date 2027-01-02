@@ -56,10 +56,10 @@
     "test:decisions": "tsx --conditions=react-server --test lib/decisions/*.test.ts"
   },
   "dependencies": {
-    "@ai-sdk/otel": "1.0.187",
-    "@ai-sdk/provider": "4.0.40",
-    "@ai-sdk/react": "4.0.192",
-    "@ai-sdk/workflow": "2.0.120",
+    "@ai-sdk/otel": "1.0.214",
+    "@ai-sdk/provider": "4.0.43",
+    "@ai-sdk/react": "4.0.219",
+    "@ai-sdk/workflow": "2.0.145",
     "@chat-adapter/slack": "^4.45.0",
     "@chat-adapter/state-redis": "^4.45.0",
     "@chat-adapter/telegram": "^4.45.0",
@@ -91,7 +91,7 @@
     "@vercel/blob": "^2.9.0",
     "@vercel/functions": "^3.7.5",
     "@vercel/otel": "^1.12.0",
-    "ai": "7.0.188",
+    "ai": "7.1.23",
     "bcrypt-ts": "^8.0.1",
     "botid": "^1.5.11",
     "chat": "^4.45.0",
@@ -155,7 +155,7 @@
     "use-stick-to-bottom": "^1.1.6",
     "usehooks-ts": "^3.1.1",
     "vaul": "^1.1.2",
-    "workflow": "^5.8.2",
+    "workflow": "5.13.3",
     "zod": "4.6.7"
   },
   "devDependencies": {
