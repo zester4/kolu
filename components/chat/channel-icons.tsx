@@ -1,4 +1,4 @@
-import { MessageCircleIcon } from "lucide-react";
+import { MailIcon, MessageCircleIcon } from "lucide-react";
 import { siDiscord, siTelegram } from "simple-icons";
 import type { ChannelProvider } from "@/lib/channels/providers";
 
@@ -79,6 +79,9 @@ export function ChannelIcon({
   }
   if (provider === "imessage" || provider === "whatsapp") {
     return <MessageCircleIcon className={className} />;
+  }
+  if (provider === "email") {
+    return <MailIcon className={className} />;
   }
   return <SlackIcon className={className} />;
 }

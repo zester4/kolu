@@ -40,7 +40,7 @@ export async function postNoticeParts({
 }
 
 // Posts a short update to the owner's preferred linked channel (Slack, Telegram,
-// Discord, iMessage or WhatsApp). Returns whether the update reached the channel. A failed
+// Discord, iMessage, WhatsApp or Email). Returns whether the update reached the channel. A failed
 // post never fails the run that produced it.
 export async function postToOwnerChannel({
   scope,

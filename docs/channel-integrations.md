@@ -1,14 +1,14 @@
-# Connecting Telegram, Slack and Discord to Yed
+# Connecting Telegram, Slack, Discord and Email to Yed
 
 Yed uses the Chat SDK webhook adapters. A linking code is only the final pairing step: the provider must first deliver the direct message to Yed's webhook.
 
-WhatsApp and iMessage use the same Redis state and linking flow. Their provider setup is in [whatsapp.md](whatsapp.md) and [imessage-photon.md](imessage-photon.md).
+WhatsApp, iMessage, and Email use the same Redis state and linking flow. Their provider setup is in [whatsapp.md](whatsapp.md), [imessage-photon.md](imessage-photon.md), and [email-channel.md](email-channel.md).
 
 ## Shared deployment configuration
 
 Set these server-side environment variables on the same deployment that serves Yed:
 
-- `REDIS_URL`: required by the Chat SDK state adapter for Slack, Telegram, Discord, WhatsApp, and iMessage. A missing value makes the webhook return 503. Production must use Redis, not the in-memory adapter, so subscriptions and locks are shared across instances.
+- `REDIS_URL`: required by the Chat SDK state adapter for Slack, Telegram, Discord, WhatsApp, iMessage, and Email. A missing value makes the webhook return 503. Production must use Redis, not the in-memory adapter, so subscriptions and locks are shared across instances.
 - `CHANNEL_TRANSCRIPTION_MODEL`: optional. Voice notes use `microsoft/mai-transcribe-2.5` unless this names another AI Gateway transcription model. Set `off` to leave voice notes unread.
 - `PUBLIC_API_BASE_URL`: the public HTTPS origin of the production app, with no trailing slash. Example: `https://yed.example.com`. On Vercel, Yed can fall back to `VERCEL_PROJECT_PRODUCTION_URL`, but setting this explicitly avoids pointing a provider at the wrong deployment.
 
@@ -84,7 +84,7 @@ Then, in Yed, open **Settings → Channels**, generate a code for Discord, and s
 ## Expected behavior
 
 1. Yed Settings generates a provider-specific code that expires after 10 minutes and can only be used once.
-2. The user sends the code to the bot in a private conversation. On Telegram that command is `/link CODE` or `/start CODE`. On Discord it is `link CODE` or `/link CODE`. A first `/start` or other private slash command from an unlinked user gets the pairing instructions.
+2. The user sends the code to the bot in a private conversation. On Telegram that command is `/link CODE` or `/start CODE`. On Discord it is `link CODE` or `/link CODE`. On Email it is `/link CODE` on the first line. A first `/start` or other private slash command from an unlinked user gets the pairing instructions.
 3. Yed replies with either a successful link confirmation or a specific invalid/expired/already-linked/rate-limited message.
 4. The linked conversation appears under **Connected conversations** in Yed Settings.
 

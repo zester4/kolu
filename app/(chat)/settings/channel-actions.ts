@@ -15,6 +15,7 @@ import type { ChannelProvider } from "@/lib/channels/providers";
 import {
   CHANNEL_PROVIDERS,
   discordConfigured,
+  emailConfigured,
   photonConfigured,
   whatsappConfigured,
 } from "@/lib/channels/providers";
@@ -37,7 +38,9 @@ export async function createChannelLinkCode(provider: ChannelProvider) {
     return { error: "Sign in with a registered account to link a channel." };
   }
   if (!CHANNEL_PROVIDERS.includes(provider)) {
-    return { error: "Choose Slack, Telegram, iMessage, WhatsApp, or Discord." };
+    return {
+      error: "Choose Slack, Telegram, iMessage, WhatsApp, Discord, or Email.",
+    };
   }
 
   try {
@@ -63,6 +66,12 @@ export async function createChannelLinkCode(provider: ChannelProvider) {
       return {
         error:
           "iMessage is not set up on this deployment. Add the Photon project ID and API key first.",
+      };
+    }
+    if (provider === "email" && !emailConfigured()) {
+      return {
+        error:
+          "Email is not set up on this deployment. Add the Resend API key, webhook secret, and channel from-address first.",
       };
     }
 

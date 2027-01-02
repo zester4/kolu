@@ -106,6 +106,7 @@ const CHANNELS: { name: string; provider: ChannelProvider }[] = [
   { name: "Telegram", provider: "telegram" },
   { name: "WhatsApp", provider: "whatsapp" },
   { name: "Discord", provider: "discord" },
+  { name: "Email", provider: "email" },
 ];
 
 // Half-hour slots, so every opening and closing time is a dropdown choice.
@@ -986,7 +987,8 @@ export function OnboardingDialog({ initial }: { initial: OnboardingInitial }) {
                     {issued &&
                     (channel.provider === "slack" ||
                       channel.provider === "whatsapp" ||
-                      channel.provider === "discord") ? (
+                      channel.provider === "discord" ||
+                      channel.provider === "email") ? (
                       <p className="text-muted-foreground text-xs">
                         Send{" "}
                         <span className="font-mono font-semibold text-foreground">

@@ -11,6 +11,7 @@ import {
   WhatsAppApiError,
 } from "@chat-adapter/whatsapp";
 import { createPhotonAdapter } from "@photon-ai/chat-adapter";
+import { createResendAdapter } from "@resend/chat-sdk-adapter";
 import { generateText, stepCountIs } from "ai";
 import {
   type Attachment,
@@ -69,6 +70,31 @@ import {
   NO_UPDATE_REPLY,
   runDurableChannelTurn,
 } from "@/lib/channels/durable-turn";
+import {
+  hydrateEmailAttachments,
+  readReceivedAuthentication,
+} from "@/lib/channels/email-attachments";
+import {
+  emailChannelFromName,
+  parseEmailSender,
+} from "@/lib/channels/email-config";
+import {
+  emailPlainBody,
+  ignoreInboundEmail,
+  normalizeEmailAddress,
+  parseEmailApprovalReply,
+  parseEmailLinkCommand,
+  senderAuthVerdict,
+  stripQuotedHistory,
+} from "@/lib/channels/email-inbound";
+import {
+  recipientForEmailThread,
+  sendEmailChannelFiles,
+} from "@/lib/channels/email-send";
+import {
+  readEmailThreadReply,
+  rememberEmailThreadReply,
+} from "@/lib/channels/email-webhook";
 import { ACK_EMOJI, feedbackForReaction } from "@/lib/channels/feedback";
 import { channelHistoryMessages } from "@/lib/channels/history";
 import { parseChannelLinkCommand } from "@/lib/channels/link-code";
@@ -83,6 +109,7 @@ import {
 import {
   type ChannelProvider,
   discordConfigured,
+  emailConfigured,
   photonConfigured,
   providerForThreadId,
   slackConfigured,
@@ -109,6 +136,7 @@ import { withRoutedSkill } from "@/lib/decisions/skill-router";
 import type { StoredAgentFile } from "@/lib/files/agent-files";
 import { readOwnedFile } from "@/lib/files/uploads";
 import { gateBackgroundTools } from "@/lib/policy/gate";
+import { rateLimit } from "@/lib/ratelimit";
 import { skillInstructions } from "@/lib/skills/catalog";
 import { isDurableChatEnabled } from "@/lib/workflows/durable-flag";
 
@@ -126,6 +154,7 @@ export const channelBot = new Chat({
     ...(photonConfigured() ? { photon: createPhotonAdapter() } : {}),
     ...(whatsappConfigured() ? { whatsapp: createWhatsAppAdapter() } : {}),
     ...(discordConfigured() ? { discord: createDiscordAdapter() } : {}),
+    ...(emailConfigured() ? { resend: createEmailAdapter() } : {}),
   },
   state: createRedisState({ keyPrefix: "yed:channels" }),
   userName: process.env.CHANNEL_BOT_NAME ?? "Yed",
@@ -195,6 +224,29 @@ function installDiscordOutbound() {
   };
 }
 
+// The email adapter: the sender comes from RESEND_CHANNEL_FROM_ADDRESS. The Resend key is read from
+// RESEND_API_KEY, and inbound webhooks are checked with RESEND_WEBHOOK_SECRET.
+function createEmailAdapter() {
+  const sender = parseEmailSender(process.env.RESEND_CHANNEL_FROM_ADDRESS);
+  if (!sender) {
+    throw new Error(
+      "RESEND_CHANNEL_FROM_ADDRESS is not a valid sender address."
+    );
+  }
+  const adapter = createResendAdapter({
+    apiKey: process.env.RESEND_API_KEY,
+    fromAddress: sender.fromAddress.toLowerCase(),
+    fromName: emailChannelFromName(sender),
+    webhookSecret: process.env.RESEND_WEBHOOK_SECRET,
+  });
+  // Email is always a private conversation. The adapter does not implement isDM,
+  // and Chat SDK then treats the thread as a group, which drops /link from
+  // people who are not linked yet.
+  (adapter as typeof adapter & { isDM: (threadId: string) => boolean }).isDM =
+    () => true;
+  return adapter;
+}
+
 // Chat SDK still receives Telegram webhooks. Outbound Telegram sends and edits
 // go through the HTML Bot API path so bold, lists and links render.
 function installTelegramHtmlOutbound() {
@@ -234,12 +286,88 @@ async function postPairingInstructions(
   provider: ChannelProvider
 ) {
   const command =
-    provider === "telegram" || provider === "discord"
+    provider === "telegram" || provider === "discord" || provider === "email"
       ? "/link CODE"
       : "link CODE";
   await thread.post(
     `To link this conversation, open Yed → Settings → Channels, generate a one-time code, then send ${command} here. The code expires after 10 minutes and can only be used once.`
   );
+}
+
+type EmailRaw = {
+  from?: string;
+  headers?: Record<string, string>;
+  html?: string;
+  id?: string;
+  messageId?: string;
+  subject?: string;
+  text?: string;
+};
+
+async function prepareEmailInbound(
+  thread: Thread,
+  incoming: InboundMessage
+): Promise<InboundMessage | null> {
+  const raw = (incoming.raw ?? {}) as EmailRaw;
+  const fromAddress =
+    normalizeEmailAddress(incoming.author?.userId) ??
+    normalizeEmailAddress(raw.from) ??
+    "";
+  const own =
+    parseEmailSender(process.env.RESEND_CHANNEL_FROM_ADDRESS)?.fromAddress ??
+    "";
+  const ignored = ignoreInboundEmail({
+    fromAddress,
+    fromHeader: raw.from,
+    headers: raw.headers,
+    ownAddress: own,
+    subject: raw.subject,
+  });
+  if (ignored) {
+    console.info("[email-channel] ignored inbound", { reason: ignored });
+    return null;
+  }
+  const authentication = raw.id
+    ? await readReceivedAuthentication(raw.id)
+    : null;
+  if (senderAuthVerdict(raw.headers, authentication) === "fail") {
+    console.info("[email-channel] ignored inbound", { reason: "auth-fail" });
+    return null;
+  }
+  const limited = await rateLimit({
+    identifier: fromAddress || "unknown",
+    limit: 20,
+    prefix: "email-channel",
+    window: "10 m",
+  });
+  if (!limited.success) {
+    await thread
+      .post(
+        "Too many emails from this address. Wait a few minutes and try again."
+      )
+      .catch(() => undefined);
+    return null;
+  }
+  const body = stripQuotedHistory(
+    emailPlainBody({ html: raw.html, text: incoming.text ?? raw.text })
+  );
+  const attachments = await hydrateEmailAttachments(incoming.raw);
+  await rememberEmailThreadReply(thread.id, {
+    messageId: raw.messageId,
+    subject: raw.subject,
+  });
+  return {
+    ...incoming,
+    attachments: attachments.length > 0 ? attachments : incoming.attachments,
+    author: incoming.author
+      ? {
+          ...incoming.author,
+          userId: fromAddress || incoming.author.userId,
+          userName: fromAddress || incoming.author.userName,
+        }
+      : incoming.author,
+    text: body,
+  };
 }
 
 async function handleChannelMessage(
@@ -250,14 +378,30 @@ async function handleChannelMessage(
 ) {
   onStage?.("read_inbound_message");
   const provider = getProvider(thread.id);
-  const externalUserId = incoming.author?.userId;
-  const externalTenantId = channel?.id;
-  const inboundText = incoming.text?.trim().slice(0, MAX_INBOUND_CHARS) ?? "";
+  let inbound = incoming;
+  if (provider === "email") {
+    const prepared = await prepareEmailInbound(thread, incoming);
+    if (!prepared) {
+      return;
+    }
+    inbound = prepared;
+  }
+  const externalUserId =
+    provider === "email"
+      ? (normalizeEmailAddress(inbound.author?.userId) ??
+        inbound.author?.userId)
+      : inbound.author?.userId;
+  const externalTenantId =
+    provider === "email"
+      ? (normalizeEmailAddress(channel?.id?.replace(/^resend:/, "")) ??
+        channel?.id)
+      : channel?.id;
+  const inboundText = inbound.text?.trim().slice(0, MAX_INBOUND_CHARS) ?? "";
 
   console.info("[channels] inbound message", {
     hasChannel: Boolean(externalTenantId),
     hasSender: Boolean(externalUserId),
-    isBot: Boolean(incoming.author?.isBot),
+    isBot: Boolean(inbound.author?.isBot),
     provider,
     threadId: thread.id,
   });
@@ -266,7 +410,7 @@ async function handleChannelMessage(
     !provider ||
     !externalUserId ||
     !externalTenantId ||
-    incoming.author?.isBot
+    inbound.author?.isBot
   ) {
     return;
   }
@@ -277,7 +421,16 @@ async function handleChannelMessage(
     externalUserId,
     provider,
   });
-  const linkCode = parseChannelLinkCommand(inboundText);
+  const rawEmail = inbound.raw as
+    | { subject?: string; headers?: Record<string, string> }
+    | undefined;
+  const linkCode =
+    provider === "email"
+      ? parseEmailLinkCommand({
+          subject: rawEmail?.subject,
+          text: inboundText,
+        })
+      : parseChannelLinkCommand(inboundText);
 
   // In a group, only people who are already linked get a reply. Linking and the
   // pairing instructions happen in a private chat, so a group never fills with them.
@@ -340,7 +493,23 @@ async function handleChannelMessage(
     return;
   }
 
-  const hasAttachments = (incoming.attachments?.length ?? 0) > 0;
+  if (provider === "email") {
+    const approvalReply = parseEmailApprovalReply(inboundText);
+    if (approvalReply) {
+      const { handleEmailApprovalReply } = await import(
+        "@/lib/channels/approvals"
+      );
+      await handleEmailApprovalReply({
+        code: approvalReply.code,
+        decision: approvalReply.decision,
+        thread,
+        userId: existing.userId,
+      });
+      return;
+    }
+  }
+
+  const hasAttachments = (inbound.attachments?.length ?? 0) > 0;
   if (!(inboundText || hasAttachments)) {
     await thread.post(
       "I can work with text messages here. Send me a message to continue."
@@ -376,7 +545,7 @@ async function handleChannelMessage(
     });
   }
   await setLastChatId({ chatId, userId: existing.userId });
-  const received = incoming.attachments ?? [];
+  const received = inbound.attachments ?? [];
   const stored = await Promise.all(
     received.map((file) => storeInboundAttachment(file, existing.userId))
   );
@@ -425,15 +594,15 @@ async function handleChannelMessage(
       },
     ],
   });
-  if (provider && incoming.id) {
+  if (provider && inbound.id) {
     await linkChannelMessage({
-      externalMessageId: incoming.id,
+      externalMessageId: inbound.id,
       externalThreadId: thread.id,
       messageId: inboundMessageId,
       provider,
     });
   }
-  await acknowledge(thread, provider, incoming.id);
+  await acknowledge(thread, provider, inbound.id);
 
   try {
     const history = await db
@@ -487,13 +656,16 @@ async function handleChannelMessage(
     stopTyping();
     const { reply } = turn;
     // Durable turns deliver from the workflow's final step, exactly once.
+    // Markdown, so each platform renders bold, lists and links. Slack gets its
+    // own mrkdwn and Telegram its own formatting from the adapter.
+    // iMessage and Telegram show **bold** as raw asterisks; see text-emphasis.
     const sent = turn.deliveredByWorkflow
       ? { id: `workflow:${assistantMessageId}` }
       : await thread.post({
           markdown: markdownForChannel(provider ?? undefined, reply),
         });
     if (!turn.deliveredByWorkflow) {
-      await deliverFiles(thread, turn.files);
+      await deliverFiles(thread, turn.files, inbound);
     }
     if (provider) {
       await linkChannelMessage({
@@ -503,7 +675,7 @@ async function handleChannelMessage(
         provider,
       });
     }
-    await removeAcknowledgement(thread, provider, incoming.id);
+    await removeAcknowledgement(thread, provider, inbound.id);
   } catch (error) {
     console.error("[channels] agent turn failed", {
       connectionId: existing.id,
@@ -530,14 +702,20 @@ async function handleChannelMessage(
 // What the handler needs from an incoming message. Plain messages pass the
 // adapter's message; slash commands pass a message built from the command.
 type InboundMessage = Partial<
-  Pick<Message, "attachments" | "author" | "id" | "text">
+  Pick<Message, "attachments" | "author" | "id" | "raw" | "text">
 >;
 
 // The adapter's name for a provider. Photon serves the iMessage provider.
 function adapterNameFor(
   provider: ChannelProvider
-): "slack" | "telegram" | "photon" | "whatsapp" | "discord" {
-  return provider === "imessage" ? "photon" : provider;
+): "slack" | "telegram" | "photon" | "whatsapp" | "discord" | "resend" {
+  if (provider === "imessage") {
+    return "photon";
+  }
+  if (provider === "email") {
+    return "resend";
+  }
+  return provider;
 }
 
 // Typing is shown while the agent works. Platforms drop the indicator after a
@@ -645,9 +823,38 @@ async function runLegacyChannelTurn(
 // instead, so the person still has the file.
 async function deliverFiles(
   thread: Thread,
-  files: DeliverableFile[]
+  files: DeliverableFile[],
+  inbound?: InboundMessage
 ): Promise<void> {
   if (files.length === 0) {
+    return;
+  }
+  if (providerForThreadId(thread.id) === "email") {
+    const raw = (inbound?.raw ?? {}) as EmailRaw;
+    const stored = inbound ? null : await readEmailThreadReply(thread.id);
+    const messageId = raw.messageId ?? stored?.messageId;
+    const subject = raw.subject ?? stored?.subject;
+    const to =
+      recipientForEmailThread(thread.id) ??
+      normalizeEmailAddress(inbound?.author?.userId);
+    if (to) {
+      const sent = await sendEmailChannelFiles({
+        files,
+        inReplyTo: messageId,
+        references: messageId,
+        subject: subject ? `Re: ${subject.replace(/^re:\s*/i, "")}` : undefined,
+        threadId: thread.id,
+        to,
+      });
+      if (sent) {
+        return;
+      }
+    }
+    await thread.post(
+      files
+        .map((file) => `${file.name} could not be attached to this email.`)
+        .join("\n")
+    );
     return;
   }
   // The file uploads guide: one post can carry several files, and Telegram sends
@@ -918,9 +1125,12 @@ export async function postChannelUpdate({
   text: string;
 }) {
   try {
-    await channelBot
-      .thread(threadId)
-      .post(channelPostBody(providerForThreadId(threadId) ?? undefined, text));
+    const provider = providerForThreadId(threadId);
+    const body =
+      provider === "email"
+        ? { markdown: text }
+        : channelPostBody(provider ?? undefined, text);
+    await channelBot.thread(threadId).post(body);
   } catch (error) {
     // WhatsApp accepts free-form messages only within 24 hours of the person's last
     // message. Outside that window an approved template is the only way to reach them.
@@ -931,6 +1141,17 @@ export async function postChannelUpdate({
     ) {
       await sendWhatsAppTemplateUpdate(threadId, text);
       return;
+    }
+    if (providerForThreadId(threadId) === "email") {
+      const to = recipientForEmailThread(threadId);
+      const adapter = channelBot.getAdapter("resend") as
+        | { openDM?: (email: string) => Promise<string> }
+        | undefined;
+      if (to && adapter?.openDM) {
+        const opened = await adapter.openDM(to);
+        await channelBot.thread(opened).post({ markdown: text });
+        return;
+      }
     }
     throw error;
   }

@@ -51,8 +51,9 @@ Every public webhook verifies a signature before it does work. Unsigned requests
 | Discord Interactions | Ed25519 with `DISCORD_PUBLIC_KEY` | Adapter / Redis state |
 | Discord Gateway forward | `x-discord-gateway-token` equals the bot token | Discord message id claimed in Redis for 24 hours |
 | Discord Gateway fallback | QStash signature or `CRON_SECRET` | Off unless `DISCORD_GATEWAY_QSTASH=1` |
+| Resend email channel | Svix signature on the raw body (`RESEND_WEBHOOK_SECRET`) | Svix id and Resend email id remembered after the adapter accepts a valid `email.received` event |
 
-There is no inbound Resend webhook and no Twilio SMS webhook. WhatsApp is Meta, not Twilio.
+There is no Twilio SMS webhook. WhatsApp is Meta, not Twilio. The email channel does not use Vercel Connect.
 
 Twilio callbacks are verified against `PUBLIC_API_BASE_URL` (the URL Twilio was given), not `request.url`, so a proxy cannot change the signed host.
 

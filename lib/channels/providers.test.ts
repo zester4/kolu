@@ -20,6 +20,11 @@ describe("providerForThreadId", () => {
       providerForThreadId("whatsapp:1234567890:15551234567"),
       "whatsapp"
     );
+    assert.equal(providerForThreadId("discord:123456:789"), "discord");
+    assert.equal(
+      providerForThreadId("resend:bot@example.com:user@example.com"),
+      "email"
+    );
   });
 
   it("returns null for unknown adapters", () => {
@@ -41,10 +46,10 @@ describe("photonConfigured", () => {
 });
 
 describe("CHANNEL_PROVIDERS", () => {
-  it("lists the linkable channels", () => {
+  it("lists the linkable channels, with Discord and email", () => {
     assert.deepEqual(
       [...CHANNEL_PROVIDERS],
-      ["slack", "telegram", "imessage", "whatsapp", "discord"]
+      ["slack", "telegram", "imessage", "whatsapp", "discord", "email"]
     );
   });
 });

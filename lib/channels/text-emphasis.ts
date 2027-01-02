@@ -21,5 +21,7 @@ export function channelPostBody(
   provider: string | undefined,
   text: string
 ): string | { markdown: string } {
-  return provider === "telegram" ? { markdown: text } : text;
+  return provider === "telegram" || provider === "email"
+    ? { markdown: text }
+    : text;
 }
