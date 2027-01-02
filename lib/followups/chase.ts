@@ -751,8 +751,10 @@ async function chaseOutsideParty(input: {
     : `${input.commitment.key}:chase:${input.commitment.chaseCount + 1}`;
   const approval = await createApproval({
     action: "send_followup",
+    deliver: !decision.allow,
     idempotencyKey: attemptKey,
     missionId: null,
+    origin: { surface: "followup" },
     payload: fullPayload,
     reason: decision.reason,
     summary: `Chase ${email}: ${draft.subject}\n${draft.body}`,

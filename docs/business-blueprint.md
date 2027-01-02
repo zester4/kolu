@@ -291,7 +291,7 @@ Ranked by how much each one limits running a whole business.
 
 1. **New follow-up contacts default to verified.** This gap is closed: new contacts start unverified and are marked verified only from a trusted source. See [follow-through.md](follow-through.md).
 2. **Channels are the owner's link, not a customer inbox**. Slack, Telegram, WhatsApp and iMessage connect the owner to yed. Customer messages on those apps are not received as customer enquiries, and yed has no SMS sender.
-3. **Approvals from channel chats need the web**. When a request started in a linked channel waits for approval, the owner is told to open the same chat on the web and use the Allow card. Approve / Decline cards in the channel cover stored approvals from missions, events, follow-ups, meetings and calls.
+3. **Approvals from channel chats**. A waiting approval posts a card in the origin thread, or in the owner's private channel when the request came from a meeting, a call, or a group. WhatsApp and iMessage also accept `APPROVE A1B2` / `REJECT A1B2`.
 4. **Voice agent cannot act during a call**. Calls only take messages, transfer, create tasks, log outcomes and schedule callbacks. No booking, email or app actions on the call; no call recording; transcripts are stored but not summarised on their own (the follow-up pipeline summarises afterwards).
 5. **Phone numbers are US and Canada only**. Businesses elsewhere cannot get a local yed number today.
 6. **Follow-ups only send by email**. A contact with only a phone number stays an owner task until a verified email is known.

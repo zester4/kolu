@@ -14,6 +14,7 @@ import {
   lte,
   sql,
 } from "drizzle-orm";
+import type { ApprovalOrigin } from "@/lib/approvals/origin";
 import { db } from "@/lib/db/queries";
 import {
   type Mission,
@@ -29,6 +30,7 @@ import { isCycleApprovalKey } from "@/lib/missions/prompt-frame";
 import {
   APPROVAL_TTL_MS,
   type ApprovalDecision,
+  approvalDeadline,
   canTransition,
   DEFAULT_MISSION_RULES,
   type MissionAction,
@@ -294,7 +296,10 @@ export async function createApproval(input: {
   // A retried cycle asks for the same approval again. With a key, the approval already
   // made for that key is returned instead of a duplicate.
   idempotencyKey?: string;
+  origin?: ApprovalOrigin | null;
   payload?: Record<string, unknown>;
+  // Auto-approved follow-ups skip the card so a race cannot post one.
+  deliver?: boolean;
   summary: string;
   userId: string;
 }): Promise<MissionApproval> {
@@ -326,6 +331,7 @@ export async function createApproval(input: {
       action: input.action,
       expiresAt: new Date(Date.now() + APPROVAL_TTL_MS),
       missionId: input.missionId,
+      origin: input.origin ?? null,
       payload: input.idempotencyKey
         ? { ...input.payload, idempotencyKey: input.idempotencyKey }
         : (input.payload ?? null),
@@ -334,11 +340,16 @@ export async function createApproval(input: {
       userId: input.userId,
     })
     .returning();
-  // A new approval also appears as a card in the owner's channel. The post is not awaited, so a slow
-  // channel never holds up the run; a failed post is logged and the approval stays on the other pages.
-  import("@/lib/channels/approvals")
-    .then((m) => m.postApprovalCard(row))
-    .catch(() => undefined);
+  if (input.deliver !== false) {
+    try {
+      const { enqueueApprovalDelivery } = await import(
+        "@/lib/approvals/deliver"
+      );
+      await enqueueApprovalDelivery(row);
+    } catch {
+      // Delivery is retried by the watchdog. Creating the row must still succeed.
+    }
+  }
   return row;
 }
 
@@ -488,10 +499,19 @@ export function describeRecentApprovalDecisions(
 }
 
 // Only a pending approval can be decided. The first decision wins.
+// An approval past its deadline is expired instead of accepted.
 export async function decideApproval(
   id: string,
   decision: ApprovalDecision
 ): Promise<MissionApproval | undefined> {
+  const current = await getApproval(id);
+  if (current?.status !== "pending") {
+    return;
+  }
+  if (approvalDeadline(current).getTime() <= Date.now()) {
+    await expireApproval(id);
+    return;
+  }
   const [row] = await db
     .update(missionApproval)
     .set({
@@ -580,12 +600,21 @@ export async function listCycleApprovalIds(
 }
 
 export async function expireApproval(id: string) {
-  await db
+  const [row] = await db
     .update(missionApproval)
     .set({ decidedAt: new Date(), status: "expired" })
     .where(
       and(eq(missionApproval.id, id), eq(missionApproval.status, "pending"))
-    );
+    )
+    .returning();
+  if (row) {
+    try {
+      const { syncApprovalDeliveries } = await import("@/lib/approvals/sync");
+      await syncApprovalDeliveries(row);
+    } catch {
+      // The decision is stored even if a delivered copy cannot be updated.
+    }
+  }
 }
 
 // Outbound sends today, used by the quota check. Counts events, not guesses.

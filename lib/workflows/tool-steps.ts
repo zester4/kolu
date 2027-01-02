@@ -220,10 +220,13 @@ runChatToolStep.maxRetries = 0;
 // holds every chunk the model and tools wrote, and turns it into one UI message.
 type DurableReplyArgs = {
   chatId: string;
+  group?: boolean;
   messageId: string;
   failureText?: string;
+  provider?: string;
   runId: string;
   status: "completed" | "failed" | "interrupted";
+  threadId?: string;
   turnId?: string;
 };
 
@@ -336,23 +339,44 @@ export async function persistDurableReply(
     status: args.status,
   });
 
+  const savedParts = [
+    ...parts,
+    {
+      data: { status: args.status },
+      id: `stream-status-${args.messageId}`,
+      type: "data-streamStatus",
+    },
+  ];
   await upsertMessage({
     message: {
       attachments: [],
       chatId: args.chatId,
       createdAt: new Date(),
       id: args.messageId,
-      parts: [
-        ...parts,
-        {
-          data: { status: args.status },
-          id: `stream-status-${args.messageId}`,
-          type: "data-streamStatus",
-        },
-      ],
+      parts: savedParts,
       role: "assistant",
     },
   });
+  const { persistChatToolApprovals } = await import(
+    "@/lib/approvals/chat-hold"
+  );
+  const { getChatById } = await import("@/lib/db/queries");
+  const chatRow = await getChatById({ id: args.chatId });
+  if (chatRow) {
+    await persistChatToolApprovals({
+      channel: Boolean(args.provider),
+      chatId: args.chatId,
+      group: args.group,
+      parts: savedParts as {
+        state?: unknown;
+        toolCallId?: unknown;
+        type?: unknown;
+      }[],
+      provider: args.provider,
+      threadId: args.threadId,
+      userId: chatRow.userId,
+    }).catch(() => undefined);
+  }
   if (args.turnId) {
     const { releaseChatTurn } = await import("@/lib/chat/turn-lock");
     await releaseChatTurn({ chatId: args.chatId, turnId: args.turnId });

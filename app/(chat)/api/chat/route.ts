@@ -520,6 +520,7 @@ export async function POST(request: Request) {
         chatId: id,
         includeChusky: true,
         modelId: chatModel,
+        provider: "web",
         providerOptions: durableProviderOptions,
         supportsTools,
         timeZone: userTimeZone ?? undefined,
@@ -756,6 +757,7 @@ export async function POST(request: Request) {
           includeChusky: true,
           instructions: "",
           modelId: chatModel,
+          provider: "web",
           providerOptions,
           supportsTools,
           timeZone: userTimeZone ?? undefined,
@@ -1064,6 +1066,21 @@ export async function POST(request: Request) {
                 role: finishedMessage.role,
               },
             });
+            if (finishedMessage.role === "assistant") {
+              const { persistChatToolApprovals } = await import(
+                "@/lib/approvals/chat-hold"
+              );
+              await persistChatToolApprovals({
+                chatId: id,
+                parts: parts as {
+                  state?: unknown;
+                  toolCallId?: unknown;
+                  type?: unknown;
+                }[],
+                provider: "web",
+                userId: session.user.id,
+              }).catch(() => undefined);
+            }
           })
         );
         await releaseChatTurn({ chatId: id, turnId });

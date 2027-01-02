@@ -8,6 +8,9 @@ import { runToolOnce } from "@/lib/workflows/tool-ledger";
 
 export async function deliverChannelReplyStep(input: {
   assistantMessageId: string;
+  chatId?: string;
+  group?: boolean;
+  provider?: string;
   threadId: string;
   userId: string;
 }): Promise<void> {
@@ -22,7 +25,27 @@ export async function deliverChannelReplyStep(input: {
     if (!saved) {
       throw new Error("Durable channel turn saved no reply.");
     }
-    const turn = channelTurnFromSavedParts(saved.parts, input.userId);
+    const { deliveryWherePosted, approvalDestinations } = await import(
+      "@/lib/approvals/destinations"
+    );
+    const { originFromChatContext } = await import("@/lib/approvals/origin");
+    const { getPreferredChannelForUser } = await import("@/lib/channels/bot");
+    const preferred = await getPreferredChannelForUser(input.userId);
+    const where = deliveryWherePosted(
+      approvalDestinations({
+        origin: originFromChatContext({
+          channel: true,
+          chatId: input.chatId ?? "",
+          group: input.group,
+          provider: input.provider,
+          threadId: input.threadId,
+        }),
+        preferred: preferred?.threadId
+          ? { provider: preferred.provider, threadId: preferred.threadId }
+          : null,
+      })
+    );
+    const turn = channelTurnFromSavedParts(saved.parts, input.userId, where);
     await runToolOnce(
       "channelDeliverReply",
       async () => {

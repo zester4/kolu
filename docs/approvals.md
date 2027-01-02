@@ -55,17 +55,22 @@ The meeting agent can call `approvalStatus` with the approval id and tell the at
 
 ## Stuck approved rows
 
-Approvals that are `approved` with no `missionId` and never moved to `sent` or `failed` can be listed, then replayed, with:
+An approval that is `approved` and never reached `sent` or `failed` is healed automatically. The hourly QStash watchdog on Railway, and the process boot, call [`healApprovedApprovals`](../lib/approvals/heal.ts). The sweep picks rows decided in the last 7 days, runs each once through `executeStandaloneApproval` or the mission resume path, and posts `Approved earlier and now sent to …` on the origin or preferred channel. The executor claims the row, so two sweeps cannot send twice. Rows older than 7 days are left alone.
 
-```bash
-pnpm exec tsx --conditions=react-server scripts/replay-approved-standalone-approvals.ts
-pnpm exec tsx --conditions=react-server scripts/replay-approved-standalone-approvals.ts --yes
-```
+[`scripts/replay-approved-standalone-approvals.ts`](../scripts/replay-approved-standalone-approvals.ts) calls the same function. It is not required in production.
 
-Without `--yes` the script only lists rows. Do not run `--yes` against production unless the owner asks.
+## Delivery
+
+Every stored approval records `origin` and `deliveries` on `MissionApproval`. The dispatcher posts the card to the origin thread, then to the preferred update channel when that is a different private conversation. Meetings, calls, and groups never receive the card. If neither channel applies, the card is written into the web chat. Delivery is a QStash job at `/api/approvals/deliver` on the worker host, with the hourly watchdog retrying failed posts.
+
+Chat tool holds also create a `MissionApproval` row, keyed by chat id and tool call id. Allow, Decline, and channel buttons all call `decideMissionApproval`. Browser purchase tools (`chusky_buy`, `chusky_pay_arm`, `chusky_pay_confirm_order`) still need the web chat continuation because they use the live browser session. Other held chat tools run once through `executeStandaloneApproval`.
+
+Button callbacks are signed with `APPROVAL_CALLBACK_SECRET`. Unsigned legacy buttons still work during the transition, and only the linked owner can decide.
 
 ## Tests
 
 - [`lib/decisions/meeting-approval-policy.test.ts`](../lib/decisions/meeting-approval-policy.test.ts)
 - [`lib/missions/standalone-execute.test.ts`](../lib/missions/standalone-execute.test.ts)
 - [`lib/composio/assigned-apps.test.ts`](../lib/composio/assigned-apps.test.ts)
+- [`lib/approvals/`](../lib/approvals/)
+- [`lib/channels/telegram-updates.test.ts`](../lib/channels/telegram-updates.test.ts)

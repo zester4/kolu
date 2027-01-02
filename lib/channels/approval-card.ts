@@ -1,5 +1,5 @@
 import { Actions, Button, Card, CardText } from "chat";
-import { approvalActionId } from "@/lib/channels/approval-message";
+import { signApprovalAction } from "@/lib/approvals/callback-sign";
 
 // The card shown in the owner's channel: the summary, with Approve and Decline.
 export function buildApprovalCard(
@@ -57,12 +57,12 @@ export function buildApprovalCard(
       Actions({
         children: [
           Button({
-            id: approvalActionId("approved", approvalId),
+            id: signApprovalAction("approved", approvalId),
             label: "Approve",
             style: "primary",
           }),
           Button({
-            id: approvalActionId("rejected", approvalId),
+            id: signApprovalAction("rejected", approvalId),
             label: "Decline",
           }),
         ],

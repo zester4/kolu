@@ -1,12 +1,16 @@
 import { tool } from "ai";
 import { z } from "zod";
+import type { ApprovalOrigin } from "@/lib/approvals/origin";
 import { validateKnowledge } from "@/lib/knowledge/rules";
 import { getKnowledge, searchKnowledge } from "@/lib/knowledge/store";
 import { createApproval } from "@/lib/missions/store";
 
 // The business knowledge base. The agent reads it freely. It cannot change it:
 // a change is proposed as an approval request, and the owner decides.
-export function createKnowledgeTools(userId: string) {
+export function createKnowledgeTools(
+  userId: string,
+  origin?: ApprovalOrigin | null
+) {
   return {
     knowledgeProposeEntry: tool({
       description:
@@ -26,6 +30,7 @@ export function createKnowledgeTools(userId: string) {
         const approval = await createApproval({
           action: "knowledge_update",
           missionId: null,
+          origin: origin ?? { surface: "web" },
           payload: { ...entry, entryId: entryId ?? null },
           reason,
           summary:

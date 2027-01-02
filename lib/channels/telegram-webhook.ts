@@ -1,5 +1,7 @@
 import "server-only";
 
+import { TELEGRAM_ALLOWED_UPDATES } from "@/lib/channels/telegram-updates";
+
 // Telegram only sends a bot its messages after the bot's webhook is set with
 // Telegram. Nothing else in the app does this, so "/link" messages never
 // arrive until this runs. See https://core.telegram.org/bots/api#setwebhook.
@@ -52,7 +54,7 @@ export async function registerTelegramWebhook(): Promise<
 
   const response = await fetch(`${API}/bot${token}/setWebhook`, {
     body: JSON.stringify({
-      allowed_updates: ["message"],
+      allowed_updates: [...TELEGRAM_ALLOWED_UPDATES],
       secret_token: secretToken,
       url,
     }),

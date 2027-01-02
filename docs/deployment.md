@@ -22,6 +22,7 @@ See [`.env.example`](../.env.example). A production deploy that should run the f
 - QStash token and signing keys for timers, missions, events, daily check, autopilot
 - `ACCOUNT_PURGE_ENABLED=true` only after you want the daily closed-account purge to delete data. Until then the `30 3 * * *` job is a dry run. See [payment/polar.md](payment/polar.md).
 - Feature keys for the surfaces you enable (Composio, computer, Recall, Twilio, Polar, channels)
+- `APPROVAL_CALLBACK_SECRET` on both Vercel and Railway. Approval buttons are signed with it. If it is unset, `AUTH_SECRET` is used.
 
 Decisions use the same gateway key as chat. They are on by default.
 
@@ -35,7 +36,7 @@ To run heavy QStash and Upstash Workflow work on Railway while the UI, live chat
 2. Give Railway the same `POSTGRES_URL`, Redis, QStash keys, `AI_GATEWAY_API_KEY`, and the other production secrets the worker routes need. `pnpm build` applies migrations, so `POSTGRES_URL` must be present at build time.
 3. Set `PUBLIC_API_BASE_URL` on both deployments to the Vercel production origin.
 4. Set `QSTASH_WORKER_BASE_URL` on both deployments to the Railway public HTTPS origin, with no trailing slash.
-5. Redeploy both. Startup registers daily check, autopilot, watchdog, number billing, and the billing-charge retry sweep against `QSTASH_WORKER_BASE_URL`. The retry sweep runs at minute 0 (`0 * * * *`), with the other hourly ticks. The hourly recipe due-check also runs on the worker (`/api/agent/recipes-tick`). That tick lists due recipes and wakes Vercel `/api/agent/recipes` only when something is due. `start(durableRecipeRun)` stays on Vercel because it starts Vercel Workflow. Event jobs stay on Vercel because they start `durableEventTurn`. The watchdog on Railway re-queues stale events to Vercel `/api/agent/event` and wakes Vercel `/api/agent/recipes-recover` for stale recipe runs. It does not call `start()` itself.
+5. Redeploy both. Startup registers daily check, autopilot, watchdog, number billing, and the billing-charge retry sweep against `QSTASH_WORKER_BASE_URL`. The watchdog also retries failed approval cards and heals approvals that were marked approved but never executed. Boot runs that heal once as well. The retry sweep runs at minute 0 (`0 * * * *`), with the other hourly ticks. The hourly recipe due-check also runs on the worker (`/api/agent/recipes-tick`). That tick lists due recipes and wakes Vercel `/api/agent/recipes` only when something is due. `start(durableRecipeRun)` stays on Vercel because it starts Vercel Workflow. Event jobs stay on Vercel because they start `durableEventTurn`. The watchdog on Railway re-queues stale events to Vercel `/api/agent/event` and wakes Vercel `/api/agent/recipes-recover` for stale recipe runs. It does not call `start()` itself.
 
 See [hosting.md](hosting.md) for the full host map.
 
@@ -63,7 +64,7 @@ Point each provider at the production origin:
 
 | Provider | Path |
 | --- | --- |
-| Slack | `/api/webhooks/slack` |
+| Slack | `/api/webhooks/slack` (events and Interactivity) |
 | Telegram | `/api/webhooks/telegram` |
 | WhatsApp | `/api/webhooks/whatsapp` |
 | Photon | `/api/webhooks/photon` |

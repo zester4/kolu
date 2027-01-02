@@ -49,9 +49,16 @@ export function nativeMissionTools(
       ...createReportTools(userId),
       ...createSandboxTools(userId),
       ...createVoiceCallTools(userId),
-      ...createKnowledgeTools(userId),
+      ...createKnowledgeTools(
+        userId,
+        missionId ? { missionId, surface: "mission" } : { surface: "event" }
+      ),
       ...createConversationTools(userId),
-      ...createApprovalTools(userId, missionId),
+      ...createApprovalTools(
+        userId,
+        missionId,
+        missionId ? { missionId, surface: "mission" } : { surface: "event" }
+      ),
       ...createOwnerNotifyTools(userId),
       ...(CHUSKY_ENABLED() ? createChuskyTools(userId) : {}),
       ...(forgeEnabled()

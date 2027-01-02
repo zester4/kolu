@@ -273,21 +273,40 @@ export async function decideMissionApproval(input: {
       });
     }
     const payload = row.payload as {
+      browserContinuation?: unknown;
       callId?: unknown;
       channel?: unknown;
+      chatId?: unknown;
       meetingId?: unknown;
+      toolCallId?: unknown;
       toolName?: unknown;
     } | null;
     const followupMail =
       (payload?.toolName === "GMAIL_SEND_EMAIL" ||
         payload?.toolName === "OUTLOOK_SEND_EMAIL") &&
       payload.channel === "email";
+    const chatHold =
+      typeof payload?.chatId === "string" &&
+      typeof payload.toolCallId === "string";
+    if (chatHold && typeof payload.chatId === "string") {
+      const { markChatApprovalDecided } = await import(
+        "@/lib/approvals/chat-message"
+      );
+      await markChatApprovalDecided({
+        approved: true,
+        chatId: payload.chatId,
+        toolCallId: String(payload.toolCallId),
+      }).catch(() => undefined);
+    }
+    const browserContinuation = payload?.browserContinuation === true;
     const standaloneTool =
       !followupMail &&
+      !browserContinuation &&
       (typeof payload?.meetingId === "string" ||
         typeof payload?.callId === "string" ||
         payload?.toolName === "COMPOSIO_MULTI_EXECUTE_TOOL" ||
-        payload?.toolName === "send_meeting_chat");
+        payload?.toolName === "send_meeting_chat" ||
+        (chatHold && typeof payload?.toolName === "string"));
     const outcome = standaloneTool
       ? await (
           await import("@/lib/missions/standalone-execute")
@@ -301,7 +320,7 @@ export async function decideMissionApproval(input: {
       if (!standaloneTool) {
         await noteApprovalOutcome(row.id, note);
       }
-      return {
+      const decided = {
         ...(current ?? row),
         approvalReason:
           row.approvedBy === "yed"
@@ -311,6 +330,13 @@ export async function decideMissionApproval(input: {
         carriedOut: outcome.ok,
         decisionNote: current?.decisionNote ?? note,
       };
+      try {
+        const { syncApprovalDeliveries } = await import("@/lib/approvals/sync");
+        await syncApprovalDeliveries(current ?? row);
+      } catch {
+        // The decision is stored even if a delivered copy cannot be updated.
+      }
+      return decided;
     }
   }
   if (!row.missionId && input.decision === "rejected") {
@@ -320,8 +346,38 @@ export async function decideMissionApproval(input: {
       status: "skipped",
       userId: row.userId,
     });
+    const payload = row.payload as {
+      chatId?: unknown;
+      toolCallId?: unknown;
+    } | null;
+    if (
+      typeof payload?.chatId === "string" &&
+      typeof payload.toolCallId === "string"
+    ) {
+      const { markChatApprovalDecided } = await import(
+        "@/lib/approvals/chat-message"
+      );
+      await markChatApprovalDecided({
+        approved: false,
+        chatId: payload.chatId,
+        toolCallId: payload.toolCallId,
+      }).catch(() => undefined);
+    }
+  }
+  const latest = (await getApproval(row.id)) ?? row;
+  try {
+    const { syncApprovalDeliveries } = await import("@/lib/approvals/sync");
+    await syncApprovalDeliveries(latest);
+  } catch {
+    // The decision is stored even if a delivered copy cannot be updated.
   }
   return row;
+}
+
+export function carryOutApprovedFollowup(
+  row: MissionApproval
+): Promise<{ note: string; ok: boolean } | null> {
+  return carryOutApprovedCall(row);
 }
 
 async function carryOutApprovedCall(row: MissionApproval): Promise<{
