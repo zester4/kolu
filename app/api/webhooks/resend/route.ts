@@ -9,7 +9,6 @@ import {
   verifyResendWebhook,
 } from "@/lib/channels/email-webhook";
 
-export const runtime = "nodejs";
 export const maxDuration = 300;
 
 // Inbound email from Resend. The raw body is required for the Svix signature.

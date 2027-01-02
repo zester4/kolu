@@ -16,7 +16,7 @@ Yed can be reached by email. A person links their address once, then emails the 
 ## What was built
 
 - A fifth linkable channel, `email`. The database column is a 16-character varchar, so no migration was needed.
-- A webhook at `/api/webhooks/resend` on the Node.js runtime. Resend signs each inbound email (Svix). The route checks the signature, then the adapter passes the message to the shared channel handler. The agent turn uses the same durable path as the other channels, including the 45-second delivery wait.
+- A webhook at `/api/webhooks/resend`. The route uses the default Node.js runtime and does not export `runtime`, `dynamic`, or `revalidate`, because those segment configs are incompatible with `cacheComponents`. Resend signs each inbound email (Svix). The route checks the signature, then the adapter passes the message to the shared channel handler. The agent turn uses the same durable path as the other channels, including the 45-second delivery wait.
 - Linking uses the same one-time code as the other channels. The person emails `/link CODE`. The parser accepts a signature, a quoted reply, an HTML-only body, and a code in the subject. The sender address is matched case-insensitively.
 - Replies from an address that is not linked get a short instruction to link. They do not reach the agent.
 - Follow-ups stay on the same Chat SDK thread through `In-Reply-To` and `References`. The first message is subscribed. Quoted history is stripped before the agent sees the text.
