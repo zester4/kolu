@@ -104,6 +104,7 @@ const CHANNELS: { name: string; provider: ChannelProvider }[] = [
   { name: "iMessage", provider: "imessage" },
   { name: "Slack", provider: "slack" },
   { name: "Telegram", provider: "telegram" },
+  { name: "Email", provider: "email" },
 ];
 
 // Half-hour slots, so every opening and closing time is a dropdown choice.

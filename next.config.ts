@@ -75,6 +75,7 @@ const nextConfig: NextConfig = {
     "/api/recipes/[id]/run": ["./lib/skills/bodies.json"],
     "/api/webhooks/composio": ["./lib/skills/bodies.json"],
     "/api/webhooks/photon": ["./lib/skills/bodies.json"],
+    "/api/webhooks/resend": ["./lib/skills/bodies.json"],
     "/api/webhooks/slack": ["./lib/skills/bodies.json"],
     "/api/webhooks/telegram": ["./lib/skills/bodies.json"],
     "/api/webhooks/whatsapp": ["./lib/skills/bodies.json"],

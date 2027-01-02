@@ -46,5 +46,8 @@ describe("markdownForChannel and channelPostBody", () => {
       markdown: "**hi**",
     });
     assert.equal(channelPostBody("slack", "**hi**"), "**hi**");
+    assert.deepEqual(channelPostBody("email", "**hi**"), {
+      markdown: "**hi**",
+    });
   });
 });

@@ -177,6 +177,7 @@ overrides:
   parse5@7: 8.1.1
   unzipper: 0.12.5
   tar: '>=8.0.2'
+  domutils: '>=4.1.0'
 
 importers:
 
@@ -195,8 +196,8 @@ importers:
         specifier: 2.0.120
         version: 2.0.120(workflow@5.8.2(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(bufferutil@4.0.9)(confbox@0.1.8)(dotenv@17.4.2)(jiti@2.7.0)(magic-string@0.30.21)(mlly@1.8.0)(next@16.5.3(@opentelemetry/api@1.9.1)(@playwright/test@1.61.1)(@types/node@24.13.2)(babel-plugin-macros@3.1.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(typescript@5.8.2)(ws@8.23.4(bufferutil@4.0.9)))(zod@4.6.7)
       '@chat-adapter/shared':
-        specifier: ^4.49.0
-        version: 4.49.0(@opentelemetry/api@1.9.1)(ai@7.0.188(zod@4.6.7))(supports-color@8.1.1)(workflow@5.8.2(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(bufferutil@4.0.9)(confbox@0.1.8)(dotenv@17.4.2)(jiti@2.7.0)(magic-string@0.30.21)(mlly@1.8.0)(next@16.5.3(@opentelemetry/api@1.9.1)(@playwright/test@1.61.1)(@types/node@24.13.2)(babel-plugin-macros@3.1.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(typescript@5.8.2)(ws@8.23.4(bufferutil@4.0.9)))(zod@4.6.7)
+        specifier: 4.45.0
+        version: 4.45.0(ai@7.0.188(zod@4.6.7))(supports-color@8.1.1)(workflow@5.8.2(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(bufferutil@4.0.9)(confbox@0.1.8)(dotenv@17.4.2)(jiti@2.7.0)(magic-string@0.30.21)(mlly@1.8.0)(next@16.5.3(@opentelemetry/api@1.9.1)(@playwright/test@1.61.1)(@types/node@24.13.2)(babel-plugin-macros@3.1.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(typescript@5.8.2)(ws@8.23.4(bufferutil@4.0.9)))(zod@4.6.7)
       '@chat-adapter/slack':
         specifier: ^4.45.0
         version: 4.45.0(ai@7.0.188(zod@4.6.7))(bufferutil@4.0.9)(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)(workflow@5.8.2(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(bufferutil@4.0.9)(confbox@0.1.8)(dotenv@17.4.2)(jiti@2.7.0)(magic-string@0.30.21)(mlly@1.8.0)(next@16.5.3(@opentelemetry/api@1.9.1)(@playwright/test@1.61.1)(@types/node@24.13.2)(babel-plugin-macros@3.1.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(typescript@5.8.2)(ws@8.23.4(bufferutil@4.0.9)))(zod@4.6.7)
@@ -249,8 +250,8 @@ importers:
         specifier: ^1.2.3
         version: 1.2.3(@types/react@18.3.31)(react@19.2.7)
       '@resend/chat-sdk-adapter':
-        specifier: ^0.6.1
-        version: 0.6.1(e04a0636bc1684b62830b0ebb33163fa)
+        specifier: 0.6.1
+        version: 0.6.1(128afde03c58f21aa9c4ce1e3b1bc446)
       '@resvg/resvg-js':
         specifier: ^2.6.2
         version: 2.6.2
@@ -4888,18 +4889,31 @@ packages:
   dom-serializer@2.0.0:
     resolution: {integrity: sha512-wIkAryiqt/nV5EQKqQpo3SToSOV9J0DnbJqwK7Wv/Trc92zIAYZ4FlMu+JPFW1DfGFt81ZTCGgDEabffXeLyJg==}
 
+  dom-serializer@3.2.0:
+    resolution: {integrity: sha512-qSwy2wBIDAEcElArdIvo2TIarfWJuyKrtmNFPQ43l3ADeEdvXxTcmjFKb+Xw+1ryolATMQLCsecVnypTnFeHKg==}
+    engines: {node: '>=20.19.0'}
+
   domelementtype@2.3.0:
     resolution: {integrity: sha512-OLETBj6w0OsagBwdXnPdN0cnMfF9opN69co+7ZrbfPGrdpPVNBUj02spi6B1N7wChLQiPn4CSH/zJvXw56gmHw==}
+
+  domelementtype@3.0.0:
+    resolution: {integrity: sha512-umCQid3jKbDmVjx8jGaW7uUykm4DEUeyV21hPxNMo2nV955DhUThwqyOIDtreepP31hl84X7G5U9ZfsWvIB3Pg==}
+    engines: {node: '>=20.19.0'}
 
   domhandler@5.0.3:
     resolution: {integrity: sha512-cgwlv/1iFQiFnU96XXgROh8xTeetsnJiDsTc7TYCLFd9+/WNkIqPTxiM/8pSd8VIrhXGTf1Ny1q1hquVqDJB5w==}
     engines: {node: '>= 4'}
 
+  domhandler@6.0.1:
+    resolution: {integrity: sha512-gYzvtM72ZtxQO0T048kd6HWSbbGCNOUwcnfQ01cqIJ4X2IYKFFHZ5mKvrQETcFXxsRObZulDaKmy//R7TPtsBg==}
+    engines: {node: '>=20.19.0'}
+
   dompurify@3.5.2:
     resolution: {integrity: sha512-RvrJuC66vrhoj+qX7KJCM8b4831WYkav0NakRZhnAT283CIBYTfl87wAkqO6r9OPKJDoaNcMexNQRIDW94azOg==}
 
-  domutils@3.2.2:
-    resolution: {integrity: sha512-6kZKyUajlDuqlHKVX1w7gyslj9MPIXzIFiz/rGu35uC1wMi+kMhQwGhl4lt9unC9Vb9INnY9Z3/ZA3+FhASLaw==}
+  domutils@4.1.2:
+    resolution: {integrity: sha512-oSgrKh9KaGyxAsJSThQksmgAExC1H+pns6jiR63KYshmOIO96L5mt77RwcjsVT9SyRH/AyjLOVqORK49HQ+XAg==}
+    engines: {node: '>=20.19.0'}
 
   dot-prop@10.2.0:
     resolution: {integrity: sha512-BTJ9aZYL3vCfZlZOBLy9v8TUqWGQ0pzFnygKwFZt5udj6viBoFIBviKPUoZLDCPn1FoXffv6McQFDenrm5Krfw==}
@@ -10327,9 +10341,9 @@ snapshots:
       react: 19.2.7
       react-redux: 9.3.1(@types/react@18.3.31)(react@19.2.7)(redux@5.0.1)
 
-  '@resend/chat-sdk-adapter@0.6.1(e04a0636bc1684b62830b0ebb33163fa)':
+  '@resend/chat-sdk-adapter@0.6.1(128afde03c58f21aa9c4ce1e3b1bc446)':
     dependencies:
-      '@chat-adapter/shared': 4.49.0(@opentelemetry/api@1.9.1)(ai@7.0.188(zod@4.6.7))(supports-color@8.1.1)(workflow@5.8.2(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(bufferutil@4.0.9)(confbox@0.1.8)(dotenv@17.4.2)(jiti@2.7.0)(magic-string@0.30.21)(mlly@1.8.0)(next@16.5.3(@opentelemetry/api@1.9.1)(@playwright/test@1.61.1)(@types/node@24.13.2)(babel-plugin-macros@3.1.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(typescript@5.8.2)(ws@8.23.4(bufferutil@4.0.9)))(zod@4.6.7)
+      '@chat-adapter/shared': 4.45.0(ai@7.0.188(zod@4.6.7))(supports-color@8.1.1)(workflow@5.8.2(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(bufferutil@4.0.9)(confbox@0.1.8)(dotenv@17.4.2)(jiti@2.7.0)(magic-string@0.30.21)(mlly@1.8.0)(next@16.5.3(@opentelemetry/api@1.9.1)(@playwright/test@1.61.1)(@types/node@24.13.2)(babel-plugin-macros@3.1.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(typescript@5.8.2)(ws@8.23.4(bufferutil@4.0.9)))(zod@4.6.7)
       chat: 4.45.0(ai@7.0.188(zod@4.6.7))(supports-color@8.1.1)(workflow@5.8.2(@aws-sdk/credential-provider-web-identity@3.972.92)(@opentelemetry/api@1.9.1)(@swc/helpers@0.5.24)(bufferutil@4.0.9)(confbox@0.1.8)(dotenv@17.4.2)(jiti@2.7.0)(magic-string@0.30.21)(mlly@1.8.0)(next@16.5.3(@opentelemetry/api@1.9.1)(@playwright/test@1.61.1)(@types/node@24.13.2)(babel-plugin-macros@3.1.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(typescript@5.8.2)(ws@8.23.4(bufferutil@4.0.9)))(zod@4.6.7)
       hast-util-to-html: 9.0.5
       mdast-util-to-hast: 13.2.2
@@ -12132,21 +12146,33 @@ snapshots:
       domhandler: 5.0.3
       entities: 4.5.0
 
+  dom-serializer@3.2.0:
+    dependencies:
+      domelementtype: 3.0.0
+      domhandler: 6.0.1
+      entities: 9.0.0
+
   domelementtype@2.3.0: {}
+
+  domelementtype@3.0.0: {}
 
   domhandler@5.0.3:
     dependencies:
       domelementtype: 2.3.0
 
+  domhandler@6.0.1:
+    dependencies:
+      domelementtype: 3.0.0
+
   dompurify@3.5.2:
     optionalDependencies:
       '@types/trusted-types': 2.0.7
 
-  domutils@3.2.2:
+  domutils@4.1.2:
     dependencies:
-      dom-serializer: 2.0.0
-      domelementtype: 2.3.0
-      domhandler: 5.0.3
+      dom-serializer: 3.2.0
+      domelementtype: 3.0.0
+      domhandler: 6.0.1
 
   dot-prop@10.2.0:
     dependencies:
@@ -12852,7 +12878,7 @@ snapshots:
     dependencies:
       domelementtype: 2.3.0
       domhandler: 5.0.3
-      domutils: 3.2.2
+      domutils: 4.1.2
       entities: 7.0.1
 
   https-proxy-agent@5.0.1(supports-color@8.1.1):

@@ -104,13 +104,17 @@ export async function findChannelConnection({
   externalUserId: string;
   provider: ChannelProvider;
 }) {
+  const tenantId =
+    provider === "email" ? externalTenantId.toLowerCase() : externalTenantId;
+  const userId =
+    provider === "email" ? externalUserId.toLowerCase() : externalUserId;
   const [connection] = await db
     .select()
     .from(channelConnection)
     .where(
       and(
-        eq(channelConnection.externalTenantId, externalTenantId),
-        eq(channelConnection.externalUserId, externalUserId),
+        eq(channelConnection.externalTenantId, tenantId),
+        eq(channelConnection.externalUserId, userId),
         eq(channelConnection.provider, provider)
       )
     )
@@ -133,6 +137,10 @@ export function consumeChannelLinkCode({
 }) {
   const now = new Date();
   const codeHash = hashChannelLinkCode(code);
+  const tenantId =
+    provider === "email" ? externalTenantId.toLowerCase() : externalTenantId;
+  const userExternalId =
+    provider === "email" ? externalUserId.toLowerCase() : externalUserId;
   return db.transaction(async (tx) => {
     const windowCutoff = new Date(
       now.getTime() - CHANNEL_LINK_ATTEMPT_WINDOW_MS
@@ -141,8 +149,8 @@ export function consumeChannelLinkCode({
       .insert(channelLinkAttempt)
       .values({
         attempts: 1,
-        externalTenantId,
-        externalUserId,
+        externalTenantId: tenantId,
+        externalUserId: userExternalId,
         provider,
         windowStartedAt: now,
       })
@@ -203,8 +211,8 @@ export function consumeChannelLinkCode({
       .from(channelConnection)
       .where(
         and(
-          eq(channelConnection.externalTenantId, externalTenantId),
-          eq(channelConnection.externalUserId, externalUserId),
+          eq(channelConnection.externalTenantId, tenantId),
+          eq(channelConnection.externalUserId, userExternalId),
           eq(channelConnection.provider, provider)
         )
       )
@@ -254,8 +262,8 @@ export function consumeChannelLinkCode({
       .insert(channelConnection)
       .values({
         chatId,
-        externalTenantId,
-        externalUserId,
+        externalTenantId: tenantId,
+        externalUserId: userExternalId,
         preferredForUpdates: false,
         provider,
         threadId,
@@ -276,8 +284,8 @@ export function consumeChannelLinkCode({
       .delete(channelLinkAttempt)
       .where(
         and(
-          eq(channelLinkAttempt.externalTenantId, externalTenantId),
-          eq(channelLinkAttempt.externalUserId, externalUserId),
+          eq(channelLinkAttempt.externalTenantId, tenantId),
+          eq(channelLinkAttempt.externalUserId, userExternalId),
           eq(channelLinkAttempt.provider, provider)
         )
       );

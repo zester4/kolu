@@ -39,7 +39,7 @@ To run heavy QStash and Upstash Workflow work on Railway while the UI, live chat
 
 QStash signs the public destination URL. On Railway, Next.js sits behind a reverse proxy, so `request.url` is `https://localhost:8080/...` (or `http://localhost:8080/...`). Every QStash and Upstash Workflow route verifies against the public URL instead: `x-forwarded-host` plus `x-forwarded-proto` when the host is public, otherwise `QSTASH_WORKER_BASE_URL`, `RAILWAY_PUBLIC_DOMAIN`, or `PUBLIC_API_BASE_URL`. Keep `QSTASH_WORKER_BASE_URL` equal to the Railway HTTPS origin QStash publishes to.
 
-Railway does not need `@workflow/world-postgres`. Do not point provider webhooks (Slack, Telegram, Composio, Polar, Recall, Twilio) at Railway; those stay on `PUBLIC_API_BASE_URL`. Mission cycles on the worker still send Telegram notices, so redeploy Railway with the same commit as Vercel after a formatting or file-attachment change.
+Railway does not need `@workflow/world-postgres`. Do not point provider webhooks (Slack, Telegram, Resend email, Composio, Polar, Recall, Twilio) at Railway; those stay on `PUBLIC_API_BASE_URL`. Mission cycles on the worker still send Telegram and email notices, so redeploy Railway with the same commit as Vercel after a formatting or file-attachment change. Set `RESEND_API_KEY` and `RESEND_CHANNEL_FROM_ADDRESS` on Railway when Email is a preferred update channel.
 
 Health check: `GET /ping` returns `pong`.
 
@@ -65,11 +65,12 @@ Point each provider at the production origin:
 | Telegram | `/api/webhooks/telegram` |
 | WhatsApp | `/api/webhooks/whatsapp` |
 | Photon | `/api/webhooks/photon` |
+| Resend (email channel) | `/api/webhooks/resend` |
 | Composio | `/api/webhooks/composio` |
 | Recall | `/api/webhooks/recall` |
 | Polar | `/api/webhooks/polar` |
 
-Operator steps: [channel-integrations.md](channel-integrations.md), [whatsapp.md](whatsapp.md), [imessage-photon.md](imessage-photon.md), [meetings-recall-setup.md](meetings-recall-setup.md), [payment/polar.md](payment/polar.md), [voice-calls.md](voice-calls.md).
+Operator steps: [channel-integrations.md](channel-integrations.md), [whatsapp.md](whatsapp.md), [imessage-photon.md](imessage-photon.md), [email-channel.md](email-channel.md), [meetings-recall-setup.md](meetings-recall-setup.md), [payment/polar.md](payment/polar.md), [voice-calls.md](voice-calls.md).
 
 ## Preview notes
 

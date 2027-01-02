@@ -310,6 +310,33 @@ function BotStatus({
     );
   }
 
+  if (provider === "email") {
+    const email = status as EmailStatus;
+    if (email.error || !email.address) {
+      return (
+        <StatusLine tone="warn">
+          Email is not set up yet. Check back later.
+        </StatusLine>
+      );
+    }
+    return (
+      <div className="flex flex-col gap-1.5">
+        <StatusLine tone="ok">
+          Email {email.address}
+          {email.domain ? ` · ${email.domain}` : ""}.
+          {email.webhookSecretSet ? " Webhook secret set." : ""}
+        </StatusLine>
+        {email.lastInboundAt ? (
+          <StatusLine tone="ok">
+            Last inbound {new Date(email.lastInboundAt).toLocaleString()}.
+          </StatusLine>
+        ) : (
+          <StatusLine tone="ok">No inbound email yet.</StatusLine>
+        )}
+      </div>
+    );
+  }
+
   const slack = status as SlackStatus;
   return (
     <div className="flex flex-col gap-1.5">
@@ -427,6 +454,7 @@ export function ChannelsSettings({
   const telegramLive = telegramReady && status.telegram.webhookMatches;
   const imessageReady = status.imessage.configured && !status.imessage.error;
   const whatsappReady = status.whatsapp.configured && !status.whatsapp.error;
+  const emailReady = status.email.configured && !status.email.error;
   const readyFor = (provider: ChannelProvider) =>
     provider === "slack"
       ? slackReady
@@ -434,7 +462,9 @@ export function ChannelsSettings({
         ? telegramReady
         : provider === "whatsapp"
           ? whatsappReady
-          : imessageReady;
+          : provider === "email"
+            ? emailReady
+            : imessageReady;
 
   const generateCode = useCallback((provider: ChannelProvider) => {
     startTransition(async () => {
@@ -455,7 +485,9 @@ export function ChannelsSettings({
       toast.success(
         provider === "telegram"
           ? "Telegram is ready. Open the bot to finish linking."
-          : "Slack code ready. Send the command to your bot to finish linking."
+          : provider === "email"
+            ? "Email code ready. Send the command to the Yed address to finish linking."
+            : "Code ready. Send the command to finish linking."
       );
     });
   }, []);

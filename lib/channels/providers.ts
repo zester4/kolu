@@ -77,3 +77,11 @@ export function emailConfigured(env: Env = process.env): boolean {
       env.RESEND_CHANNEL_FROM_ADDRESS
   );
 }
+
+export function emailChannelReady(env: Env = process.env): boolean {
+  if (!emailConfigured(env)) {
+    return false;
+  }
+  const raw = env.RESEND_CHANNEL_FROM_ADDRESS?.trim() ?? "";
+  return raw.includes("@");
+}

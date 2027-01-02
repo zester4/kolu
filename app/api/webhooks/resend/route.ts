@@ -1,9 +1,20 @@
 import { after } from "next/server";
+import {
+  emailReceivedEvent,
+  emailWebhookAlreadyProcessed,
+  reconstructRequest,
+  recordEmailLastInbound,
+  rememberEmailWebhook,
+  resendWebhookHeaders,
+  verifyResendWebhook,
+} from "@/lib/channels/email-webhook";
 
+export const runtime = "nodejs";
 export const maxDuration = 300;
 
-// Inbound email from Resend. The bot is loaded lazily, as for Telegram, so a missing setting is a clear 503
-// with a log line rather than a crash on import. Resend signs each webhook (Svix); the adapter checks it.
+// Inbound email from Resend. The raw body is required for the Svix signature.
+// After a valid email.received event the adapter hands the agent turn to
+// waitUntil, the same way Telegram and Slack do.
 export async function POST(request: Request): Promise<Response> {
   if (!process.env.RESEND_API_KEY || !process.env.RESEND_WEBHOOK_SECRET) {
     console.error("[resend-webhook] credentials missing", {
@@ -11,6 +22,13 @@ export async function POST(request: Request): Promise<Response> {
     });
     return Response.json(
       { error: "Email channel credentials are not configured." },
+      { status: 503 }
+    );
+  }
+  if (!process.env.RESEND_CHANNEL_FROM_ADDRESS) {
+    console.error("[resend-webhook] RESEND_CHANNEL_FROM_ADDRESS is missing");
+    return Response.json(
+      { error: "Email is not configured on this deployment." },
       { status: 503 }
     );
   }
@@ -22,8 +40,45 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
 
+  const headers = resendWebhookHeaders(request);
+  if (!headers) {
+    return Response.json(
+      { error: "Missing webhook signature headers." },
+      { status: 401 }
+    );
+  }
+
+  const body = await request.text();
+  const verified = verifyResendWebhook({
+    apiKey: process.env.RESEND_API_KEY,
+    body,
+    headers,
+    webhookSecret: process.env.RESEND_WEBHOOK_SECRET,
+  });
+  if (!verified) {
+    return Response.json(
+      { error: "Webhook signature is invalid." },
+      { status: 401 }
+    );
+  }
+
+  const event = emailReceivedEvent(verified);
+  if (event?.type !== "email.received") {
+    return new Response(null, { status: 200 });
+  }
+
+  if (
+    await emailWebhookAlreadyProcessed({
+      emailId: event.emailId,
+      svixId: headers.id,
+    })
+  ) {
+    return new Response(null, { status: 200 });
+  }
+  await rememberEmailWebhook({ emailId: event.emailId, svixId: headers.id });
+  await recordEmailLastInbound();
+
   const { channelBot } = await import("@/lib/channels/bot");
-  // The adapter exists only when its settings are present (see lib/channels/bot.ts).
   const handle = channelBot.webhooks.resend;
   if (!handle) {
     console.error("[resend-webhook] adapter is not running");
@@ -33,7 +88,7 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
   console.info("[resend-webhook] email received");
-  return await handle(request, {
+  return await handle(reconstructRequest(request, body), {
     waitUntil: (task) => after(() => task),
   });
 }

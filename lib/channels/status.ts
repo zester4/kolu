@@ -1,6 +1,7 @@
 import "server-only";
 
 import { parseEmailSender } from "@/lib/channels/email-config";
+import { readEmailLastInbound } from "@/lib/channels/email-webhook";
 import {
   emailConfigured,
   normalizeIMessageNumber,
@@ -80,15 +81,29 @@ export type EmailStatus = {
   configured: boolean;
   // The address people email to start linking. Set from RESEND_CHANNEL_FROM_ADDRESS.
   address: string | null;
+  domain: string | null;
+  lastInboundAt: string | null;
+  webhookSecretSet: boolean;
   error: string | null;
 };
 
-export function getEmailStatus(redisReady: boolean): EmailStatus {
+export async function getEmailStatus(
+  redisReady: boolean
+): Promise<EmailStatus> {
   const configured = emailConfigured();
   const address =
     parseEmailSender(process.env.RESEND_CHANNEL_FROM_ADDRESS)?.fromAddress ??
     null;
-  const base = { address, configured };
+  const domain = address?.split("@").at(1) ?? null;
+  const webhookSecretSet = Boolean(process.env.RESEND_WEBHOOK_SECRET);
+  const lastInboundAt = redisReady ? await readEmailLastInbound() : null;
+  const base = {
+    address,
+    configured,
+    domain,
+    lastInboundAt,
+    webhookSecretSet,
+  };
   if (!configured) {
     return {
       ...base,
@@ -313,6 +328,6 @@ export async function getChannelStatus(): Promise<ChannelStatus> {
   ]);
   const imessage = getPhotonStatus(redisReady);
   const whatsapp = getWhatsAppStatus(redisReady);
-  const email = getEmailStatus(redisReady);
+  const email = await getEmailStatus(redisReady);
   return { email, imessage, redisReady, slack, telegram, whatsapp };
 }

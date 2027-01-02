@@ -45,6 +45,7 @@ When a feature changes, update the matching page in the same pull request. See [
 | [Channels: Slack and Telegram](channel-integrations.md) | Webhooks, linking, Redis |
 | [WhatsApp](whatsapp.md) | Meta Cloud API setup |
 | [iMessage](imessage-photon.md) | Photon Beta setup |
+| [Email](email-channel.md) | Resend inbound webhook, linking, no Vercel Connect |
 | [Voice calls](voice-calls.md) | Twilio, Railway bridge, outbound rules |
 | [Meetings](meetings-recall-setup.md) | Recall.ai webhooks, transcripts, Calendar V2, screenshare, and post-meeting media |
 | [Follow-through](follow-through.md) | Follow-ups after meetings and calls: queueing, commitments, digest, and recovery |
