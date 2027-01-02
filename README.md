@@ -184,6 +184,7 @@ Copy [`.env.example`](.env.example). That file is the full list. Groups:
 | Channels | Slack, Telegram, WhatsApp, Photon, Resend channel vars | Messaging channels |
 | Voice | Twilio, `VOICE_BRIDGE_*`, `VOICE_ENCRYPTION_KEY`, optional `VOICE_QUEUE` | Calls |
 | Email | `RESEND_API_KEY`, `EMAIL_FROM`, optional `LEGAL_CONTACT_EMAIL` | Auth mail and the public contact form |
+| Email channel | `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`, `RESEND_CHANNEL_FROM_ADDRESS`, optional from-name and inbound address | Link and talk to Yed by email. See [docs/email-channel.md](docs/email-channel.md) |
 | Meetings | `RECALL_API_KEY`, Recall webhook secrets, optional Calendar V2 OAuth | Meeting bots, scheduled join, optional calendar auto-join |
 | Billing | Polar tokens and product IDs | Paid plans |
 | Owner | `PLATFORM_OWNER_EMAIL` | `/yed/admin` |

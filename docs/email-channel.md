@@ -44,10 +44,10 @@ Do these steps in the Resend dashboard and on the host that serves Yed. Vercel C
 
 1. Verify a sending domain in Resend (Domains → Add domain, then the DNS records Resend shows). Create an API key (`RESEND_API_KEY`, already used for app email).
 2. Enable receiving on that domain, or use the account's `<id>.resend.app` receiving address. For a custom domain, add the MX record Resend shows so mail to the channel address reaches Resend.
-3. Set `RESEND_CHANNEL_FROM_ADDRESS` to an address on the verified domain. That is also the address people email.
+3. Set `RESEND_CHANNEL_FROM_ADDRESS` to an address on the verified domain. Optionally set `RESEND_CHANNEL_FROM_NAME`. If people email a different receiving address, set `RESEND_CHANNEL_INBOUND_ADDRESS`.
 4. In Resend, create a webhook for the `email.received` event only, pointing at `https://<vercel-origin>/api/webhooks/resend`. Copy its signing secret into `RESEND_WEBHOOK_SECRET`.
-5. Set the three variables on Vercel (the host that receives the webhook). Redeploy.
-6. If QStash worker sends run on Railway, set `RESEND_API_KEY`, `RESEND_CHANNEL_FROM_ADDRESS`, and `CHANNEL_BOT_NAME` there too, and redeploy the worker with the same commit. The webhook itself stays on the Vercel origin (`PUBLIC_API_BASE_URL`).
+5. Set the Vercel variables listed below. Redeploy.
+6. If QStash worker sends run on Railway, set the Railway variables listed below, and redeploy the worker with the same commit. The webhook itself stays on the Vercel origin (`PUBLIC_API_BASE_URL`). Do not set `RESEND_WEBHOOK_SECRET` on Railway unless that host also receives the webhook.
 
 The Settings page shows Email as ready when the key, the webhook secret, and a valid from-address are set and `REDIS_URL` is present. Status also shows the domain, that the webhook secret is set, and the last inbound time.
 
@@ -55,11 +55,18 @@ The Settings page shows Email as ready when the key, the webhook secret, and a v
 
 | Variable | Required | Host | Purpose |
 | --- | --- | --- | --- |
-| `RESEND_API_KEY` | yes | Vercel; Railway if the worker sends mail | Sends replies. Already used for app email. |
+| `RESEND_API_KEY` | yes | both | Sends replies and worker-side proactive email. Already used for app email. |
 | `RESEND_WEBHOOK_SECRET` | yes | Vercel | Verifies inbound webhooks. |
-| `RESEND_CHANNEL_FROM_ADDRESS` | yes | Vercel; Railway if the worker sends mail | Sender for channel replies. Bare or `Name <address>`. |
-| `CHANNEL_BOT_NAME` | no | Vercel; Railway if the worker sends mail | Display name when the sender has none. |
-| `REDIS_URL` | yes | Vercel | Chat SDK state, webhook idempotency, last inbound. |
+| `RESEND_CHANNEL_FROM_ADDRESS` | yes | both | Sender for channel replies. Bare or `Name <address>`. |
+| `RESEND_CHANNEL_FROM_NAME` | no | both | From display name when the address has none. |
+| `RESEND_CHANNEL_INBOUND_ADDRESS` | no | Vercel | Address people email, if it differs from the From address. |
+| `CHANNEL_BOT_NAME` | no | both | Display name when neither from-name nor the address has one. |
+| `EMAIL_FROM` | for auth mail | Vercel | Confirmation, reset, invite, and contact-form sender. |
+| `LEGAL_CONTACT_EMAIL` | no | Vercel | Public contact-form inbox. |
+| `REDIS_URL` | yes | both | Chat SDK state. Vercel also uses it for webhook idempotency and last inbound. |
+| `PUBLIC_API_BASE_URL` | yes | both | Vercel origin. Resend webhooks stay here, not on Railway. |
+
+`FROM_ADDRESS` is only used by the adapter's example apps. Yed does not read it.
 
 ## Checks
 

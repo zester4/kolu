@@ -2,7 +2,11 @@ import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { after, describe, it } from "node:test";
 import { POST } from "@/app/api/webhooks/resend/route";
-import { parseEmailSender } from "@/lib/channels/email-config";
+import {
+  emailChannelFromName,
+  emailChannelInboundAddress,
+  parseEmailSender,
+} from "@/lib/channels/email-config";
 import {
   approvalShortCode,
   emailPlainBody,
@@ -102,6 +106,22 @@ describe("the sender address", () => {
       normalizeEmailAddress("Ada Lovelace <Ada@Example.COM>"),
       "ada@example.com"
     );
+  });
+
+  it("reads the optional from-name and inbound address", () => {
+    const sender = parseEmailSender("bot@example.com");
+    assert.ok(sender);
+    assert.equal(
+      emailChannelFromName(sender, { RESEND_CHANNEL_FROM_NAME: "Yed Mail" }),
+      "Yed Mail"
+    );
+    assert.equal(
+      emailChannelInboundAddress(sender, {
+        RESEND_CHANNEL_INBOUND_ADDRESS: "inbox@example.com",
+      }),
+      "inbox@example.com"
+    );
+    assert.equal(emailChannelInboundAddress(sender, {}), "bot@example.com");
   });
 });
 

@@ -6,6 +6,26 @@ export type EmailSender = { fromAddress: string; fromName?: string };
 
 const ADDRESS = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
 
+export function emailChannelFromName(
+  sender: EmailSender,
+  env: Record<string, string | undefined> = process.env
+): string {
+  return (
+    env.RESEND_CHANNEL_FROM_NAME?.trim() ||
+    sender.fromName ||
+    env.CHANNEL_BOT_NAME?.trim() ||
+    "Yed"
+  );
+}
+
+export function emailChannelInboundAddress(
+  sender: EmailSender,
+  env: Record<string, string | undefined> = process.env
+): string {
+  const inbound = parseEmailSender(env.RESEND_CHANNEL_INBOUND_ADDRESS);
+  return inbound?.fromAddress ?? sender.fromAddress;
+}
+
 export function parseEmailSender(
   raw: string | undefined | null
 ): EmailSender | null {

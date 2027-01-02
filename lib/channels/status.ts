@@ -1,6 +1,9 @@
 import "server-only";
 
-import { parseEmailSender } from "@/lib/channels/email-config";
+import {
+  emailChannelInboundAddress,
+  parseEmailSender,
+} from "@/lib/channels/email-config";
 import { readEmailLastInbound } from "@/lib/channels/email-webhook";
 import {
   emailConfigured,
@@ -91,9 +94,8 @@ export async function getEmailStatus(
   redisReady: boolean
 ): Promise<EmailStatus> {
   const configured = emailConfigured();
-  const address =
-    parseEmailSender(process.env.RESEND_CHANNEL_FROM_ADDRESS)?.fromAddress ??
-    null;
+  const sender = parseEmailSender(process.env.RESEND_CHANNEL_FROM_ADDRESS);
+  const address = sender ? emailChannelInboundAddress(sender) : null;
   const domain = address?.split("@").at(1) ?? null;
   const webhookSecretSet = Boolean(process.env.RESEND_WEBHOOK_SECRET);
   const lastInboundAt = redisReady ? await readEmailLastInbound() : null;

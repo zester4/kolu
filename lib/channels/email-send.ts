@@ -2,7 +2,10 @@ import "server-only";
 
 import { Resend } from "resend";
 import type { DeliverableFile } from "@/lib/channels/durable-turn";
-import { parseEmailSender } from "@/lib/channels/email-config";
+import {
+  emailChannelFromName,
+  parseEmailSender,
+} from "@/lib/channels/email-config";
 import { emailFromResendThreadId } from "@/lib/channels/email-inbound";
 import { readOwnedFile } from "@/lib/files/uploads";
 
@@ -11,7 +14,7 @@ function channelFromHeader(): string | null {
   if (!sender) {
     return null;
   }
-  const name = sender.fromName ?? process.env.CHANNEL_BOT_NAME ?? "Yed";
+  const name = emailChannelFromName(sender);
   return `${name} <${sender.fromAddress}>`;
 }
 

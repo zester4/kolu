@@ -61,7 +61,10 @@ import {
   hydrateEmailAttachments,
   readReceivedAuthentication,
 } from "@/lib/channels/email-attachments";
-import { parseEmailSender } from "@/lib/channels/email-config";
+import {
+  emailChannelFromName,
+  parseEmailSender,
+} from "@/lib/channels/email-config";
 import {
   emailPlainBody,
   ignoreInboundEmail,
@@ -152,7 +155,7 @@ function createEmailAdapter() {
   const adapter = createResendAdapter({
     apiKey: process.env.RESEND_API_KEY,
     fromAddress: sender.fromAddress.toLowerCase(),
-    fromName: sender.fromName ?? process.env.CHANNEL_BOT_NAME ?? "Yed",
+    fromName: emailChannelFromName(sender),
     webhookSecret: process.env.RESEND_WEBHOOK_SECRET,
   });
   // Email is always a private conversation. The adapter does not implement isDM,
