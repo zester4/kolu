@@ -49,6 +49,7 @@ import {
   getReasoningProviderOptions,
 } from "@/lib/ai/models";
 import { toPersistedParts } from "@/lib/ai/persisted-parts";
+import { preloadedSkillSlugFromInstructions } from "@/lib/ai/preloaded-skill";
 import {
   type RequestHints,
   systemPrompt,
@@ -123,6 +124,7 @@ import { hasPersistableAssistantParts } from "@/lib/workflows/reply-parts";
 import { DURABLE_RUN_HEADER } from "@/lib/workflows/resumable-stream";
 import { bridgeToolManifest } from "@/lib/workflows/tool-bridge";
 import { resolveToolManifestStep } from "@/lib/workflows/tool-steps";
+import { assertDurableWorkflowWorld } from "@/lib/workflows/world-guard";
 import { type PostRequestBody, postRequestBodySchema } from "./schema";
 
 export const maxDuration = 300;
@@ -565,9 +567,11 @@ export async function POST(request: Request) {
         isToolApprovalFlow
       );
       await rememberPreloadedSkill(session.user.id, id, instructions);
-      durableContext.instructions = instructions;
+      durableContext.preloadedSkillSlug =
+        preloadedSkillSlugFromInstructions(instructions);
 
       durableStarted = true;
+      assertDurableWorkflowWorld("start a chat turn");
       const run = await start(durableChatTurn, [
         {
           assistantMessageId: durableMessageId,

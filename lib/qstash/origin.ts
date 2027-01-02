@@ -23,6 +23,7 @@ export const QSTASH_WORKER_PATHS = [
 export const QSTASH_PRIMARY_PATHS = [
   "/api/agent/event",
   "/api/agent/recipes",
+  "/api/agent/recipes-recover",
 ] as const;
 
 export type QstashWorkerPath = (typeof QSTASH_WORKER_PATHS)[number];

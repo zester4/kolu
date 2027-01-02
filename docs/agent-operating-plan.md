@@ -14,7 +14,7 @@ Scope: the main agent. Fleets of specialist agents come later.
 Yes. The chat route itself is capped at 60 seconds (`app/(chat)/api/chat/route.ts`), but a durable chat turn already runs as a Vercel Workflow (`lib/workflows/chat-turn.ts`). A workflow is a sequence of steps. Each step is one function call, so each step is limited by its own function's `maxDuration` (the platform allows 300 seconds on our current routes, and up to 800 seconds on Vercel Pro with Fluid Compute). The workflow itself is not limited to one invocation. It can stop, sleep for days, wait for an outside event, and resume where it left off.
 
 **Do we need an always-on server?**
-No, not for meetings or waiting. The meeting bot runs at Recall.ai, which sends webhooks to us (`app/api/webhooks/recall`). Email, Zendesk and CRM events come as Composio triggers. Timers come from QStash. A mission waits by suspending its workflow (`sleep` for time, `createHook` for an event). Nothing has to stay awake in between.
+No, not for meetings or waiting. The meeting bot runs at Recall.ai, which sends webhooks to us (`app/api/webhooks/recall`). Email, Zendesk and CRM events come as Composio triggers. Timers come from QStash. A mission waits on Upstash Workflow (`sleep` for time, `waitForEvent` for a signal). Chat, event, and recipe turns use Vercel Workflow on the Vercel host. Nothing has to stay awake in between. See [hosting.md](hosting.md).
 
 An always-on process would only be needed for work that must keep running on a machine, such as a long build in a sandbox. Our sandbox provider already handles that.
 
@@ -87,10 +87,7 @@ mission.start
   -> report          (step: summary to the owner's chat and channel)
 ```
 
-Waiting is done with two primitives from the workflow SDK:
-
-- `sleep("7d")` for check-ins and follow-ups. Used for the one-week check-in.
-- `createHook({ token: "mission:<id>:reply:<contactId>" })` for replies, meeting ends, ticket updates and owner approvals. The webhook or trigger handler calls `resumeHook` with the same token.
+This plan described Vercel Workflow waits. Current missions run on Upstash Workflow: `sleep` for time and `waitForEvent` for pause, resume, rules, and approval signals. See [missions-phase-0.md](missions-phase-0.md) and [hosting.md](hosting.md).
 
 Every step is idempotent, so a retry does not send a second email. The send step stores a key first (`missionId + contactId + stage`) and skips if it exists.
 

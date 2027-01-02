@@ -77,7 +77,9 @@ export async function runDepartmentChunkStep(args: {
   });
 }
 
-runDepartmentChunkStep.maxRetries = 0;
+// withStepErrors throws RetryableError for timeouts and 5xx. Chunks checkpoint
+// after each generate, and department tools use a ledger, so a retry is safe.
+runDepartmentChunkStep.maxRetries = 2;
 
 export async function runDurableDelegate(args: {
   context: ChatToolContext;

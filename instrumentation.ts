@@ -10,6 +10,16 @@ export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") {
     return;
   }
+  const { logQstashTargetHosts } = await import("@/lib/qstash/boot-hosts");
+  logQstashTargetHosts();
+  const { workflowRunsOnThisHost } = await import(
+    "@/lib/workflows/world-guard"
+  );
+  if (!workflowRunsOnThisHost()) {
+    console.error(
+      "[workflow] this host is not the Vercel Workflow runtime. Chat, event, and recipe starts must land on PUBLIC_API_BASE_URL. Local World is refused here."
+    );
+  }
   const { canRegisterQstashSchedules } = await import("@/lib/qstash/origin");
   if (!canRegisterQstashSchedules()) {
     console.warn(

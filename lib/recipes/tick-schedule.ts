@@ -14,6 +14,7 @@ import {
 
 export const RECIPE_TICK_CRON = "0 * * * *";
 export const RECIPE_DISPATCH_PATH = "/api/agent/recipes";
+export const RECIPE_RECOVER_PATH = "/api/agent/recipes-recover";
 export const RECIPE_WORKER_TICK_PATH = "/api/agent/recipes-tick";
 
 function qstash() {
@@ -59,6 +60,15 @@ export async function wakeRecipeDispatch() {
   const url = qstashPrimaryUrl(RECIPE_DISPATCH_PATH);
   if (!(client && url)) {
     throw new Error("Recipe dispatch URL is not configured");
+  }
+  await client.publishJSON({ url });
+}
+
+export async function wakeRecipeRecovery() {
+  const client = qstash();
+  const url = qstashPrimaryUrl(RECIPE_RECOVER_PATH);
+  if (!(client && url)) {
+    throw new Error("Recipe recovery URL is not configured");
   }
   await client.publishJSON({ url });
 }

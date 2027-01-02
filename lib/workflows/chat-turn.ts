@@ -6,6 +6,7 @@ import { withToolFinderFor } from "@/lib/ai/guest-tools";
 import { stallStopWhen } from "@/lib/ai/loop-guard";
 import { formatModelError } from "@/lib/ai/model-errors";
 import { poolPrepareStep } from "@/lib/ai/tool-pool";
+import { deliverChannelReplyStep } from "@/lib/workflows/channel-delivery-step";
 import { creditCheckStep } from "@/lib/workflows/credit-steps";
 import { runDurableDelegate } from "@/lib/workflows/department-steps";
 import { durableToolApprovalRules } from "@/lib/workflows/durable-tool-approval";
@@ -155,4 +156,11 @@ export async function durableChatTurn(input: DurableChatInput) {
     status,
     turnId: input.turnId,
   });
+  if (input.context.channel && input.context.channelThreadId) {
+    await deliverChannelReplyStep({
+      assistantMessageId: input.assistantMessageId,
+      threadId: input.context.channelThreadId,
+      userId: input.context.userId,
+    });
+  }
 }

@@ -247,11 +247,24 @@ async function executeLiveAppTool(
   const session = await composio.create(userId, {
     multiAccount: MULTI_ACCOUNT_SESSION,
   });
-  const result = await session.execute(
-    toolName,
-    input,
-    options?.account ? { account: options.account } : undefined
+  const { externalFetchTimeoutMs } = await import(
+    "@/lib/http/external-timeout"
   );
+  const timeoutMs = externalFetchTimeoutMs();
+  const result = await Promise.race([
+    session.execute(
+      toolName,
+      input,
+      options?.account ? { account: options.account } : undefined
+    ),
+    new Promise<never>((_, reject) => {
+      setTimeout(() => {
+        const error = new Error("Composio execution timed out");
+        error.name = "TimeoutError";
+        reject(error);
+      }, timeoutMs);
+    }),
+  ]);
   if (result.resultType === "completed") {
     return { data: result.data, error: result.error, resultType: "completed" };
   }
