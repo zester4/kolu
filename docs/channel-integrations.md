@@ -69,7 +69,7 @@ In the Discord Developer Portal:
 
 Discord sends regular messages and reactions only over a persistent Gateway connection, which a serverless function cannot hold open. On the Vercel + Railway split, Railway starts that connection when Discord env is set. One replica holds a Redis leader lock, discord.js heartbeats and resumes the session, and each event is forwarded to Vercel `https://YOUR_DOMAIN/api/webhooks/discord` with the bot token. Duplicate Discord message ids are dropped so a reconnect cannot double-reply. Interactions (PING, `/link`, Approve and Decline buttons) go straight to the same Vercel webhook and are checked with the application public key.
 
-The QStash 10-minute listener is off by default. Set `DISCORD_GATEWAY_QSTASH=1` only when there is no Railway process to hold the socket. That fallback schedule calls `/api/discord/gateway` on `QSTASH_WORKER_BASE_URL` when the split is on, otherwise the production origin. The route accepts a QStash signature or `Authorization: Bearer CRON_SECRET`.
+The QStash 280-second listener is off by default. Set `DISCORD_GATEWAY_QSTASH=1` only when there is no Railway process to hold the socket. That fallback schedule calls `/api/discord/gateway` every 4 minutes (`*/4 * * * *`) so each 280-second slice overlaps the next. The route's `maxDuration` is 300 seconds, the Vercel Hobby limit. The schedule calls `QSTASH_WORKER_BASE_URL` when the split is on, otherwise the production origin. The route accepts a QStash signature or `Authorization: Bearer CRON_SECRET`.
 
 Requirements and checks:
 

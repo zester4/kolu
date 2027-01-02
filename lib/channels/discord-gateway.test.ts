@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import {
+  DISCORD_GATEWAY_CRON,
   DISCORD_GATEWAY_PATH,
+  DISCORD_LISTENER_MS,
   DISCORD_WEBHOOK_PATH,
   discordGatewayFallbackTarget,
   discordGatewayQstashEnabled,
@@ -153,6 +155,13 @@ describe("persistent Gateway host", () => {
       discordGatewayQstashEnabled({ DISCORD_GATEWAY_QSTASH: "1" }),
       true
     );
+  });
+
+  it("keeps the fallback listener inside the 300-second Hobby limit", () => {
+    assert.equal(DISCORD_LISTENER_MS, 280_000);
+    assert.equal(DISCORD_GATEWAY_CRON, "*/4 * * * *");
+    assert.ok(DISCORD_LISTENER_MS < 300_000);
+    assert.ok(DISCORD_LISTENER_MS > 4 * 60_000);
   });
 });
 
