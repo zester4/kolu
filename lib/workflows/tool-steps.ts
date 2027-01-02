@@ -236,6 +236,27 @@ export async function persistDurableReplyStep(
   "use step";
 
   await persistDurableReply(args);
+  const { getChatById, getMessageById } = await import("@/lib/db/queries");
+  const { persistChatToolApprovals } = await import(
+    "@/lib/approvals/chat-hold"
+  );
+  const chatRow = await getChatById({ id: args.chatId });
+  const [saved] = await getMessageById({ id: args.messageId });
+  if (chatRow && saved && Array.isArray(saved.parts)) {
+    await persistChatToolApprovals({
+      channel: Boolean(args.provider),
+      chatId: args.chatId,
+      group: args.group,
+      parts: saved.parts as {
+        state?: unknown;
+        toolCallId?: unknown;
+        type?: unknown;
+      }[],
+      provider: args.provider,
+      threadId: args.threadId,
+      userId: chatRow.userId,
+    }).catch(() => undefined);
+  }
 }
 
 async function replyTextFromStream(runId: string): Promise<string> {
@@ -357,26 +378,6 @@ export async function persistDurableReply(
       role: "assistant",
     },
   });
-  const { persistChatToolApprovals } = await import(
-    "@/lib/approvals/chat-hold"
-  );
-  const { getChatById } = await import("@/lib/db/queries");
-  const chatRow = await getChatById({ id: args.chatId });
-  if (chatRow) {
-    await persistChatToolApprovals({
-      channel: Boolean(args.provider),
-      chatId: args.chatId,
-      group: args.group,
-      parts: savedParts as {
-        state?: unknown;
-        toolCallId?: unknown;
-        type?: unknown;
-      }[],
-      provider: args.provider,
-      threadId: args.threadId,
-      userId: chatRow.userId,
-    }).catch(() => undefined);
-  }
   if (args.turnId) {
     const { releaseChatTurn } = await import("@/lib/chat/turn-lock");
     await releaseChatTurn({ chatId: args.chatId, turnId: args.turnId });
