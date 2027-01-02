@@ -14,10 +14,10 @@ Cache Components prerenders pages, so a per-request CSP nonce cannot be written 
 | Strict-Transport-Security | `max-age=63072000; includeSubDomains` |
 | X-Frame-Options | `DENY` (CSP also sets `frame-ancestors 'none'`) |
 | X-Content-Type-Options | `nosniff` |
-
-Stored HTML files are downloads only. [`lib/files/serve-headers.ts`](../lib/files/serve-headers.ts) adds `Content-Disposition: attachment` and a sandbox CSP, so a stored page never runs in the app origin.
 | Referrer-Policy | `strict-origin-when-cross-origin` |
 | Permissions-Policy | Microphone allowed for this origin (dictation and call preview). Camera, geolocation, and payment are off. |
+
+Stored HTML files are downloads only. [`lib/files/serve-headers.ts`](../lib/files/serve-headers.ts) adds `Content-Disposition: attachment` and a sandbox CSP, so a stored page never runs in the app origin.
 
 ## Rate limits
 

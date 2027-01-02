@@ -40,9 +40,11 @@ Use the company's own logo and accent only. Never invent a logo. Write amounts a
 
 ## Spreadsheets and decks
 
-A spreadsheet table may give a formula on a cell or a column. Numeric columns get a totals row with SUM unless `totals` is `average` or `false`. Chart blocks become native Excel charts.
+A spreadsheet table may give a formula on a cell or a column. Numeric columns get a totals row with SUM unless `totals` is `average` or `false`. Chart blocks become native Excel charts (`bar`, `column`, `line`, `pie`, `donut`). Text that starts with `=`, `+`, `-` or `@` is stored as text unless it is an intended formula.
 
-A deck uses layouts title, section, bullets, two-column, table, chart, image, quote, stats and closing. Put speaker notes on the slide when the person will present it.
+A deck uses layouts title, section, bullets, two-column, table, chart, image, quote, stats and closing. Chart slides take `bar`, `column`, `line` or `pie`. Put speaker notes on the slide when the person will present it.
+
+HTML from `sendFile` is a download. Do not tell the person to open it as a page in Yed.
 
 ## After the file exists
 
