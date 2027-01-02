@@ -80,6 +80,7 @@ jobs:
       - run: pnpm test:golden
       - run: pnpm test:agent-context
       - run: pnpm test:channels
+      - run: pnpm test:next
       - run: pnpm test:billing
       - run: pnpm test:artifacts
       - name: Database tests
@@ -95,5 +96,15 @@ jobs:
       - run: pnpm test:editor
       - run: pnpm check
       - run: pnpm exec tsc --noEmit
+      - name: Next.js production build
+        run: pnpm exec next build
+        env:
+          AI_GATEWAY_API_KEY: ci-ai-gateway-key
+          APP_URL: http://localhost:3000
+          AUTH_SECRET: ci-auth-secret-for-playwright-chat
+          NEXT_TELEMETRY_DISABLED: "1"
+          POSTGRES_URL: postgres://postgres@localhost:5432/yed
+          PUBLIC_API_BASE_URL: http://localhost:3000
+          REDIS_URL: redis://localhost:6379
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm exec playwright test tests/e2e/chat-path.test.ts
