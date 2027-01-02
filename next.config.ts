@@ -88,7 +88,14 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactCompiler: true,
   // The SVG rasterizer ships a native binary, so it is loaded at run time rather than bundled.
-  serverExternalPackages: ["@resvg/resvg-js"],
+  serverExternalPackages: [
+    "@resvg/resvg-js",
+    "@chat-adapter/discord",
+    "discord.js",
+    "@discordjs/ws",
+    "zlib-sync",
+    "bufferutil",
+  ],
 };
 
 export default withWorkflow(withBotId(nextConfig));

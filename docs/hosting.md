@@ -14,7 +14,7 @@ Yed runs on two hosts. This page is the map of which host serves which work.
 ## What Vercel runs
 
 - Browser UI and `POST /api/chat`
-- Provider webhooks: Slack, Telegram, WhatsApp, Photon, Composio, Polar, Recall, Twilio
+- Provider webhooks: Slack, Telegram, Discord Interactions and forwarded Gateway events, WhatsApp, Photon, Composio, Polar, Recall, Twilio
 - Vercel Workflow: `durableChatTurn`, `durableEventTurn`, `durableRecipeRun`
 - `start()`, `getRun()`, and `/.well-known/workflow/` 
 - Primary QStash paths: `/api/agent/event`, `/api/agent/recipes`, `/api/agent/recipes-recover`
@@ -32,6 +32,7 @@ Worker paths in [`lib/qstash/origin.ts`](../lib/qstash/origin.ts):
 - `/api/agent/memory-maintain`, `/api/agent/followup`, `/api/agent/account-purge`
 - `/api/billing/charges/retry`, `/api/voice/numbers/billing`, `/api/forge/poll`
 - `/api/webhooks/recall/worker`
+- Discord Gateway listener, started at boot when Discord env is set. One Railway replica holds the Redis leader lock and forwards events to Vercel `/api/webhooks/discord`.
 
 Missions use Upstash Workflow (`waitForEvent` and `sleep`), not Vercel `createHook`.
 
@@ -49,8 +50,8 @@ Startup also logs the QStash primary and worker origins and errors if either sti
 
 Both hosts: `AUTH_SECRET`, `POSTGRES_URL`, `AI_GATEWAY_API_KEY`, QStash token and signing keys, `PUBLIC_API_BASE_URL`, `QSTASH_WORKER_BASE_URL`.
 
-Vercel only needs the Workflow runtime that Vercel provides. Do not add `WORKFLOW_TARGET_WORLD` or `WORKFLOW_POSTGRES_URL`.
+Vercel only needs the Workflow runtime that Vercel provides. Do not add `WORKFLOW_TARGET_WORLD` or `WORKFLOW_POSTGRES_URL`. Discord on Vercel: `DISCORD_BOT_TOKEN`, `DISCORD_PUBLIC_KEY`, `DISCORD_APPLICATION_ID`, `REDIS_URL`. Vercel does not hold the Gateway.
 
-Railway does not start Vercel Workflow. It still needs the same commit as Vercel so mission Telegram notices match.
+Railway does not start Vercel Workflow. It still needs the same commit as Vercel so mission Telegram notices match. Discord on Railway: the same three Discord variables, `REDIS_URL`, and `PUBLIC_API_BASE_URL` so forwarded events reach Vercel. Optional `DISCORD_GATEWAY_QSTASH=1` turns on the QStash fallback listener. Optional `CRON_SECRET` authorizes that fallback route.
 
-Optional: `EXTERNAL_FETCH_TIMEOUT_MS` (default 15000) bounds Telegram, Composio HTTP, and Composio tool execution.
+Optional: `EXTERNAL_FETCH_TIMEOUT_MS` (default 15000) bounds Telegram, Discord, Composio HTTP, and Composio tool execution.

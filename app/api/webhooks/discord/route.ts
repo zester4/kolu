@@ -1,11 +1,16 @@
 import { after } from "next/server";
+import {
+  claimForwardedDiscordMessage,
+  discordGatewayTokenMatches,
+  discordWebhookAck,
+} from "@/lib/channels/discord-webhook";
 
 export const maxDuration = 300;
 
-// Discord calls this route for HTTP Interactions and its signed PING. The Gateway
-// listener (app/api/discord/gateway) also forwards regular messages and reactions
-// here, authenticated by the bot token. The bot module loads lazily so a missing
-// setting is a clear 503 with a log line, not a crash on import.
+// Discord calls this route for HTTP Interactions and its signed PING. The
+// Railway Gateway listener forwards regular messages and reactions here with
+// the bot token in x-discord-gateway-token. Duplicate message ids are dropped
+// so overlapping listeners or reconnects never double-reply.
 export async function POST(request: Request): Promise<Response> {
   if (
     !(
@@ -31,6 +36,28 @@ export async function POST(request: Request): Promise<Response> {
       { error: "REDIS_URL is not set on this deployment." },
       { status: 503 }
     );
+  }
+
+  const gatewayToken = request.headers.get("x-discord-gateway-token");
+  if (gatewayToken) {
+    if (
+      !discordGatewayTokenMatches(gatewayToken, process.env.DISCORD_BOT_TOKEN)
+    ) {
+      console.error("[discord-webhook] forwarded event token rejected");
+      return new Response("Invalid gateway token", { status: 401 });
+    }
+    const bodyText = await request.clone().text();
+    const { createRedisDiscordDedupeStore } = await import(
+      "@/lib/channels/discord-redis"
+    );
+    const claim = await claimForwardedDiscordMessage(
+      bodyText,
+      createRedisDiscordDedupeStore()
+    );
+    if (claim === "duplicate") {
+      console.info("[discord-webhook] duplicate message dropped");
+      return discordWebhookAck();
+    }
   }
 
   const { channelBot } = await import("@/lib/channels/bot");

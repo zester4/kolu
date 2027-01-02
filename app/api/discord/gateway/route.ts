@@ -1,20 +1,26 @@
-import { after } from "next/server";
-import { DISCORD_LISTENER_MS } from "@/lib/channels/discord-gateway";
-import { verifyQStashAppRouter } from "@/lib/qstash/verify";
+import {
+  authorizeDiscordGatewayRequest,
+  discordGatewayQstashEnabled,
+  runDiscordGatewayFallbackListener,
+} from "@/lib/channels/discord-gateway";
+import { discordConfigured } from "@/lib/channels/providers";
 
-// Called by QStash on DISCORD_GATEWAY_CRON. Holds the Discord Gateway connection
-// for DISCORD_LISTENER_MS and forwards each event to the Discord webhook route.
-// verifyQStashAppRouter rejects any call whose QStash signature does not match.
+// Optional QStash fallback. The default listener is the persistent Railway
+// process started at boot. This route stays off unless DISCORD_GATEWAY_QSTASH
+// is set, and it accepts a QStash signature or CRON_SECRET.
 export const maxDuration = 800;
 
-async function handler(): Promise<Response> {
-  if (
-    !(
-      process.env.DISCORD_BOT_TOKEN &&
-      process.env.DISCORD_PUBLIC_KEY &&
-      process.env.DISCORD_APPLICATION_ID
-    )
-  ) {
+async function handler(request: Request): Promise<Response> {
+  if (!discordGatewayQstashEnabled()) {
+    return Response.json(
+      { error: "The Discord Gateway fallback is off." },
+      { status: 404 }
+    );
+  }
+  if (!(await authorizeDiscordGatewayRequest(request))) {
+    return new Response("Unauthorized", { status: 401 });
+  }
+  if (!discordConfigured()) {
     return Response.json(
       { error: "Discord bot credentials are not configured." },
       { status: 503 }
@@ -26,34 +32,8 @@ async function handler(): Promise<Response> {
       { status: 503 }
     );
   }
-  const { discordGatewayTarget } = await import(
-    "@/lib/channels/discord-gateway"
-  );
-  const target = discordGatewayTarget();
-  if (!target) {
-    return Response.json(
-      { error: "No public origin is configured for the Discord gateway." },
-      { status: 503 }
-    );
-  }
-  const { channelBot } = await import("@/lib/channels/bot");
-  await channelBot.initialize();
-  const discord = channelBot.getAdapter("discord");
-  if (!discord) {
-    return Response.json(
-      { error: "Discord is not configured on this deployment." },
-      { status: 503 }
-    );
-  }
-  console.info("[discord-gateway] listener started", {
-    durationMs: DISCORD_LISTENER_MS,
-  });
-  return await discord.startGatewayListener(
-    { waitUntil: (task) => after(() => task) },
-    DISCORD_LISTENER_MS,
-    undefined,
-    target.webhookUrl
-  );
+  return await runDiscordGatewayFallbackListener();
 }
 
-export const POST = verifyQStashAppRouter(handler);
+export const GET = handler;
+export const POST = handler;

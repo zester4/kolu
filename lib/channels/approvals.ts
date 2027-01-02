@@ -8,6 +8,7 @@ import {
   parseApprovalAction,
 } from "@/lib/channels/approval-message";
 import { findChannelConnection } from "@/lib/channels/connections";
+import { isDiscordGuildThreadId } from "@/lib/channels/discord-ids";
 import { providerForThreadId } from "@/lib/channels/providers";
 import type { MissionApproval } from "@/lib/db/schema";
 import { decideMissionApproval } from "@/lib/missions/service";
@@ -29,16 +30,21 @@ export async function postApprovalCard(
     if (!preferred?.threadId) {
       return false;
     }
-    await channelBot
-      .thread(preferred.threadId)
-      .post(
-        buildApprovalCard(
-          approval.id,
-          approval.summary,
-          approval.reason,
-          approval.payload
-        )
+    const thread = channelBot.thread(preferred.threadId);
+    if (isDiscordGuildThreadId(preferred.threadId)) {
+      await thread.post(
+        "An approval is waiting. Open Yed, or the direct message with this bot, to decide."
       );
+      return true;
+    }
+    await thread.post(
+      buildApprovalCard(
+        approval.id,
+        approval.summary,
+        approval.reason,
+        approval.payload
+      )
+    );
     return true;
   } catch (error) {
     console.error("[approvals] Unable to post the approval to the channel", {
@@ -76,6 +82,12 @@ export async function handleApprovalAction(event: ActionEvent): Promise<void> {
         : null;
     if (!canDecideFromChannel(connection?.userId ?? null, approval.userId)) {
       await reply(decisionReply({ kind: "not-owner" }));
+      return;
+    }
+    if (isDiscordGuildThreadId(event.threadId)) {
+      await reply(
+        "Decide this approval in the direct message with the bot, or on the Missions page."
+      );
       return;
     }
     const decided = await decideMissionApproval({

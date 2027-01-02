@@ -50,7 +50,17 @@ import {
   findChannelConnection,
   updateChannelThread,
 } from "@/lib/channels/connections";
-import { splitDiscordText } from "@/lib/channels/discord-send";
+import { installDiscordHttpGuards } from "@/lib/channels/discord-http";
+import { isDiscordDmThreadId } from "@/lib/channels/discord-ids";
+import {
+  DISCORD_RATE_LIMIT_RETRIES,
+  discordErrorRetryAfterMs,
+} from "@/lib/channels/discord-rate-limit";
+import {
+  DISCORD_MAX_ATTACHMENT_BYTES,
+  discordTextFromPostable,
+  splitDiscordText,
+} from "@/lib/channels/discord-send";
 import {
   type ChannelTurn,
   type ChannelTurnInput,
@@ -123,27 +133,62 @@ export const channelBot = new Chat({
 installTelegramHtmlOutbound();
 installDiscordOutbound();
 
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
+async function postDiscordWithRetry<T>(send: () => Promise<T>): Promise<T> {
+  let lastError: unknown;
+  for (let attempt = 0; attempt <= DISCORD_RATE_LIMIT_RETRIES; attempt += 1) {
+    try {
+      // biome-ignore lint/performance/noAwaitInLoops: retry after Discord's retry-after
+      return await send();
+    } catch (error) {
+      lastError = error;
+      const waitMs = discordErrorRetryAfterMs(error);
+      if (waitMs === null || attempt === DISCORD_RATE_LIMIT_RETRIES) {
+        throw error;
+      }
+      await sleep(waitMs);
+    }
+  }
+  throw lastError;
+}
+
 // Discord caps a message at 2,000 characters and would cut a longer one to "...".
-// A long plain-text reply goes as several messages, in order. Cards and other
-// postables are sent unchanged.
+// A long plain-text or markdown reply goes as several messages, in order. Cards
+// and file posts stay one message.
 function installDiscordOutbound() {
   const adapter = channelBot.getAdapter("discord");
   if (!adapter) {
     return;
   }
+  installDiscordHttpGuards(adapter);
   const postMessage = adapter.postMessage.bind(adapter);
   adapter.postMessage = async (threadId, postable) => {
-    if (typeof postable !== "string") {
-      return (await postMessage(threadId, postable)) as Awaited<
-        ReturnType<typeof postMessage>
-      >;
+    const text = discordTextFromPostable(postable);
+    if (text === null) {
+      return (await postDiscordWithRetry(() =>
+        postMessage(threadId, postable)
+      )) as Awaited<ReturnType<typeof postMessage>>;
     }
-    const [first, ...rest] = splitDiscordText(postable);
+    const parts = splitDiscordText(text);
+    const markdown =
+      typeof postable === "object" &&
+      postable !== null &&
+      "markdown" in postable;
+    const [first, ...rest] = parts;
+    const firstBody = markdown ? { markdown: first ?? "" } : (first ?? "");
     // Parts are sent in order, so each waits for the one before it.
-    let last = await postMessage(threadId, first ?? "");
+    let last = await postDiscordWithRetry(() =>
+      postMessage(threadId, firstBody)
+    );
     for (const part of rest) {
+      const body = markdown ? { markdown: part } : part;
       // biome-ignore lint/performance/noAwaitInLoops: ordered delivery, one part at a time
-      last = await postMessage(threadId, part);
+      last = await postDiscordWithRetry(() => postMessage(threadId, body));
     }
     return last as Awaited<ReturnType<typeof postMessage>>;
   };
@@ -187,7 +232,10 @@ async function postPairingInstructions(
   thread: Thread,
   provider: ChannelProvider
 ) {
-  const command = provider === "telegram" ? "/link CODE" : "link CODE";
+  const command =
+    provider === "telegram" || provider === "discord"
+      ? "/link CODE"
+      : "link CODE";
   await thread.post(
     `To link this conversation, open Yed → Settings → Channels, generate a one-time code, then send ${command} here. The code expires after 10 minutes and can only be used once.`
   );
@@ -317,11 +365,15 @@ async function handleChannelMessage(
   }
 
   const chatId = await resolveProactiveChatId(existing.userId);
-  await updateChannelThread({
-    chatId,
-    connectionId: existing.id,
-    threadId: thread.id,
-  });
+  // Preferred updates and approval cards stay on the linked DM. A guild thread
+  // must not become the destination for private approval details.
+  if (provider !== "discord" || isDiscordDmThreadId(thread.id)) {
+    await updateChannelThread({
+      chatId,
+      connectionId: existing.id,
+      threadId: thread.id,
+    });
+  }
   await setLastChatId({ chatId, userId: existing.userId });
   const received = incoming.attachments ?? [];
   const stored = await Promise.all(
@@ -606,6 +658,12 @@ async function deliverFiles(
         const stored = await readOwnedFile(file.pathname);
         if (!stored) {
           throw new Error("file read failed");
+        }
+        if (
+          stored.data.byteLength > DISCORD_MAX_ATTACHMENT_BYTES &&
+          thread.id.startsWith("discord:")
+        ) {
+          throw new Error("file exceeds Discord attachment limit");
         }
         return {
           data: stored.data,

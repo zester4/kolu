@@ -86,7 +86,7 @@ export type DiscordStatus = {
 
 // Discord's bot token check. Discord exposes no webhook status to read back, so this
 // confirms the token works and names the bot. Regular messages arrive through the
-// Gateway listener, which the QStash schedule keeps running.
+// Gateway listener on Railway.
 export async function getDiscordStatus(
   redisReady: boolean
 ): Promise<DiscordStatus> {

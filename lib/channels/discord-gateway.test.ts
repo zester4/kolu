@@ -1,16 +1,21 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import {
-  DISCORD_GATEWAY_CRON,
   DISCORD_GATEWAY_PATH,
-  DISCORD_LISTENER_MS,
   DISCORD_WEBHOOK_PATH,
-  discordGatewayTarget,
+  discordGatewayFallbackTarget,
+  discordGatewayQstashEnabled,
+  discordWebhookUrl,
+  shouldRunPersistentDiscordGateway,
 } from "@/lib/channels/discord-gateway";
+import {
+  createMemoryDiscordGatewayLockStore,
+  DISCORD_GATEWAY_LOCK_TTL_MS,
+} from "@/lib/channels/discord-lock";
 
 const saved = { ...process.env };
 
-describe("discordGatewayTarget", () => {
+describe("discordWebhookUrl", () => {
   beforeEach(() => {
     process.env.PUBLIC_API_BASE_URL = "https://yed.example.com";
     delete process.env.QSTASH_WORKER_BASE_URL;
@@ -23,23 +28,85 @@ describe("discordGatewayTarget", () => {
     process.env = { ...saved };
   });
 
-  it("points the schedule at the gateway route and the forwarding URL at the webhook", () => {
-    assert.deepEqual(discordGatewayTarget(), {
-      gatewayUrl: `https://yed.example.com${DISCORD_GATEWAY_PATH}`,
+  it("forwards Gateway events to the Vercel webhook, not the worker origin", () => {
+    process.env.QSTASH_WORKER_BASE_URL = "https://yed-worker.up.railway.app";
+    process.env.RAILWAY_PUBLIC_DOMAIN = "yed-worker.up.railway.app";
+    assert.equal(
+      discordWebhookUrl(),
+      `https://yed.example.com${DISCORD_WEBHOOK_PATH}`
+    );
+    assert.deepEqual(discordGatewayFallbackTarget(), {
+      gatewayUrl: `https://yed-worker.up.railway.app${DISCORD_GATEWAY_PATH}`,
       webhookUrl: `https://yed.example.com${DISCORD_WEBHOOK_PATH}`,
     });
   });
 
   it("returns null when no public origin is set", () => {
     delete process.env.PUBLIC_API_BASE_URL;
-    assert.equal(discordGatewayTarget(), null);
+    delete process.env.VERCEL_PROJECT_PRODUCTION_URL;
+    assert.equal(discordWebhookUrl(), null);
   });
 });
 
-describe("gateway cadence", () => {
-  it("runs the listener longer than the schedule interval, so listeners overlap", () => {
-    // "*/9 * * * *" runs every 9 minutes; each listener holds for 10.
-    assert.equal(DISCORD_GATEWAY_CRON, "*/9 * * * *");
-    assert.ok(DISCORD_LISTENER_MS > 9 * 60_000);
+describe("persistent Gateway host", () => {
+  beforeEach(() => {
+    process.env.PUBLIC_API_BASE_URL = "https://yed.example.com";
+    process.env.DISCORD_APPLICATION_ID = "1";
+    process.env.DISCORD_BOT_TOKEN = "token";
+    process.env.DISCORD_PUBLIC_KEY = "key";
+    process.env.REDIS_URL = "redis://localhost:6379";
+    delete process.env.VERCEL;
+    delete process.env.VERCEL_ENV;
+    delete process.env.RAILWAY_ENVIRONMENT;
+    delete process.env.DISCORD_GATEWAY_PERSISTENT;
+  });
+
+  afterEach(() => {
+    process.env = { ...saved };
+  });
+
+  it("runs on Railway and stays off Vercel", () => {
+    process.env.RAILWAY_ENVIRONMENT = "production";
+    assert.equal(shouldRunPersistentDiscordGateway(), true);
+    delete process.env.RAILWAY_ENVIRONMENT;
+    process.env.VERCEL = "1";
+    assert.equal(shouldRunPersistentDiscordGateway(), false);
+  });
+
+  it("keeps the QStash listener behind an explicit flag", () => {
+    assert.equal(discordGatewayQstashEnabled({}), false);
+    assert.equal(
+      discordGatewayQstashEnabled({ DISCORD_GATEWAY_QSTASH: "1" }),
+      true
+    );
+  });
+});
+
+describe("leader lock", () => {
+  it("lets only one owner hold the Gateway", async () => {
+    let now = 1000;
+    const store = createMemoryDiscordGatewayLockStore(() => now);
+    assert.equal(
+      await store.acquire("replica-a", DISCORD_GATEWAY_LOCK_TTL_MS),
+      true
+    );
+    assert.equal(
+      await store.acquire("replica-b", DISCORD_GATEWAY_LOCK_TTL_MS),
+      false
+    );
+    assert.equal(
+      await store.refresh("replica-a", DISCORD_GATEWAY_LOCK_TTL_MS),
+      true
+    );
+    await store.release("replica-a");
+    assert.equal(
+      await store.acquire("replica-b", DISCORD_GATEWAY_LOCK_TTL_MS),
+      true
+    );
+    now += DISCORD_GATEWAY_LOCK_TTL_MS + 1;
+    assert.equal(
+      await store.acquire("replica-a", DISCORD_GATEWAY_LOCK_TTL_MS),
+      true
+    );
   });
 });

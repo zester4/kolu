@@ -25,6 +25,10 @@ export async function register() {
     console.warn(
       "[qstash] skipping schedule registration because this is not a production deployment"
     );
+    const { startDiscordGatewayFromBoot } = await import(
+      "@/lib/channels/discord-gateway"
+    );
+    await startDiscordGatewayFromBoot();
     return;
   }
   const { ensureDailyCheckFromEnv } = await import("@/lib/agent-runs/schedule");
@@ -51,6 +55,10 @@ export async function register() {
     "@/lib/billing/charge-retry-schedule"
   );
   await ensureChargeRetryFromEnv();
+  const { startDiscordGatewayFromBoot } = await import(
+    "@/lib/channels/discord-gateway"
+  );
+  await startDiscordGatewayFromBoot();
   const { retargetTimerCallbackSchedules } = await import(
     "@/lib/timers/service"
   );

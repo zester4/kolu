@@ -8,7 +8,7 @@ WhatsApp and iMessage use the same Redis state and linking flow. Their provider 
 
 Set these server-side environment variables on the same deployment that serves Yed:
 
-- `REDIS_URL`: required by the Chat SDK state adapter for Slack, Telegram, WhatsApp, and iMessage. A missing value makes the webhook return 503.
+- `REDIS_URL`: required by the Chat SDK state adapter for Slack, Telegram, Discord, WhatsApp, and iMessage. A missing value makes the webhook return 503. Production must use Redis, not the in-memory adapter, so subscriptions and locks are shared across instances.
 - `CHANNEL_TRANSCRIPTION_MODEL`: optional. Voice notes use `microsoft/mai-transcribe-2.5` unless this names another AI Gateway transcription model. Set `off` to leave voice notes unread.
 - `PUBLIC_API_BASE_URL`: the public HTTPS origin of the production app, with no trailing slash. Example: `https://yed.example.com`. On Vercel, Yed can fall back to `VERCEL_PROJECT_PRODUCTION_URL`, but setting this explicitly avoids pointing a provider at the wrong deployment.
 
@@ -63,22 +63,26 @@ In the Discord Developer Portal:
 
 1. Create an application, then open **Bot**, reset the token, and enable **Message Content Intent**. Server Members Intent is not needed.
 2. In **General Information**, set **Interactions Endpoint URL** to `https://YOUR_DOMAIN/api/webhooks/discord`. Discord sends a signed PING; Yed answers it.
-3. In **OAuth2 → URL Generator**, select the `bot` and `applications.commands` scopes with Send Messages, Send Messages in Threads, Create Public Threads, Read Message History and Add Reactions. Open the generated URL to add the bot to a server.
+3. In **OAuth2 → URL Generator**, select the `bot` and `applications.commands` scopes with Send Messages, Send Messages in Threads, Create Public Threads, Read Message History, Add Reactions and Attach Files. Open the generated URL to add the bot to a server.
+4. Leave **Message Content Intent** on. Without it, Gateway messages arrive with empty text and linking codes never match.
 
-Discord sends regular messages and reactions only over a persistent Gateway connection, which a serverless function cannot hold open. Yed keeps that connection alive with a QStash schedule. The first time someone generates a Discord code, Yed registers the schedule for `https://YOUR_DOMAIN/api/discord/gateway` every 9 minutes (`*/9 * * * *`). Each run holds the Gateway connection for 10 minutes and forwards what it hears to `/api/webhooks/discord`. The runs overlap by one minute, so no message falls in a gap. The route is protected by the QStash signature and cannot be called by anyone else.
+Discord sends regular messages and reactions only over a persistent Gateway connection, which a serverless function cannot hold open. On the Vercel + Railway split, Railway starts that connection when Discord env is set. One replica holds a Redis leader lock, discord.js heartbeats and resumes the session, and each event is forwarded to Vercel `https://YOUR_DOMAIN/api/webhooks/discord` with the bot token. Duplicate Discord message ids are dropped so a reconnect cannot double-reply. Interactions (PING, `/link`, Approve and Decline buttons) go straight to the same Vercel webhook and are checked with the application public key.
+
+The QStash 10-minute listener is off by default. Set `DISCORD_GATEWAY_QSTASH=1` only when there is no Railway process to hold the socket. That fallback schedule calls `/api/discord/gateway` on `QSTASH_WORKER_BASE_URL` when the split is on, otherwise the production origin. The route accepts a QStash signature or `Authorization: Bearer CRON_SECRET`.
 
 Requirements and checks:
 
-- `QSTASH_TOKEN` and the QStash signing keys must be set, and `PUBLIC_API_BASE_URL` must be the public HTTPS origin. Preview deploys never register the schedule.
-- The gateway route runs for up to 800 seconds. Confirm on the first scheduled run that `[discord-gateway] listener started` appears in the function logs. If QStash times out before the listener ends, the listener still runs to its end, but the QStash log shows a failed delivery.
+- Vercel needs `DISCORD_BOT_TOKEN`, `DISCORD_PUBLIC_KEY`, `DISCORD_APPLICATION_ID`, `REDIS_URL`, and `PUBLIC_API_BASE_URL`.
+- Railway needs the same Discord variables and `REDIS_URL` so it can open the Gateway and forward events. `PUBLIC_API_BASE_URL` stays the Vercel origin.
 - Settings → Channels shows the bot name when Discord accepts the token.
+- Confirm Railway logs show `[discord-gateway] listener started` with `"mode":"persistent"`.
 
-Then, in Yed, open **Settings → Channels**, generate a code for Discord, and send the command in a direct message with the bot: `link CODE`. In a server channel, the bot answers when it is mentioned. Messages over 2,000 characters are sent as several Discord messages, in order.
+Then, in Yed, open **Settings → Channels**, generate a code for Discord, and send `link CODE` or `/link CODE` in a direct message with the bot. Linking happens only in a DM. In a server channel, the bot answers when it is mentioned, and only for people who are already linked. Approval cards with private details stay in the DM. Messages over 2,000 characters are sent as several Discord messages, in order, and fenced code stays intact. Files up to Discord's 20 MiB default upload limit go as attachments.
 
 ## Expected behavior
 
 1. Yed Settings generates a provider-specific code that expires after 10 minutes and can only be used once.
-2. The user sends the code to the bot in a private conversation. On Telegram that command is `/link CODE` or `/start CODE`. A first `/start` or other private slash command from an unlinked user gets the pairing instructions.
+2. The user sends the code to the bot in a private conversation. On Telegram that command is `/link CODE` or `/start CODE`. On Discord it is `link CODE` or `/link CODE`. A first `/start` or other private slash command from an unlinked user gets the pairing instructions.
 3. Yed replies with either a successful link confirmation or a specific invalid/expired/already-linked/rate-limited message.
 4. The linked conversation appears under **Connected conversations** in Yed Settings.
 

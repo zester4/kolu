@@ -51,7 +51,7 @@ Connected apps stay with the main agent. Composio searches the catalog and runs 
 | Computer | `lib/sandbox` | Available when a computer provider key is set |
 | Calls and meetings | `lib/voice`, `lib/meetings` | Available when Twilio/Recall env is set |
 | Follow-ups after meetings and calls | `lib/followups`, `/workbook?tab=followups` | Available; see [docs/follow-through.md](docs/follow-through.md) |
-| Channels | `lib/channels` | Slack, Telegram, WhatsApp, iMessage |
+| Channels | `lib/channels` | Slack, Telegram, Discord, WhatsApp, iMessage |
 | Billing | `lib/billing`, Polar | Available when Polar env is set |
 | Owner dashboard | `/yed/admin` | `PLATFORM_OWNER_EMAIL` only |
 
@@ -157,7 +157,7 @@ Set `COMPUTER_PROVIDER_API_KEY` (or `DAYTONA_API_KEY`) and optionally `COMPUTER_
 | `lib/skills` | Runtime skill index (`generated.ts` is built, not hand-edited). Bodies load from `bodies.json`. |
 | `.yed/skills` | Skill source files the agent loads |
 | `lib/composio` | Connected-app errors and write verification |
-| `lib/channels` | Slack, Telegram, WhatsApp, iMessage |
+| `lib/channels` | Slack, Telegram, Discord, WhatsApp, iMessage |
 | `lib/voice` | Twilio calls and the Railway voice bridge |
 | `lib/meetings` | Recall.ai meeting bots |
 | `lib/db` | Schema, queries, migrations |
@@ -181,7 +181,7 @@ Copy [`.env.example`](.env.example). That file is the full list. Groups:
 | Catalogs | `FORGE_API_KEY`, `REACH_API_KEY` | Lead and enrichment tools |
 | Computer | `COMPUTER_PROVIDER_API_KEY` or `DAYTONA_API_KEY` | Sandbox and desktop |
 | Browser | `CHUSKYBROWSER_API_KEY` | Browser and purchase tools |
-| Channels | Slack, Telegram, WhatsApp, Photon vars | Messaging channels |
+| Channels | Slack, Telegram, Discord, WhatsApp, Photon vars | Messaging channels |
 | Voice | Twilio, `VOICE_BRIDGE_*`, `VOICE_ENCRYPTION_KEY`, optional `VOICE_QUEUE` | Calls |
 | Email | `RESEND_API_KEY`, `EMAIL_FROM`, optional `LEGAL_CONTACT_EMAIL` | Auth mail and the public contact form |
 | Meetings | `RECALL_API_KEY`, Recall webhook secrets, optional Calendar V2 OAuth | Meeting bots, scheduled join, optional calendar auto-join |

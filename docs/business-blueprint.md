@@ -25,7 +25,7 @@ The honest limit is that yed is the coordinator, not the system of record for cu
 
 | Area | What exists today | Needs |
 | --- | --- | --- |
-| Chat and channels | Web chat plus the owner's linked Slack, Telegram, WhatsApp and iMessage conversations, sharing one history | Channel setup per provider |
+| Chat and channels | Web chat plus the owner's linked Slack, Telegram, Discord, WhatsApp and iMessage conversations, sharing one history | Channel setup per provider |
 | Phone calls | A business number answered by a voice agent (takes messages, transfers, creates tasks, logs outcomes, books callbacks); outbound calls with `callPlace` | Twilio voice bridge; US or Canada numbers only |
 | Meetings | Recall bot joins by link, talks live, reads chat and screenshare; follow-up afterwards | Recall.ai; calendar auto-join is optional |
 | Connected apps | Composio meta-tools (search, then run actions) across hundreds of apps; app triggers start event runs and recipes | Each business connects its own apps |
@@ -278,7 +278,7 @@ These are setup steps for any business joining yed. None is marked done here, be
 4. **Fill the knowledge base.** Hours, prices, policies and FAQ answers, per location if needed.
 5. **Write the team memory file.** People, roles, who handles what, escalation rules.
 6. **Set up the phone number and voice agent.** Greeting, may and must-not rules, transfer number, and the call time zone on the Calls page.
-7. **Link the owner's channels.** Slack, Telegram, WhatsApp or iMessage, then choose the preferred channel for updates.
+7. **Link the owner's channels.** Slack, Telegram, Discord, WhatsApp or iMessage, then choose the preferred channel for updates.
 8. **Choose the approval mode.** Start on Always ask; move to Approve for me once drafts are trusted.
 9. **Set check-in times.** For example a morning, midday and evening check on working days.
 10. **Install recipes.** Pick from the catalog for the industry, set each schedule or trigger.
@@ -290,7 +290,7 @@ These are setup steps for any business joining yed. None is marked done here, be
 Ranked by how much each one limits running a whole business.
 
 1. **New follow-up contacts default to verified.** This gap is closed: new contacts start unverified and are marked verified only from a trusted source. See [follow-through.md](follow-through.md).
-2. **Channels are the owner's link, not a customer inbox**. Slack, Telegram, WhatsApp and iMessage connect the owner to yed. Customer messages on those apps are not received as customer enquiries, and yed has no SMS sender.
+2. **Channels are the owner's link, not a customer inbox**. Slack, Telegram, Discord, WhatsApp and iMessage connect the owner to yed. Customer messages on those apps are not received as customer enquiries, and yed has no SMS sender.
 3. **Approvals from channel chats need the web**. When a request started in a linked channel waits for approval, the owner is told to open the same chat on the web and use the Allow card. Approve / Decline cards in the channel cover stored approvals from missions, events, follow-ups, meetings and calls.
 4. **Voice agent cannot act during a call**. Calls only take messages, transfer, create tasks, log outcomes and schedule callbacks. No booking, email or app actions on the call; no call recording; transcripts are stored but not summarised on their own (the follow-up pipeline summarises afterwards).
 5. **Phone numbers are US and Canada only**. Businesses elsewhere cannot get a local yed number today.

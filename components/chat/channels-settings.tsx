@@ -44,7 +44,7 @@ const channelDetails = {
   discord: {
     command: (code: string) => `link ${code}`,
     instructions:
-      "Open a direct message with the Yed Discord bot and send the command. Discord delivers direct messages through a short-lived listener, so the first reply can take a moment.",
+      "Open a direct message with the Yed Discord bot and send the command, or use /link with the code.",
     label: "Discord",
   },
   imessage: {
@@ -474,7 +474,7 @@ export function ChannelsSettings({
       toast.success(
         provider === "telegram"
           ? "Telegram is ready. Open the bot to finish linking."
-          : "Slack code ready. Send the command to your bot to finish linking."
+          : `${channelDetails[provider].label} code ready. Send the command to your bot to finish linking.`
       );
     });
   }, []);

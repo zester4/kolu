@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   DISCORD_TEXT_PART_CHARS,
+  discordTextFromPostable,
   splitDiscordText,
 } from "@/lib/channels/discord-send";
 
@@ -30,5 +31,39 @@ describe("splitDiscordText", () => {
     const text = `${"x ".repeat(DISCORD_TEXT_PART_CHARS / 2 - 5)}${placeholder} after`;
     const parts = splitDiscordText(text);
     assert.ok(parts.some((part) => part.includes(placeholder)));
+  });
+
+  it("keeps a fenced code block intact when it fits in one part", () => {
+    const fence = "```ts\nconst total = 1;\n```";
+    const text = `${"word ".repeat(200)}\n${fence}\n${"tail ".repeat(200)}`;
+    const parts = splitDiscordText(text);
+    assert.ok(parts.some((part) => part.includes(fence)));
+    for (const part of parts) {
+      const opens = part.split("```").length - 1;
+      assert.equal(opens % 2, 0, "each part closes its fences");
+    }
+  });
+
+  it("reopens a fence that is longer than one Discord message", () => {
+    const body = Array.from({ length: 400 }, (_, i) => `line${i}`).join("\n");
+    const parts = splitDiscordText(`\`\`\`txt\n${body}\n\`\`\``);
+    assert.ok(parts.length > 1);
+    for (const part of parts) {
+      assert.ok(part.startsWith("```txt\n"));
+      assert.ok(part.endsWith("\n```"));
+      assert.ok(part.length <= DISCORD_TEXT_PART_CHARS);
+    }
+    assert.match(parts.join("\n"), /line0/);
+    assert.match(parts.join("\n"), /line399/);
+  });
+});
+
+describe("discordTextFromPostable", () => {
+  it("reads markdown bodies used by durable channel delivery", () => {
+    assert.equal(
+      discordTextFromPostable({ markdown: "Hello from Yed." }),
+      "Hello from Yed."
+    );
+    assert.equal(discordTextFromPostable({ card: {}, markdown: "x" }), null);
   });
 });
