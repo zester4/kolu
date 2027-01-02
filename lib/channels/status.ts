@@ -1,6 +1,12 @@
 import "server-only";
 
 import {
+  emailChannelInboundAddress,
+  parseEmailSender,
+} from "@/lib/channels/email-config";
+import { readEmailLastInbound } from "@/lib/channels/email-webhook";
+import {
+  emailConfigured,
   normalizeIMessageNumber,
   photonConfigured,
   whatsappConfigured,
@@ -74,12 +80,58 @@ export function getWhatsAppStatus(redisReady: boolean): WhatsAppStatus {
   return { ...base, error: null };
 }
 
+export type EmailStatus = {
+  configured: boolean;
+  // The address people email to start linking. Set from RESEND_CHANNEL_FROM_ADDRESS.
+  address: string | null;
+  domain: string | null;
+  lastInboundAt: string | null;
+  webhookSecretSet: boolean;
+  error: string | null;
+};
+
+export async function getEmailStatus(
+  redisReady: boolean
+): Promise<EmailStatus> {
+  const configured = emailConfigured();
+  const sender = parseEmailSender(process.env.RESEND_CHANNEL_FROM_ADDRESS);
+  const address = sender ? emailChannelInboundAddress(sender) : null;
+  const domain = address?.split("@").at(1) ?? null;
+  const webhookSecretSet = Boolean(process.env.RESEND_WEBHOOK_SECRET);
+  const lastInboundAt = redisReady ? await readEmailLastInbound() : null;
+  const base = {
+    address,
+    configured,
+    domain,
+    lastInboundAt,
+    webhookSecretSet,
+  };
+  if (!configured) {
+    return {
+      ...base,
+      error:
+        "RESEND_API_KEY, RESEND_WEBHOOK_SECRET or RESEND_CHANNEL_FROM_ADDRESS is missing.",
+    };
+  }
+  if (!address) {
+    return {
+      ...base,
+      error: "RESEND_CHANNEL_FROM_ADDRESS is not a valid email address.",
+    };
+  }
+  if (!redisReady) {
+    return { ...base, error: "REDIS_URL is missing, so the bot cannot run." };
+  }
+  return { ...base, error: null };
+}
+
 export type ChannelStatus = {
   redisReady: boolean;
   telegram: TelegramStatus;
   slack: SlackStatus;
   imessage: PhotonStatus;
   whatsapp: WhatsAppStatus;
+  email: EmailStatus;
 };
 
 // Photon is configured by environment only: it has no public health check to
@@ -278,5 +330,6 @@ export async function getChannelStatus(): Promise<ChannelStatus> {
   ]);
   const imessage = getPhotonStatus(redisReady);
   const whatsapp = getWhatsAppStatus(redisReady);
-  return { imessage, redisReady, slack, telegram, whatsapp };
+  const email = await getEmailStatus(redisReady);
+  return { email, imessage, redisReady, slack, telegram, whatsapp };
 }

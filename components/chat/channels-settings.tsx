@@ -26,6 +26,7 @@ import {
 } from "@/lib/channels/providers";
 import type {
   ChannelStatus,
+  EmailStatus,
   PhotonStatus,
   SlackStatus,
   TelegramStatus,
@@ -40,6 +41,12 @@ type ChannelConnectionView = {
 };
 
 const channelDetails = {
+  email: {
+    command: (code: string) => `/link ${code}`,
+    instructions:
+      "Email the Yed address from the account you want to link. Put the command on the first line of the message.",
+    label: "Email",
+  },
   imessage: {
     command: (code: string) => `link ${code}`,
     instructions:
@@ -222,7 +229,12 @@ function BotStatus({
   status,
 }: {
   provider: ChannelProvider;
-  status: TelegramStatus | SlackStatus | PhotonStatus | WhatsAppStatus;
+  status:
+    | TelegramStatus
+    | SlackStatus
+    | PhotonStatus
+    | WhatsAppStatus
+    | EmailStatus;
 }) {
   if (status.error) {
     return <StatusLine tone="warn">{status.error}</StatusLine>;
@@ -298,6 +310,33 @@ function BotStatus({
     );
   }
 
+  if (provider === "email") {
+    const email = status as EmailStatus;
+    if (email.error || !email.address) {
+      return (
+        <StatusLine tone="warn">
+          Email is not set up yet. Check back later.
+        </StatusLine>
+      );
+    }
+    return (
+      <div className="flex flex-col gap-1.5">
+        <StatusLine tone="ok">
+          Email {email.address}
+          {email.domain ? ` · ${email.domain}` : ""}.
+          {email.webhookSecretSet ? " Webhook secret set." : ""}
+        </StatusLine>
+        {email.lastInboundAt ? (
+          <StatusLine tone="ok">
+            Last inbound {new Date(email.lastInboundAt).toLocaleString()}.
+          </StatusLine>
+        ) : (
+          <StatusLine tone="ok">No inbound email yet.</StatusLine>
+        )}
+      </div>
+    );
+  }
+
   const slack = status as SlackStatus;
   return (
     <div className="flex flex-col gap-1.5">
@@ -328,7 +367,12 @@ function ProviderCard({
   provider: ChannelProvider;
   ready: boolean;
   connectionCount: number;
-  status: TelegramStatus | SlackStatus | PhotonStatus | WhatsAppStatus;
+  status:
+    | TelegramStatus
+    | SlackStatus
+    | PhotonStatus
+    | WhatsAppStatus
+    | EmailStatus;
 }) {
   const details = channelDetails[provider];
   const link = useCallback(() => onLink(provider), [onLink, provider]);
@@ -410,6 +454,7 @@ export function ChannelsSettings({
   const telegramLive = telegramReady && status.telegram.webhookMatches;
   const imessageReady = status.imessage.configured && !status.imessage.error;
   const whatsappReady = status.whatsapp.configured && !status.whatsapp.error;
+  const emailReady = status.email.configured && !status.email.error;
   const readyFor = (provider: ChannelProvider) =>
     provider === "slack"
       ? slackReady
@@ -417,7 +462,9 @@ export function ChannelsSettings({
         ? telegramReady
         : provider === "whatsapp"
           ? whatsappReady
-          : imessageReady;
+          : provider === "email"
+            ? emailReady
+            : imessageReady;
 
   const generateCode = useCallback((provider: ChannelProvider) => {
     startTransition(async () => {
@@ -438,7 +485,9 @@ export function ChannelsSettings({
       toast.success(
         provider === "telegram"
           ? "Telegram is ready. Open the bot to finish linking."
-          : "Slack code ready. Send the command to your bot to finish linking."
+          : provider === "email"
+            ? "Email code ready. Send the command to the Yed address to finish linking."
+            : "Code ready. Send the command to finish linking."
       );
     });
   }, []);

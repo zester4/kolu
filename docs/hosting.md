@@ -14,7 +14,7 @@ Yed runs on two hosts. This page is the map of which host serves which work.
 ## What Vercel runs
 
 - Browser UI and `POST /api/chat`
-- Provider webhooks: Slack, Telegram, WhatsApp, Photon, Composio, Polar, Recall, Twilio
+- Provider webhooks: Slack, Telegram, WhatsApp, Photon, Resend email, Composio, Polar, Recall, Twilio
 - Vercel Workflow: `durableChatTurn`, `durableEventTurn`, `durableRecipeRun`
 - `start()`, `getRun()`, and `/.well-known/workflow/` 
 - Primary QStash paths: `/api/agent/event`, `/api/agent/recipes`, `/api/agent/recipes-recover`
@@ -51,6 +51,6 @@ Both hosts: `AUTH_SECRET`, `POSTGRES_URL`, `AI_GATEWAY_API_KEY`, QStash token an
 
 Vercel only needs the Workflow runtime that Vercel provides. Do not add `WORKFLOW_TARGET_WORLD` or `WORKFLOW_POSTGRES_URL`.
 
-Railway does not start Vercel Workflow. It still needs the same commit as Vercel so mission Telegram notices match.
+Railway does not start Vercel Workflow. It still needs the same commit as Vercel so mission Telegram and email notices match. When Email is a preferred update channel, Railway also needs `RESEND_API_KEY`, `RESEND_CHANNEL_FROM_ADDRESS`, and `REDIS_URL`. Keep `RESEND_WEBHOOK_SECRET` on Vercel.
 
 Optional: `EXTERNAL_FETCH_TIMEOUT_MS` (default 15000) bounds Telegram, Composio HTTP, and Composio tool execution.

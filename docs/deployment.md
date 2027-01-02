@@ -41,7 +41,7 @@ See [hosting.md](hosting.md) for the full host map.
 
 QStash signs the public destination URL. On Railway, Next.js sits behind a reverse proxy, so `request.url` is `https://localhost:8080/...` (or `http://localhost:8080/...`). Every QStash and Upstash Workflow route verifies against the public URL instead: `x-forwarded-host` plus `x-forwarded-proto` when the host is public, otherwise `QSTASH_WORKER_BASE_URL`, `RAILWAY_PUBLIC_DOMAIN`, or `PUBLIC_API_BASE_URL`. Keep `QSTASH_WORKER_BASE_URL` equal to the Railway HTTPS origin QStash publishes to.
 
-Railway does not need `@workflow/world-postgres`. Vercel Workflow stays on Vercel. If `start()` or `getRun()` is invoked on Railway, the process logs and throws rather than using the Local World. Do not point provider webhooks (Slack, Telegram, Composio, Polar, Recall, Twilio) at Railway; those stay on `PUBLIC_API_BASE_URL`. Mission cycles on the worker still send Telegram notices, so redeploy Railway with the same commit as Vercel after a formatting or file-attachment change. Startup logs the QStash primary and worker hosts and errors if either is the blocked `kolu-sandy.vercel.app` origin.
+Railway does not need `@workflow/world-postgres`. Vercel Workflow stays on Vercel. If `start()` or `getRun()` is invoked on Railway, the process logs and throws rather than using the Local World. Do not point provider webhooks (Slack, Telegram, Resend email, Composio, Polar, Recall, Twilio) at Railway; those stay on `PUBLIC_API_BASE_URL`. Mission cycles on the worker still send Telegram and email notices, so redeploy Railway with the same commit as Vercel after a formatting or file-attachment change. When Email is a preferred update channel, set `RESEND_API_KEY`, `RESEND_CHANNEL_FROM_ADDRESS`, optional `RESEND_CHANNEL_FROM_NAME` or `CHANNEL_BOT_NAME`, and `REDIS_URL` on Railway. Keep `RESEND_WEBHOOK_SECRET` and `RESEND_CHANNEL_INBOUND_ADDRESS` on Vercel. See [email-channel.md](email-channel.md). Startup logs the QStash primary and worker hosts and errors if either is the blocked `kolu-sandy.vercel.app` origin.
 
 Health check: `GET /ping` returns `pong`.
 
@@ -67,11 +67,12 @@ Point each provider at the production origin:
 | Telegram | `/api/webhooks/telegram` |
 | WhatsApp | `/api/webhooks/whatsapp` |
 | Photon | `/api/webhooks/photon` |
+| Resend (email channel) | `/api/webhooks/resend` |
 | Composio | `/api/webhooks/composio` |
 | Recall | `/api/webhooks/recall` |
 | Polar | `/api/webhooks/polar` |
 
-Operator steps: [channel-integrations.md](channel-integrations.md), [whatsapp.md](whatsapp.md), [imessage-photon.md](imessage-photon.md), [meetings-recall-setup.md](meetings-recall-setup.md), [payment/polar.md](payment/polar.md), [voice-calls.md](voice-calls.md).
+Operator steps: [channel-integrations.md](channel-integrations.md), [whatsapp.md](whatsapp.md), [imessage-photon.md](imessage-photon.md), [email-channel.md](email-channel.md), [meetings-recall-setup.md](meetings-recall-setup.md), [payment/polar.md](payment/polar.md), [voice-calls.md](voice-calls.md).
 
 ## Preview notes
 

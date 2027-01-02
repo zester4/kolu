@@ -40,10 +40,10 @@ describe("photonConfigured", () => {
 });
 
 describe("CHANNEL_PROVIDERS", () => {
-  it("lists the three linkable channels", () => {
+  it("lists the linkable channels, with email", () => {
     assert.deepEqual(
       [...CHANNEL_PROVIDERS],
-      ["slack", "telegram", "imessage", "whatsapp"]
+      ["slack", "telegram", "imessage", "whatsapp", "email"]
     );
   });
 });

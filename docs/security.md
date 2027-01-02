@@ -48,8 +48,9 @@ Every public webhook verifies a signature before it does work. Unsigned requests
 | Twilio voice | `X-Twilio-Signature` against the public callback URL | Status updates are idempotent |
 | Voice bridge | HMAC + 5 minute skew | Signature claimed in Redis. Tests close that client with `closeBridgeReplayClient()`. |
 | Slack, Telegram, WhatsApp, Photon | Provider adapter secrets | Adapter / Redis state |
+| Resend email channel | Svix signature on the raw body (`RESEND_WEBHOOK_SECRET`) | Svix id and Resend email id remembered after the adapter accepts a valid `email.received` event |
 
-There is no inbound Resend webhook and no Twilio SMS webhook. WhatsApp is Meta, not Twilio.
+There is no Twilio SMS webhook. WhatsApp is Meta, not Twilio. The email channel does not use Vercel Connect.
 
 Twilio callbacks are verified against `PUBLIC_API_BASE_URL` (the URL Twilio was given), not `request.url`, so a proxy cannot change the signed host.
 

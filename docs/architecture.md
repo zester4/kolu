@@ -68,5 +68,5 @@ Workspace identity: `session.user.id` is the workspace owner used for data scope
 | Recall.ai | Meeting bots, Calendar V2, recordings | `RECALL_API_KEY`, optional calendar OAuth |
 | Twilio + Railway bridge | Voice | `TWILIO_*`, `VOICE_BRIDGE_*` |
 | Polar | Subscriptions | Polar tokens and product IDs |
-| Resend | Auth and contact-form email | `RESEND_API_KEY`, `EMAIL_FROM`, `LEGAL_CONTACT_EMAIL` |
+| Resend | Auth, contact-form, and the email channel | `RESEND_API_KEY`, `EMAIL_FROM`, `LEGAL_CONTACT_EMAIL`, `RESEND_WEBHOOK_SECRET`, `RESEND_CHANNEL_FROM_ADDRESS` |
 | Vercel Blob | Uploads, channel files, voice audio | Blob integration / `BLOB_READ_WRITE_TOKEN` |
