@@ -63,7 +63,7 @@ export function createSpreadsheetTool({
   userId: string;
 }) {
   return tool({
-    description: `Make an Excel spreadsheet (.xlsx) and send it to the person, for numbers they will sort, sum or chart. ${DESCRIPTION_SHARED} Each table becomes a sheet named from the heading above it, with numbers kept as numbers (percentages as percentages). Key values, totals and the text go on a Summary sheet, and each chart's data goes on its own sheet. Use the table and the totals blocks for the figures; there are no formulas or drawn charts in the spreadsheet.`,
+    description: `Make an Excel spreadsheet (.xlsx) and send it to the person, for numbers they will sort, sum or chart. ${DESCRIPTION_SHARED} Each table becomes a sheet named from the heading above it, with numbers kept as numbers, a frozen header, an autofilter, column widths and number formats. Numeric columns get a totals row with SUM (or AVERAGE when totals is "average"), with cached values so a preview can show the result. A cell or a column may carry a formula. Chart blocks become native Excel charts (bar, column, line, pie or donut) on their data sheets. Text that starts with =, +, - or @ is stored as text, not as a formula.`,
     execute: async (input) => {
       const doc = await prepareDocument(input, userId);
       const bytes = await renderXlsx(doc);

@@ -10,12 +10,20 @@ export type Block =
   | {
       kind: "table";
       caption?: string;
-      columns: { label: string; align?: TextAlign; width?: number }[];
+      cellFormulas?: (string | null)[][];
+      columns: {
+        align?: TextAlign;
+        format?: string;
+        formula?: string;
+        label: string;
+        width?: number;
+      }[];
       rows: string[][];
+      totals?: "sum" | "average" | false;
     }
   | {
       kind: "chart";
-      chart: "bar" | "line" | "donut";
+      chart: "bar" | "column" | "line" | "pie" | "donut";
       points: { label: string; value: number }[];
       title: string;
       unit?: string;
@@ -162,11 +170,11 @@ export function validateDocument(doc: DocumentModel): string[] {
           );
         }
         if (
-          block.chart === "donut" &&
+          (block.chart === "donut" || block.chart === "pie") &&
           block.points.every((point) => point.value === 0)
         ) {
           errors.push(
-            `${where}: a donut chart needs at least one value above zero.`
+            `${where}: a pie or donut chart needs at least one value above zero.`
           );
         }
         break;

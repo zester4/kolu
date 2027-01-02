@@ -21,10 +21,18 @@ export type TableSource = {
 // A table as the agent describes it: rows inline, or a source file to read them from.
 export type TableInput = {
   caption?: string;
-  columns: { align?: "left" | "center" | "right"; label: string }[];
+  cellFormulas?: (string | null)[][];
+  columns: {
+    align?: "left" | "center" | "right";
+    format?: string;
+    formula?: string;
+    label: string;
+    width?: number;
+  }[];
   kind: "table";
   rows?: string[][];
   source?: TableSource;
+  totals?: "sum" | "average" | false;
 };
 
 type OtherBlock = Exclude<Block, { kind: "table" }>;

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import ExcelJS from "exceljs";
+import JSZip from "jszip";
 import { cellValue, renderXlsx, sheetName } from "@/lib/documents/excel";
 import { imageSize } from "@/lib/documents/image-size";
 import type { DocumentModel } from "@/lib/documents/model";
@@ -113,6 +114,72 @@ describe("renderXlsx", () => {
     );
     assert.ok(totalRow, "the total row is on the summary sheet");
     assert.equal(summary?.getCell(`B${totalRow}`).value, 3556);
+  });
+
+  it("writes SUM formulas with cached values, a frozen header and an autofilter", async () => {
+    const buffer = await renderXlsx(sample());
+    const zip = await JSZip.loadAsync(buffer);
+    const sheetXml = await zip
+      .file("xl/worksheets/sheet2.xml")
+      ?.async("string");
+    assert.ok(sheetXml?.includes("<f>SUM(B2:B3)</f>"));
+    assert.ok(sheetXml?.includes("<v>3556</v>"));
+    assert.ok(sheetXml?.includes('state="frozen"'));
+    assert.ok(sheetXml?.includes("autoFilter"));
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(
+      new Uint8Array(buffer).slice().buffer as ArrayBuffer
+    );
+    const volume = workbook.getWorksheet("Volume");
+    const total = volume?.getCell("B4").value as
+      | { formula?: string; result?: number }
+      | undefined;
+    assert.equal(total?.formula, "SUM(B2:B3)");
+    assert.equal(total?.result, 3556);
+  });
+
+  it("writes a native chart on the chart data sheet", async () => {
+    const zip = await JSZip.loadAsync(await renderXlsx(sample()));
+    const names = Object.keys(zip.files);
+    assert.ok(names.some((name) => name.startsWith("xl/charts/chart")));
+    const chart = await zip.file("xl/charts/chart1.xml")?.async("string");
+    assert.ok(chart?.includes("barChart") || chart?.includes("lineChart"));
+    const sheet = await zip.file("xl/worksheets/sheet3.xml")?.async("string");
+    assert.ok(sheet?.includes("<drawing "));
+  });
+
+  it("stores injected formula text as text, not as a formula", async () => {
+    const buffer = await renderXlsx({
+      ...sample(),
+      blocks: [
+        {
+          columns: [{ label: "Note" }],
+          kind: "table",
+          rows: [["=CMD|calc"], ["+1+1"], ["@SUM(A1)"]],
+        },
+      ],
+    });
+    const zip = await JSZip.loadAsync(buffer);
+    const sheet = await zip.file("xl/worksheets/sheet2.xml")?.async("string");
+    const strings = await zip.file("xl/sharedStrings.xml")?.async("string");
+    assert.ok(sheet);
+    assert.ok(!sheet.includes("<f>CMD"));
+    assert.ok(
+      strings?.includes("'=CMD|calc") || strings?.includes("=CMD|calc")
+    );
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(
+      new Uint8Array(buffer).slice().buffer as ArrayBuffer
+    );
+    const note = workbook.getWorksheet("Sheet") ?? workbook.worksheets[1];
+    const value = String(note?.getCell("A2").value ?? "");
+    assert.ok(value.startsWith("'=") || value.startsWith("="));
+    assert.equal(
+      typeof note?.getCell("A2").value === "object" &&
+        note.getCell("A2").value !== null &&
+        "formula" in (note.getCell("A2").value as object),
+      false
+    );
   });
 });
 

@@ -21,10 +21,14 @@ export const blockSchema = z.discriminatedUnion("kind", [
   }),
   z.object({
     caption: z.string().max(200).optional(),
+    // Inline rows, or a source: a CSV file in the sandbox that holds the rows.
+    cellFormulas: z.array(z.array(z.string().max(200).nullable())).optional(),
     columns: z
       .array(
         z.object({
           align,
+          format: z.string().max(40).optional(),
+          formula: z.string().max(200).optional(),
           label: z.string().min(1).max(80),
           width: z.number().positive().max(400).optional(),
         })
@@ -32,7 +36,6 @@ export const blockSchema = z.discriminatedUnion("kind", [
       .min(1)
       .max(LIMITS.columns),
     kind: z.literal("table"),
-    // Inline rows, or a source: a CSV file in the sandbox that holds the rows.
     rows: z.array(z.array(z.string().max(LIMITS.cellChars))).optional(),
     source: z
       .object({
@@ -43,9 +46,12 @@ export const blockSchema = z.discriminatedUnion("kind", [
         to: z.number().int().min(1).optional(),
       })
       .optional(),
+    totals: z
+      .union([z.literal("sum"), z.literal("average"), z.literal(false)])
+      .optional(),
   }),
   z.object({
-    chart: z.enum(["bar", "line", "donut"]),
+    chart: z.enum(["bar", "column", "line", "pie", "donut"]),
     kind: z.literal("chart"),
     points: z
       .array(z.object({ label: z.string().max(80), value: z.number() }))
@@ -429,15 +435,44 @@ export function normaliseFields(item: unknown): unknown {
           firstText(block.text, block.content, block.code, block.value) ??
           String(block.text ?? ""),
       };
-    case "table":
+    case "table": {
+      const cellFormulas: (string | null)[][] = [];
+      const rows = Array.isArray(block.rows)
+        ? block.rows.map((row) => {
+            if (!Array.isArray(row)) {
+              return row;
+            }
+            const formulas: (string | null)[] = [];
+            const cells = row.map((cell) => {
+              if (cell && typeof cell === "object") {
+                const record = cell as Record<string, unknown>;
+                formulas.push(
+                  typeof record.formula === "string" ? record.formula : null
+                );
+                return String(
+                  record.text ?? record.value ?? record.content ?? ""
+                );
+              }
+              formulas.push(null);
+              return typeof cell === "string" ? cell : String(cell ?? "");
+            });
+            cellFormulas.push(formulas);
+            return cells;
+          })
+        : block.rows;
       return {
         ...block,
+        cellFormulas: cellFormulas.some((row) => row.some((formula) => formula))
+          ? cellFormulas
+          : block.cellFormulas,
         columns: Array.isArray(block.columns)
           ? block.columns.map((column) =>
               typeof column === "string" ? { label: column } : column
             )
           : block.columns,
+        rows,
       };
+    }
     default:
       return item;
   }

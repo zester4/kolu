@@ -6,13 +6,14 @@ import {
   createWordDocumentTool,
 } from "@/lib/ai/tools/office-document";
 import { createPdfDocumentTool } from "@/lib/ai/tools/pdf-document";
+import { createPresentationTool } from "@/lib/ai/tools/powerpoint";
 import { createSendFileTool } from "@/lib/ai/tools/send-file";
 import type { StoredAgentFile } from "@/lib/files/agent-files";
 import type { ChatMessage } from "@/lib/types";
 
 export { storedFileResult } from "@/lib/files/file-result";
 
-// PDF, Word, spreadsheet and sendFile, shared by chat and by unattended runs.
+// PDF, Word, spreadsheet, PowerPoint and sendFile, shared by chat and by unattended runs.
 export function createDocumentFileTools({
   dataStream,
   onFile,
@@ -24,6 +25,7 @@ export function createDocumentFileTools({
 }): ToolSet {
   return {
     createPdfDocument: createPdfDocumentTool({ dataStream, onFile, userId }),
+    createPresentation: createPresentationTool({ dataStream, onFile, userId }),
     createSpreadsheet: createSpreadsheetTool({ dataStream, onFile, userId }),
     createWordDocument: createWordDocumentTool({ dataStream, onFile, userId }),
     sendFile: createSendFileTool({ dataStream, onFile, userId }),

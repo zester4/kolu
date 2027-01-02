@@ -55,6 +55,13 @@ describe("fileKind", () => {
       "XLSX"
     );
     assert.equal(fileKind("application/pdf").category, "Document");
+    assert.equal(
+      fileKind(
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+      ).label,
+      "PPTX"
+    );
+    assert.equal(fileKind("text/html").label, "HTML");
   });
 
   it("falls back to a generic file for a type it does not know", () => {
