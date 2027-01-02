@@ -137,9 +137,11 @@ Railway:
 - [ ] Logs show `[qstash] target hosts` with the current Vercel and Railway origins
 - [ ] Logs do not show `kolu-sandy.vercel.app`
 
-## One-time schedules
+## Schedules
 
-After `PUBLIC_API_BASE_URL` and `QSTASH_TOKEN` are set. If `QSTASH_WORKER_BASE_URL` is set, the scripts register the daily-check and watchdog schedules against that worker origin:
+Startup creates the QStash schedules automatically when `PUBLIC_API_BASE_URL` or `QSTASH_WORKER_BASE_URL` and `QSTASH_TOKEN` are set. If `QSTASH_WORKER_BASE_URL` is set, daily-check, watchdog, and memory-maintain callbacks register against that worker origin.
+
+The scripts below are an optional manual fallback:
 
 ```bash
 pnpm exec tsx --conditions=react-server scripts/schedule-daily-check.ts
