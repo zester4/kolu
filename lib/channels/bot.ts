@@ -10,6 +10,7 @@ import {
   WhatsAppApiError,
 } from "@chat-adapter/whatsapp";
 import { createPhotonAdapter } from "@photon-ai/chat-adapter";
+import { createResendAdapter } from "@resend/chat-sdk-adapter";
 import { generateText, stepCountIs } from "ai";
 import {
   type Attachment,
@@ -56,6 +57,7 @@ import {
   NO_UPDATE_REPLY,
   runDurableChannelTurn,
 } from "@/lib/channels/durable-turn";
+import { parseEmailSender } from "@/lib/channels/email-config";
 import { ACK_EMOJI, feedbackForReaction } from "@/lib/channels/feedback";
 import { channelHistoryMessages } from "@/lib/channels/history";
 import { parseChannelLinkCommand } from "@/lib/channels/link-code";
@@ -69,6 +71,7 @@ import {
 } from "@/lib/channels/messages";
 import {
   type ChannelProvider,
+  emailConfigured,
   photonConfigured,
   providerForThreadId,
   slackConfigured,
@@ -111,12 +114,28 @@ export const channelBot = new Chat({
       : {}),
     ...(photonConfigured() ? { photon: createPhotonAdapter() } : {}),
     ...(whatsappConfigured() ? { whatsapp: createWhatsAppAdapter() } : {}),
+    ...(emailConfigured() ? { resend: createEmailAdapter() } : {}),
   },
   state: createRedisState({ keyPrefix: "yed:channels" }),
   userName: process.env.CHANNEL_BOT_NAME ?? "Yed",
 }).registerSingleton();
 
 installTelegramHtmlOutbound();
+
+// The email adapter: the sender comes from RESEND_CHANNEL_FROM_ADDRESS. The Resend key is read from
+// RESEND_API_KEY, and inbound webhooks are checked with RESEND_WEBHOOK_SECRET.
+function createEmailAdapter() {
+  const sender = parseEmailSender(process.env.RESEND_CHANNEL_FROM_ADDRESS);
+  if (!sender) {
+    throw new Error(
+      "RESEND_CHANNEL_FROM_ADDRESS is not a valid sender address."
+    );
+  }
+  return createResendAdapter({
+    fromAddress: sender.fromAddress,
+    fromName: sender.fromName ?? process.env.CHANNEL_BOT_NAME ?? "Yed",
+  });
+}
 
 // Chat SDK still receives Telegram webhooks. Outbound Telegram sends and edits
 // go through the HTML Bot API path so bold, lists and links render.
@@ -449,8 +468,14 @@ type InboundMessage = Partial<
 // The adapter's name for a provider. Photon serves the iMessage provider.
 function adapterNameFor(
   provider: ChannelProvider
-): "slack" | "telegram" | "photon" | "whatsapp" {
-  return provider === "imessage" ? "photon" : provider;
+): "slack" | "telegram" | "photon" | "whatsapp" | "resend" {
+  if (provider === "imessage") {
+    return "photon";
+  }
+  if (provider === "email") {
+    return "resend";
+  }
+  return provider;
 }
 
 // Typing is shown while the agent works. Platforms drop the indicator after a

@@ -26,6 +26,7 @@ import {
 } from "@/lib/channels/providers";
 import type {
   ChannelStatus,
+  EmailStatus,
   PhotonStatus,
   SlackStatus,
   TelegramStatus,
@@ -40,6 +41,12 @@ type ChannelConnectionView = {
 };
 
 const channelDetails = {
+  email: {
+    command: (code: string) => `/link ${code}`,
+    instructions:
+      "Email the Yed address from the account you want to link. Put the command on the first line of the message.",
+    label: "Email",
+  },
   imessage: {
     command: (code: string) => `link ${code}`,
     instructions:
@@ -222,7 +229,12 @@ function BotStatus({
   status,
 }: {
   provider: ChannelProvider;
-  status: TelegramStatus | SlackStatus | PhotonStatus | WhatsAppStatus;
+  status:
+    | TelegramStatus
+    | SlackStatus
+    | PhotonStatus
+    | WhatsAppStatus
+    | EmailStatus;
 }) {
   if (status.error) {
     return <StatusLine tone="warn">{status.error}</StatusLine>;
@@ -328,7 +340,12 @@ function ProviderCard({
   provider: ChannelProvider;
   ready: boolean;
   connectionCount: number;
-  status: TelegramStatus | SlackStatus | PhotonStatus | WhatsAppStatus;
+  status:
+    | TelegramStatus
+    | SlackStatus
+    | PhotonStatus
+    | WhatsAppStatus
+    | EmailStatus;
 }) {
   const details = channelDetails[provider];
   const link = useCallback(() => onLink(provider), [onLink, provider]);

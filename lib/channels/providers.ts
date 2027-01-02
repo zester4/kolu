@@ -5,6 +5,7 @@ export const CHANNEL_PROVIDERS = [
   "telegram",
   "imessage",
   "whatsapp",
+  "email",
 ] as const;
 
 export type ChannelProvider = (typeof CHANNEL_PROVIDERS)[number];
@@ -13,6 +14,8 @@ export type ChannelProvider = (typeof CHANNEL_PROVIDERS)[number];
 // iMessage, SMS, WhatsApp, and email, but Yed links only the iMessage channel.
 const THREAD_PREFIX_PROVIDERS: Record<string, ChannelProvider> = {
   photon: "imessage",
+  // The Resend adapter: email threads start with "resend:".
+  resend: "email",
   slack: "slack",
   telegram: "telegram",
   whatsapp: "whatsapp",
@@ -62,5 +65,15 @@ export function whatsappConfigured(
       env.WHATSAPP_APP_SECRET &&
       env.WHATSAPP_PHONE_NUMBER_ID &&
       env.WHATSAPP_VERIFY_TOKEN
+  );
+}
+
+// Email goes through the Resend adapter. It needs the Resend API key the app already uses, the secret that
+// signs inbound webhooks, and the address the bot sends from. The adapter reads the key itself.
+export function emailConfigured(env: Env = process.env): boolean {
+  return Boolean(
+    env.RESEND_API_KEY &&
+      env.RESEND_WEBHOOK_SECRET &&
+      env.RESEND_CHANNEL_FROM_ADDRESS
   );
 }
