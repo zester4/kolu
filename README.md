@@ -239,24 +239,13 @@ pnpm exec tsx scripts/build-skills.ts
 
 The app is a Next.js project (`vercel.json`). `pnpm build` applies Drizzle migrations, then builds.
 
-On each deployment that should run background work:
+On each deployment that should run background work, set `PUBLIC_API_BASE_URL` and QStash variables. To run QStash HTTP work on Railway, also set `QSTASH_WORKER_BASE_URL` on both Vercel and Railway. See [docs/deployment.md](docs/deployment.md).
 
-1. Set `PUBLIC_API_BASE_URL` and QStash variables. To run QStash HTTP work on Railway, also set `QSTASH_WORKER_BASE_URL` on both Vercel and Railway. See [docs/deployment.md](docs/deployment.md).
-2. Create the daily-check schedule once:
+When `PUBLIC_API_BASE_URL` or `QSTASH_WORKER_BASE_URL` and `QSTASH_TOKEN` are set, startup creates the daily-check, mission watchdog, and memory-maintain schedules automatically. These scripts are an optional manual fallback:
 
 ```bash
 pnpm exec tsx --conditions=react-server scripts/schedule-daily-check.ts
-```
-
-3. Create the mission watchdog schedule once:
-
-```bash
 pnpm exec tsx --conditions=react-server scripts/schedule-mission-watchdog.ts
-```
-
-4. Create the memory-maintain schedule once:
-
-```bash
 pnpm exec tsx --conditions=react-server scripts/schedule-memory-maintain.ts
 ```
 

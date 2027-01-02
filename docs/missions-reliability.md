@@ -97,7 +97,7 @@ CI starts an isolated Postgres service, applies migrations, and runs the databas
 ## Deploy notes
 
 - Set `POSTGRES_URL` for Vercel builds.
-- Create the watchdog schedule once: `pnpm exec tsx --conditions=react-server scripts/schedule-mission-watchdog.ts`.
+- The watchdog schedule is created automatically on startup when `PUBLIC_API_BASE_URL` or `QSTASH_WORKER_BASE_URL` and `QSTASH_TOKEN` are set. `pnpm exec tsx --conditions=react-server scripts/schedule-mission-watchdog.ts` is an optional manual fallback.
 - No new environment variables were added.
 - Apply migration `0072` with the normal build migrator.
 - Missions already running keep their action log, approval rows, and original approval wait step names.

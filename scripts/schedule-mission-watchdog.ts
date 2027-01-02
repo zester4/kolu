@@ -1,5 +1,6 @@
-// Creates the QStash schedule for the mission watchdog. Run once per deployment, after
-// PUBLIC_API_BASE_URL and QSTASH_TOKEN are set:
+// Creates the QStash schedule for the mission watchdog. Startup creates this
+// schedule automatically when PUBLIC_API_BASE_URL or QSTASH_WORKER_BASE_URL and
+// QSTASH_TOKEN are set. This script is an optional manual fallback:
 //   pnpm exec tsx --conditions=react-server scripts/schedule-mission-watchdog.ts
 import { ensureWatchdogSchedule } from "../lib/missions/watchdog-schedule";
 import { qstashCallbackOrigin } from "../lib/qstash/origin";

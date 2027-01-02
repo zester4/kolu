@@ -40,7 +40,7 @@ The QStash tick is hourly (`0 * * * *`). The same tick also deletes stale guest 
 
 Users can set check-in times and days. Settings tools: `lib/proactive/tools.ts`.
 
-Create the QStash schedule once per deployment:
+Startup creates the QStash schedule automatically when `PUBLIC_API_BASE_URL` or `QSTASH_WORKER_BASE_URL` and `QSTASH_TOKEN` are set. `scripts/schedule-daily-check.ts` is an optional manual fallback:
 
 ```bash
 pnpm exec tsx --conditions=react-server scripts/schedule-daily-check.ts
@@ -66,7 +66,7 @@ Inbound stage prompts go through the decisions safety check when decisions are o
 
 ## Missions
 
-Long-running goals. See [missions-phase-0.md](missions-phase-0.md). The watchdog ticks hourly. The same tick also recovers stuck follow-ups; see [follow-through.md](follow-through.md). Watchdog schedule:
+Long-running goals. See [missions-phase-0.md](missions-phase-0.md). The watchdog ticks hourly. The same tick also recovers stuck follow-ups; see [follow-through.md](follow-through.md). Startup creates the watchdog schedule automatically when `PUBLIC_API_BASE_URL` or `QSTASH_WORKER_BASE_URL` and `QSTASH_TOKEN` are set. `scripts/schedule-mission-watchdog.ts` is an optional manual fallback:
 
 ```bash
 pnpm exec tsx --conditions=react-server scripts/schedule-mission-watchdog.ts
