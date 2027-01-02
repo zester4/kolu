@@ -31,8 +31,8 @@ Long transcripts are summarized in earlier chunks and merged with the tail, inst
 - Immediate Yed work becomes one one-cycle mission for the whole interaction.
 - Multi-day work becomes one tracking mission.
 - Calendar items get a reminder at the start time when that time is still ahead.
-- Outside contact follows the owner's approval mode. `always_ask` waits. `approve_for_me` and `auto` can send to a verified contact without an extra ask. If neither mail app is connected, or the contact has only a phone number, the send becomes an owner task.
-- Missions started from an interaction still mark `holdExternalSends`. Outside sends then follow hard limits and the owner's approval mode instead of an unconditional hold.
+- Outside follow-up recaps still use the verified-contact path. `always_ask` waits before those recaps. `approve_for_me` and `auto` can send to a verified contact without an extra ask. Live meeting and call sends of ordinary email run. If neither mail app is connected, or the contact has only a phone number, the send becomes an owner task.
+- Missions started from an interaction still mark `holdExternalSends`. Those recap sends keep the verified-contact checks. `always_ask` still waits before a recap. Live meeting and call tools do not use that hold.
 
 Each created object uses a unique key `<interaction>:<step>`.
 
@@ -60,7 +60,7 @@ Approvals store the recipients, channel, exact subject and body, source key, cho
 
 A call contact with only a phone number stays an owner task until a verified email is known. Yed has no SMS sender. WhatsApp in this repo is the owner's linked channel. Free-form WhatsApp needs a 24-hour customer window, and a template needs opt-in; neither is available for an arbitrary call contact.
 
-Follow-up sends, including recaps, outside-contact drafts, and interaction-mission `send_followup` / `send_outreach`, follow `User.approvalMode`. `always_ask` waits for the owner. `approve_for_me` runs the approval gate with the draft, recipients, channel, and interaction context. The interaction key is not treated as an auth change when its UUID happens to contain `2fa`. `auto` sends to verified contacts after the safety check. Unverified addresses stay an owner task in every mode. Decisions off or shadow mode still ask. Ordinary chat, event, and channel sends use the same three modes. The Follow-ups view and digest record whether the owner or Yed approved the send, and why.
+Follow-up sends, including recaps, outside-contact drafts, and interaction-mission `send_followup` / `send_outreach`, still use the verified-contact path. `always_ask` waits for the owner before those recaps. `approve_for_me` runs the approval gate with the draft, recipients, channel, and interaction context. The interaction key is not treated as an auth change when its UUID happens to contain `2fa`. `auto` sends to verified contacts after the safety check. Unverified addresses stay an owner task in every mode. Decisions off or shadow mode still ask. Ordinary chat, event, channel, meeting, and call sends run. The Follow-ups view and digest record whether the owner or Yed approved the send, and why.
 
 Follow-up approvals expire after 24 hours. The owner gets one reminder before expiry. An expired approval becomes an owner task.
 

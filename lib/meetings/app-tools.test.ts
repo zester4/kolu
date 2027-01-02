@@ -39,7 +39,7 @@ describe("meeting agent app access", () => {
     });
     assert.match(brief, /booking a meeting and sending email/);
     assert.match(brief, /COMPOSIO_MULTI_EXECUTE_TOOL/);
-    assert.match(brief, /waiting for Zilo's approval/);
+    assert.match(brief, /approvalStatus/);
     assert.doesNotMatch(brief, /such as sending an email, say you cannot/);
     assert.doesNotMatch(brief, /only to look up records/);
   });
@@ -68,7 +68,7 @@ describe("meeting agent app access", () => {
       apps: [{ name: "Google Calendar" }, { name: "Gmail" }],
     });
     assert.match(spoken, /Book meetings and email company policies/);
-    assert.match(spoken, /waiting for the owner's approval/);
+    assert.match(spoken, /approvalStatus/);
     assert.doesNotMatch(spoken, /only to look up records/);
   });
 
@@ -159,6 +159,9 @@ describe("meeting agent app access", () => {
 
   it("tells the voice agent to search and run assigned app actions", () => {
     assert.match(TOOLS_GUIDE, /COMPOSIO_SEARCH_TOOLS/);
-    assert.match(TOOLS_GUIDE, /waiting for the owner's approval/);
+    assert.match(
+      TOOLS_GUIDE,
+      /Payments and deletions follow the owner's approval mode/
+    );
   });
 });

@@ -215,6 +215,18 @@ export async function decideMissionApproval(input: {
               : "approved",
       }).catch(() => undefined);
     }
+    // A meeting or call approval that was marked approved but never executed
+    // can be replayed. The executor claims the row, so a second call is a no-op.
+    if (
+      existing &&
+      !existing.missionId &&
+      (existing.status === "approved" || existing.status === "sending")
+    ) {
+      const { executeStandaloneApproval } = await import(
+        "@/lib/missions/standalone-execute"
+      );
+      await executeStandaloneApproval(existing.id).catch(() => undefined);
+    }
     return null;
   }
   // The decision is stored first. If the run is not waiting yet, it reads the
@@ -260,22 +272,44 @@ export async function decideMissionApproval(input: {
         reason: "Approved by the owner.",
       });
     }
-    const outcome = await carryOutApprovedCall(row);
+    const payload = row.payload as {
+      callId?: unknown;
+      channel?: unknown;
+      meetingId?: unknown;
+      toolName?: unknown;
+    } | null;
+    const followupMail =
+      (payload?.toolName === "GMAIL_SEND_EMAIL" ||
+        payload?.toolName === "OUTLOOK_SEND_EMAIL") &&
+      payload.channel === "email";
+    const standaloneTool =
+      !followupMail &&
+      (typeof payload?.meetingId === "string" ||
+        typeof payload?.callId === "string" ||
+        payload?.toolName === "COMPOSIO_MULTI_EXECUTE_TOOL" ||
+        payload?.toolName === "send_meeting_chat");
+    const outcome = standaloneTool
+      ? await (
+          await import("@/lib/missions/standalone-execute")
+        ).executeStandaloneApproval(row.id)
+      : await carryOutApprovedCall(row);
     if (outcome) {
       const current = await getApproval(row.id);
       const note = [current?.decisionNote ?? row.decisionNote, outcome.note]
         .filter(Boolean)
         .join(" ");
-      await noteApprovalOutcome(row.id, note);
+      if (!standaloneTool) {
+        await noteApprovalOutcome(row.id, note);
+      }
       return {
-        ...row,
+        ...(current ?? row),
         approvalReason:
           row.approvedBy === "yed"
             ? row.approvalReason
             : "Approved by the owner.",
         approvedBy: row.approvedBy === "yed" ? "yed" : "owner",
         carriedOut: outcome.ok,
-        decisionNote: note,
+        decisionNote: current?.decisionNote ?? note,
       };
     }
   }

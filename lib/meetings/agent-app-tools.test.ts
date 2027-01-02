@@ -44,6 +44,7 @@ const COMPOSIO_META = [
 
 const BUILTIN_MEETING_TOOLS = [
   ...MEETING_NATIVE_TOOL_NAMES,
+  "approvalStatus",
   "calculate",
   "create_task",
   "find_skill",

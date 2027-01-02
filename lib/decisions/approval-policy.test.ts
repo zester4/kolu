@@ -8,24 +8,24 @@ import {
 } from "@/lib/decisions/approval-policy";
 
 describe("approval policy source of truth", () => {
-  it("gates payments, deletions, calls, meetings, and outbound sends", () => {
+  it("gates payments, deletions, calls, and meeting joins", () => {
     for (const action of [
       "pay",
       "delete",
       "place_call",
       "join_meeting",
-      "send_outreach",
-      "send_followup",
     ] as const) {
       assert.equal(actionNeedsApprovalMode(action), true, action);
     }
     assert.equal(actionNeedsApprovalMode("research"), false);
     assert.equal(actionNeedsApprovalMode("draft"), false);
+    assert.equal(actionNeedsApprovalMode("send_outreach"), false);
+    assert.equal(actionNeedsApprovalMode("send_followup"), false);
   });
 
   it("describes the three modes in the shared copy and doctrine", () => {
-    assert.match(APPROVAL_MODE_COPY.always_ask.description, /outbound email/);
-    assert.match(APPROVAL_MODE_COPY.approve_for_me.description, /Critical/);
+    assert.match(APPROVAL_MODE_COPY.always_ask.description, /Ordinary emails/);
+    assert.match(APPROVAL_MODE_COPY.approve_for_me.description, /Jev/);
     assert.match(APPROVAL_MODE_COPY.auto.description, /uncertain/);
     assert.match(APPROVAL_MODE_DOCTRINE, /Always ask/);
     assert.match(

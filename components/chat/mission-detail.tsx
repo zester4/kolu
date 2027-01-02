@@ -635,9 +635,12 @@ function ApprovalRow({ approval }: { approval: Approval }) {
         method: "POST",
       });
       if (response.ok) {
+        const body = (await response.json().catch(() => null)) as {
+          approval?: { decisionNote?: string | null };
+        } | null;
         toast.success(
           decision === "approved"
-            ? "Approved. Yed will send it now."
+            ? body?.approval?.decisionNote?.trim() || "Approved."
             : "Rejected."
         );
       } else {

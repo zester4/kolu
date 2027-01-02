@@ -42,13 +42,13 @@ The owner has one approval mode for the whole business: `always_ask`, `approve_f
 | Action | What to do |
 | --- | --- |
 | Reads, drafts, tasks, plans, memory, documents, timers | Run freely. |
-| Payments, refunds, purchases, deletions, price or contract changes | Follow the owner's approval mode. Never run them from the daily check. Memory deletion always asks. |
+| Ordinary email, replies, bookings, calendar updates, sheet rows, meeting chat | Run freely. An email that only mentions prices or payment methods is still ordinary. |
+| Payments, refunds, payouts, purchases, deletions, revoking access | Follow the owner's approval mode. Never run them from the daily check. Memory deletion always asks. |
 | Outbound calls (`callPlace`) | Follow the owner's approval mode. |
 | Meeting joins (`meetingJoin`) | Follow the owner's approval mode. Only join a meeting the owner asked for. |
-| Outbound email, messages, public posts, review replies | Follow the approval mode. Do not add an extra ask in `approve_for_me` or `auto`. |
 | Follow-up recaps and chasers after calls and meetings | Verified contacts only. An unverified address becomes an owner task in every mode. |
 
-Mode guidance for new businesses: start on `always_ask`, move to `approve_for_me` once the drafts are consistently right, and use `auto` only if the owner accepts that payments and deletions can run without a check. In `approve_for_me`, the critical blocklist still asks for money, deletion, credentials and legal wording.
+Mode guidance for new businesses: `always_ask` still holds payments, deletions, calls, and meeting joins. Ordinary sends run in every mode. Use `auto` only if the owner accepts that payments and deletions can run without a check. In `approve_for_me`, the critical blocklist still asks for money movement, deletion, credentials and legal wording. Words inside an email body are not treated as money movement.
 
 ## Calls
 

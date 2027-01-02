@@ -38,7 +38,6 @@ export const toolApprovalRules: Record<
     input.verified === true ? "user-approval" : "approved",
   deleteMemoryFile: () => "user-approval",
   forgetMemory: () => "user-approval",
-  meetingSendChat: () => "user-approval",
   sandboxDelete: () => "user-approval",
   sandboxDeleteFile: () => "user-approval",
 };

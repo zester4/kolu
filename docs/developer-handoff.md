@@ -34,7 +34,7 @@ Follow-ups after meetings and calls send recaps only to people who attended, and
 
 Yed is a Next.js App Router app. Chat, event, and recipe turns use Vercel Workflow. Missions use Upstash Workflow on QStash. PostgreSQL is the source of truth.
 
-When decisions are on, `User.approvalMode` is the single source of truth: `always_ask`, `approve_for_me`, or `auto`. Payments, deletions, phone calls, meeting joins, and outbound sends follow that mode. Memory deletion (`forgetMemory`, `deleteMemoryFile`) always asks, including in `auto` and when decisions are off. Other ordinary writes run.
+When decisions are on, `User.approvalMode` is the single source of truth: `always_ask`, `approve_for_me`, or `auto`. Payments, deletions, phone calls, and meeting joins follow that mode. Ordinary emails, replies, and bookings run. Memory deletion (`forgetMemory`, `deleteMemoryFile`) always asks, including in `auto` and when decisions are off. Other ordinary writes run. See [approvals.md](approvals.md).
 
 Jev skill routing groups the catalog by business category, picks a category, then a skill. The chosen skill body is loaded only after that pick.
 

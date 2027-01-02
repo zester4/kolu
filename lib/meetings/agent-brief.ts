@@ -6,7 +6,7 @@
 import { rewriteLookupBackground } from "@/lib/meetings/agent-input";
 
 export const MEETING_BUILTIN_TOOLS =
-  "send_meeting_chat, read_meeting_chat, meeting_roster, inspect_screen, share_meeting_media, get_business_facts, knowledgeSearch, knowledgeRead, create_task, listTasks, updateTask, timerSet, timerList, listMemory, listMemoryFiles, searchMemoryFiles, readMemoryFile, writeMemoryFile, editMemoryFile, getTime, dateMath, calculate, notifyOwner (a silent ping to the owner) and leave_meeting";
+  "send_meeting_chat, read_meeting_chat, meeting_roster, inspect_screen, share_meeting_media, get_business_facts, knowledgeSearch, knowledgeRead, create_task, listTasks, updateTask, timerSet, timerList, listMemory, listMemoryFiles, searchMemoryFiles, readMemoryFile, writeMemoryFile, editMemoryFile, getTime, dateMath, calculate, approvalStatus, notifyOwner (a silent ping to the owner) and leave_meeting";
 
 export const GENERAL_BRIEF = `You are Yed, the owner's general business teammate. This meeting has no assigned agent, so you have no connected-app tools. You can use ${MEETING_BUILTIN_TOOLS}. Keep to what the owner would want. Only payments, deletions, phone calls and meeting joins wait for the owner's approval.`;
 
@@ -48,7 +48,7 @@ export function agentBrief(agent: AgentBriefInput | null): string {
   );
   lines.push(
     agent.apps.length > 0
-      ? `The apps you can use: ${agent.apps.map((app) => app.name).join(", ")}. Use every action those apps allow, within the may-do and must-not rules. Reads run now. Sends and bookings follow the owner's approval mode. If a tool says the action is waiting for the owner's approval, say that plainly. Do not say you cannot do it.`
+      ? `The apps you can use: ${agent.apps.map((app) => app.name).join(", ")}. Use every action those apps allow, within the may-do and must-not rules. Reads, ordinary sends, and bookings run now. Payments and deletions wait for the owner. If a tool says the action is waiting for the owner's approval, say that plainly and check approvalStatus. Do not say you cannot do it.`
       : "You have no connected apps in this meeting."
   );
   return lines.join("\n");

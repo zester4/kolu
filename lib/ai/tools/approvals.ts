@@ -71,6 +71,8 @@ export function createApprovalTools(userId: string, missionId?: string | null) {
         return {
           decidedAt: approval.decidedAt?.toISOString() ?? null,
           decisionNote: approval.decisionNote ?? null,
+          executed: approval.status === "sent",
+          failed: approval.status === "failed" || approval.status === "unknown",
           status: approval.status,
         };
       },

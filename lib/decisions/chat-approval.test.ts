@@ -57,7 +57,7 @@ describe("chat approval modes", () => {
     );
   });
 
-  it("asks before a Composio send in the default always_ask mode", async () => {
+  it("lets a Composio send run in the default always_ask mode", async () => {
     enableDecisions();
     clearInjection();
     assert.equal(
@@ -66,7 +66,7 @@ describe("chat approval modes", () => {
         toolName: "GMAIL_SEND_EMAIL",
         userId: "user-1",
       }),
-      "user-approval"
+      "approved"
     );
   });
 

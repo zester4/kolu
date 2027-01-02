@@ -45,7 +45,7 @@ export type CallConfig = {
 // How the agent should use its tools on a call. Added only when it has some.
 export const TOOLS_GUIDE = [
   "Your tools reach only the apps listed for this business, plus the business tools.",
-  "Find an app action with COMPOSIO_SEARCH_TOOLS, read its schema with COMPOSIO_GET_TOOL_SCHEMAS, then run it with COMPOSIO_MULTI_EXECUTE_TOOL. Reads run automatically. Sends and bookings follow the owner's approval mode.",
+  "Find an app action with COMPOSIO_SEARCH_TOOLS, read its schema with COMPOSIO_GET_TOOL_SCHEMAS, then run it with COMPOSIO_MULTI_EXECUTE_TOOL. Reads, ordinary sends, and bookings run automatically. Payments and deletions follow the owner's approval mode.",
   'Before you tell a caller that you cannot do something, search for a tool that can do it. Do this on the first request, not after the caller pushes back. Only say no when the search finds nothing and the "You must not" rules do not allow it. If a tool says the action is waiting for the owner\'s approval, say that plainly. Do not say you cannot do it.',
   "When you use a tool, call it straight away. Do not announce the tool. The platform plays one short filler while a slow tool runs, so do not add a second acknowledgment. When results come back, answer in one or two plain sentences.",
   "Before you create, change or cancel anything, read back every exact detail (title, date, start time, length, who is invited, email, phone, address and amount) and wait for the caller to say yes. Speak those values in spoken form; pass the original digits and spelling to the tool, never the spoken words.",

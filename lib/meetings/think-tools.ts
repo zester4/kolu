@@ -3,14 +3,17 @@ import "server-only";
 import { type ToolSet, tool } from "ai";
 import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
+import { createApprovalTools } from "@/lib/ai/tools/approvals";
 import { getAppsAgentTools } from "@/lib/ai/tools/apps";
 import { createKnowledgeTools } from "@/lib/ai/tools/knowledge";
 import { skillTools } from "@/lib/ai/tools/skill-tools";
 import { createTask, getUserTimeZone } from "@/lib/business/store";
+import { toolAllowedForAssignedApps } from "@/lib/composio/assigned-apps";
 import { db } from "@/lib/db/queries";
 import { meeting } from "@/lib/db/schema";
 import { isDecisionsEnabled } from "@/lib/decisions/config";
 import { unifiedApprovalDecision } from "@/lib/decisions/unified";
+import { meetingActionNotice } from "@/lib/meetings/action-notice";
 import { chatSummary } from "@/lib/meetings/chat";
 import { inspectMeetingScreen } from "@/lib/meetings/inspect-screen";
 import { meetingLiveContext } from "@/lib/meetings/live-context";
@@ -29,6 +32,7 @@ import {
   summarizeResult,
 } from "@/lib/meetings/think-actions";
 import { createApproval } from "@/lib/missions/store";
+import { notifyOwnerNow } from "@/lib/owner/notify";
 import { classifyBackgroundToolAsync } from "@/lib/policy/classify";
 import { actionIdempotencyKey } from "@/lib/policy/hash";
 import { withSkillGate } from "@/lib/skills/gate";
@@ -81,11 +85,13 @@ export async function meetingThinkTools(
   const knowledge = createKnowledgeTools(userId);
   const zone = (await getUserTimeZone(userId)) ?? "UTC";
   const native = createMeetingNativeTools(userId, zone);
+  const approvals = createApprovalTools(userId);
   // The live agent keeps the meeting tools from before the Railway split,
   // plus chat and screenshare. A greeting is still answered out loud first.
   const tools: ToolSet = {
     ...apps,
     ...native,
+    approvalStatus: approvals.approvalStatus,
     create_task: tool({
       description:
         "Create a task for the business owner: a follow-up or an action item agreed in the meeting.",
@@ -210,6 +216,17 @@ export async function meetingThinkTools(
     approved[name] = {
       ...original,
       execute: async (input: unknown, options: unknown) => {
+        const assigned = toolAllowedForAssignedApps({
+          appSlugs,
+          name,
+          payload: input,
+        });
+        if (!assigned.allow) {
+          return {
+            error: assigned.reason,
+            successful: false,
+          };
+        }
         if (isDecisionsEnabled()) {
           const action = await classifyBackgroundToolAsync(name, input);
           const decision = await unifiedApprovalDecision({
@@ -229,20 +246,40 @@ export async function meetingThinkTools(
                 surface: "event",
               }),
               missionId: null,
-              payload: { input, meetingId, toolName: name },
+              payload: { appSlugs, input, meetingId, toolName: name },
               reason: decision.reason,
               summary: `${name} in a meeting`,
               userId,
             });
             return {
               approvalId: approval.id,
-              note: "Waiting for the owner's approval. Do not retry this action, and do not say you cannot do it.",
+              note: "Waiting for the owner's approval. Check approvalStatus with this approvalId. Do not retry this action, and do not say you cannot do it.",
               reason: decision.reason,
               status: "queued_for_approval",
             };
           }
         }
-        return original.execute?.(input, options);
+        const result = await original.execute?.(input, options);
+        const notice = meetingActionNotice({
+          name,
+          payload: input,
+          surface: "meeting",
+        });
+        if (notice) {
+          await notifyOwnerNow({
+            dedupeKey: `meeting-action:${meetingId}:${name}:${actionIdempotencyKey(
+              {
+                name,
+                payload: input,
+                scope: meetingId,
+                surface: "event",
+              }
+            )}`,
+            text: notice,
+            userId,
+          }).catch(() => undefined);
+        }
+        return result;
       },
     } as ToolSet[string];
   }

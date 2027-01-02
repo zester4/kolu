@@ -19,7 +19,8 @@ const EXPLICIT: Record<string, MissionAction> = {
   meetingJoin: "join_meeting",
   meetingLeave: "draft",
   meetingList: "research",
-  meetingSendChat: "send_outreach",
+  // Posting in a meeting the agent is already in is conversation, not outreach.
+  meetingSendChat: "draft",
   meetingShareMedia: "join_meeting",
   reachDiscover: "research",
   reachInspect: "research",
@@ -149,6 +150,8 @@ const DRAFT = new Set([
   "createPdfDocument",
   "createWordDocument",
   "createSpreadsheet",
+  // The in-meeting agent posting in that meeting's own chat.
+  "send_meeting_chat",
 ]);
 
 // Removing the owner's own records always waits for the owner.

@@ -38,6 +38,7 @@ const BUILTIN_NAMES = [
   "getTime",
   "dateMath",
   "calculate",
+  "approvalStatus",
   "notifyOwner",
   "leave_meeting",
 ];

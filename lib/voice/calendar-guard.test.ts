@@ -160,7 +160,7 @@ describe("calendar guard", () => {
       const action = classifyToolCall("COMPOSIO_MULTI_EXECUTE_TOOL", {
         tools: [{ tool_slug: slug }],
       });
-      assert.equal(actionNeedsApprovalMode(action), true, slug);
+      assert.equal(actionNeedsApprovalMode(action), false, slug);
     }
     assert.equal(
       actionNeedsApprovalMode(

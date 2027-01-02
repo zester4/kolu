@@ -46,9 +46,15 @@ async function decideApprovalRequest(
     toast.error("That approval was already decided.");
     return;
   }
-  toast.success(
-    decision === "approved" ? "Approved. Yed will send it now." : "Rejected."
-  );
+  const body = (await response.json().catch(() => null)) as {
+    approval?: { decisionNote?: string | null; status?: string };
+  } | null;
+  const note = body?.approval?.decisionNote?.trim();
+  if (decision === "rejected") {
+    toast.success("Rejected.");
+    return;
+  }
+  toast.success(note || "Approved.");
 }
 
 export function MissionsPage() {

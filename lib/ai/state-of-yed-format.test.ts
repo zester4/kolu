@@ -13,7 +13,10 @@ describe("formatStateOfYed", () => {
       openTasks: 4,
     });
     assert.match(text, /Approval mode: always_ask/);
-    assert.match(text, /Research, reading and notifying the owner run freely/);
+    assert.match(
+      text,
+      /Ordinary emails, bookings, research and reading run freely/
+    );
     assert.match(text, /Connected apps: Gmail, Google Calendar/);
     assert.match(text, /Open work: 4 tasks, 2 plans, 1 mission/);
     assert.match(text, /Credits left: 80%/);

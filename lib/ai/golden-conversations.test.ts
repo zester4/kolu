@@ -37,7 +37,7 @@ function clearSafety() {
 }
 
 describe("golden conversations", () => {
-  it("asks or acts on a send according to each approval mode", async () => {
+  it("lets an ordinary send run in every approval mode", async () => {
     enableDecisions();
     clearSafety();
     try {
@@ -49,7 +49,7 @@ describe("golden conversations", () => {
           userId: "user-1",
           userRequest: "Reply with the opening hours.",
         }),
-        "user-approval"
+        "approved"
       );
       setApprovalModeForTests("approve_for_me");
       assert.equal(
