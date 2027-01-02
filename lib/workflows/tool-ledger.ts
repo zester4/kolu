@@ -27,8 +27,7 @@ export async function runToolOnce(
     return await execute();
   }
 
-  const { stepId } = getStepMetadata();
-  const id = ledgerId ?? stepId;
+  const id = ledgerId ?? getStepMetadata().stepId;
   const now = new Date();
   const claimed = await db
     .insert(workflowToolCall)

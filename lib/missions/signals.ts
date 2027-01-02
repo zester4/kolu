@@ -39,6 +39,12 @@ export async function startMissionRun(
       : undefined;
   const { workflowRunId } = await client().trigger({
     body: { missionId, startCycle: options.startCycle },
+    flowControl: {
+      key: "yed-missions",
+      parallelism: 8,
+      period: "1m",
+      rate: 20,
+    },
     notBefore,
     retries: 3,
     url: `${base}${MISSION_WORKFLOW_PATH}`,

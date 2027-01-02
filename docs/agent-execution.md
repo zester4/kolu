@@ -33,7 +33,7 @@ Each turn also receives the compact State of Yed block from `loadAgentContextPar
 - `showPage` and `showDashboard` re-check saved output before drawing. A bad section is dropped, and a card that still cannot render shows its title and readable text instead of taking the chat down.
 - On an approval or questionnaire continuation, the chat route appends [`continuationPrompt`](../lib/ai/prompts.ts) to the system instructions for both the durable workflow and the inline path. The model is told the user just answered, to continue from the new tool result or answer, and not to restate the previous status message or earlier reply.
 - The browser reconnects with the workflow run id header `x-workflow-run-id`.
-- Stop cancels the server run.
+- Stop cancels the server run and releases the chat turn lock, so the next message is not refused with HTTP 409.
 - Durable chat and event turns record telemetry without storing model inputs, outputs, or raw gateway errors in workflow state.
 - CI runs the golden conversation checks, channel tests, agent-context tests, and a thin Playwright chat path. The chat path waits until the composer has hydrated and focused before it types. Stacked `cursor/**` pull requests run the same CI job.
 - One chat runs one turn at a time. A second POST while a turn is in flight gets HTTP 409. The claim clears when the reply is saved, or after ten minutes if a run dies.

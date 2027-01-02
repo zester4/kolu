@@ -4,6 +4,7 @@ import type { ToolSet, UIMessageStreamWriter } from "ai";
 import type { Session } from "next-auth";
 import type { UserType } from "@/app/(auth)/auth";
 import { toolsForUserType } from "@/lib/ai/guest-tools";
+import { preloadedSkillSlugFromInstructions } from "@/lib/ai/preloaded-skill";
 import type { SubagentProviderOptions } from "@/lib/ai/subagents/agents";
 import { createApprovalTools } from "@/lib/ai/tools/approvals";
 import { createAutopilotTools } from "@/lib/ai/tools/autopilot";
@@ -66,8 +67,11 @@ export type ChatToolContext = {
   // A turn from a text channel (Telegram, Slack and the rest). It gets the
   // event tools the channel agent has, on top of the chat tools.
   channel?: boolean;
+  channelThreadId?: string;
   // Current system instructions, including any pre-loaded skill body.
+  // Durable runs pass preloadedSkillSlug instead of the full prompt.
   instructions?: string;
+  preloadedSkillSlug?: string | null;
   includeChusky: boolean;
   modelId: string;
   providerOptions: SubagentProviderOptions;
@@ -165,8 +169,8 @@ export async function rememberPreloadedSkill(
   chatId: string,
   instructions: string
 ): Promise<void> {
-  const match = instructions.match(/## Pre-loaded skill: ([a-z0-9-]+)/);
-  if (match?.[1]) {
-    await rememberSkill(userId, chatId, match[1]);
+  const slug = preloadedSkillSlugFromInstructions(instructions);
+  if (slug) {
+    await rememberSkill(userId, chatId, slug);
   }
 }

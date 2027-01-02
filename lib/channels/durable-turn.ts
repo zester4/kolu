@@ -6,18 +6,25 @@ import { start } from "workflow/api";
 import { ownerTimeZone } from "@/lib/ai/agent-context";
 import type { ChatToolContext } from "@/lib/ai/chat-tools";
 import { unattendedModelId } from "@/lib/ai/models";
+import { preloadedSkillSlugFromInstructions } from "@/lib/ai/preloaded-skill";
 import { entitledPlanFor } from "@/lib/billing/subscriptions";
 import { getUserTimeZone } from "@/lib/business/store";
+import { channelTurnFromSavedParts } from "@/lib/channels/saved-reply";
 import { db } from "@/lib/db/queries";
 import { message } from "@/lib/db/schema";
 import type { StoredAgentFile } from "@/lib/files/agent-files";
-import { ownedPathnameFromUrl } from "@/lib/files/uploads";
+import { rememberSkill } from "@/lib/skills/loaded-store";
 import { durableChatTurn } from "@/lib/workflows/chat-turn";
 import { durableChatMaxSteps } from "@/lib/workflows/durable-flag";
 import { resolveToolManifestStep } from "@/lib/workflows/tool-steps";
+import { assertDurableWorkflowWorld } from "@/lib/workflows/world-guard";
 
-export const NO_UPDATE_REPLY =
-  "I finished that task, but have no additional update.";
+// Approval-pause copy stays the existing Allow-card sentence. Another change
+// may replace that sentence; this file only re-exports it.
+export {
+  CHANNEL_APPROVAL_REPLY,
+  NO_UPDATE_REPLY,
+} from "@/lib/channels/saved-reply";
 
 export type DeliverableFile = Pick<
   StoredAgentFile,
@@ -29,53 +36,40 @@ export type ChannelTurnInput = {
   chatId: string;
   instructions: string;
   messages: ModelMessage[];
+  threadId: string;
   turnId?: string;
   userId: string;
 };
 
 export type ChannelTurn = {
+  deliveredByWorkflow: boolean;
   files: DeliverableFile[];
   reply: string;
 };
 
-type SavedPart = {
-  filename?: unknown;
-  mediaType?: unknown;
-  text?: unknown;
-  type?: unknown;
-  url?: unknown;
-};
-
-// Stored agent files are named `<uuid>-<name>`, so the name is what follows the
-// id. A part that kept its own filename wins.
-function nameOf(part: SavedPart, pathname: string): string {
-  if (typeof part.filename === "string" && part.filename) {
-    return part.filename;
-  }
-  const base = pathname.split("/").pop() ?? "";
-  return (
-    base.replace(
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}-/,
-      ""
-    ) || "file"
-  );
-}
-
 // A channel turn on the durable workflow, the same one the web chat uses
-// (the production default). The run saves its own reply under assistantMessageId, so the
-// channel reads that saved message back instead of building it again.
+// (the production default). The run saves its own reply and delivers it from
+// a final step, so a turn longer than the webhook wait still reaches the owner.
 export async function runDurableChannelTurn(
   input: ChannelTurnInput
 ): Promise<ChannelTurn> {
   if (!(await entitledPlanFor(input.userId))) {
     throw new Error("Choose a plan to use the agent.");
   }
+  assertDurableWorkflowWorld("start a channel turn");
+  const preloadedSkillSlug = preloadedSkillSlugFromInstructions(
+    input.instructions
+  );
+  if (preloadedSkillSlug) {
+    await rememberSkill(input.userId, input.chatId, preloadedSkillSlug);
+  }
   const context: ChatToolContext = {
     channel: true,
+    channelThreadId: input.threadId,
     chatId: input.chatId,
     includeChusky: false,
-    instructions: input.instructions,
     modelId: unattendedModelId(),
+    preloadedSkillSlug,
     providerOptions: {},
     supportsTools: true,
     timeZone: ownerTimeZone(await getUserTimeZone(input.userId)),
@@ -95,22 +89,8 @@ export async function runDurableChannelTurn(
       turnId: input.turnId,
     },
   ]);
-  // Nothing reads the run's stream here, so drain it. Otherwise an unread
-  // stream could hold the run back.
   run.readable.pipeTo(new WritableStream()).catch(() => undefined);
-  const finished = await Promise.race([
-    run.returnValue.then(() => true),
-    new Promise<false>((resolve) => {
-      setTimeout(() => resolve(false), 45_000);
-    }),
-  ]);
-  if (!finished) {
-    return {
-      files: [],
-      reply:
-        "This is still running. If it needs your approval, open the same chat on the web and use the Allow card.",
-    };
-  }
+  await run.returnValue;
 
   const [saved] = await db
     .select()
@@ -120,42 +100,6 @@ export async function runDurableChannelTurn(
   if (!saved) {
     throw new Error("Durable channel turn saved no reply.");
   }
-  const parts = (Array.isArray(saved.parts) ? saved.parts : []) as SavedPart[];
-  const text = parts
-    .flatMap((part) =>
-      part.type === "text" && typeof part.text === "string" ? [part.text] : []
-    )
-    .join("")
-    .trim();
-
-  const files: DeliverableFile[] = [];
-  for (const part of parts) {
-    if (part.type !== "file" || typeof part.url !== "string") {
-      continue;
-    }
-    const pathname = ownedPathnameFromUrl(part.url, input.userId);
-    if (!(pathname && typeof part.mediaType === "string")) {
-      continue;
-    }
-    files.push({
-      mediaType: part.mediaType as DeliverableFile["mediaType"],
-      name: nameOf(part, pathname),
-      pathname,
-    });
-  }
-
-  const waitingForApproval = parts.some(
-    (part) =>
-      part.type === "tool-approval-request" ||
-      (typeof part.type === "string" && part.type.includes("approval"))
-  );
-  if (waitingForApproval) {
-    return {
-      files,
-      reply:
-        "This action is waiting for your approval. Open the same chat on the web and use the Allow card.",
-    };
-  }
-
-  return { files, reply: text || NO_UPDATE_REPLY };
+  const turn = channelTurnFromSavedParts(saved.parts, input.userId);
+  return { deliveredByWorkflow: true, ...turn };
 }

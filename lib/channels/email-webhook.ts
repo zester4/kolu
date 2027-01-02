@@ -5,6 +5,20 @@ import {
 } from "@/lib/webhooks/replay";
 
 const LAST_INBOUND_KEY = "yed:email:last-inbound";
+const THREAD_REPLY_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+const threadReplies = new Map<
+  string,
+  { messageId?: string; subject?: string }
+>();
+
+export type EmailThreadReply = {
+  messageId?: string;
+  subject?: string;
+};
+
+function threadReplyKey(threadId: string): string {
+  return `yed:email:thread-reply:${threadId}`;
+}
 
 export type ResendWebhookHeaders = {
   id: string;
@@ -133,6 +147,72 @@ export async function readEmailLastInbound(): Promise<string | null> {
       await client.quit().catch(() => undefined);
     }
   }
+}
+
+export async function rememberEmailThreadReply(
+  threadId: string,
+  reply: EmailThreadReply
+): Promise<void> {
+  if (!threadId) {
+    return;
+  }
+  threadReplies.set(threadId, reply);
+  if (!process.env.REDIS_URL) {
+    return;
+  }
+  const { createClient } = await import("redis");
+  const client = createClient({ url: process.env.REDIS_URL });
+  client.on("error", () => undefined);
+  try {
+    await client.connect();
+    await client.set(threadReplyKey(threadId), JSON.stringify(reply), {
+      PX: THREAD_REPLY_TTL_MS,
+    });
+  } catch {
+    // File replies can still use the in-memory copy on this process.
+  } finally {
+    if (client.isOpen) {
+      await client.quit().catch(() => undefined);
+    }
+  }
+}
+
+export async function readEmailThreadReply(
+  threadId: string
+): Promise<EmailThreadReply | null> {
+  if (!threadId) {
+    return null;
+  }
+  if (process.env.REDIS_URL) {
+    const { createClient } = await import("redis");
+    const client = createClient({ url: process.env.REDIS_URL });
+    client.on("error", () => undefined);
+    try {
+      await client.connect();
+      const stored = await client.get(threadReplyKey(threadId));
+      if (stored) {
+        const parsed: unknown = JSON.parse(stored);
+        if (parsed && typeof parsed === "object") {
+          const messageId =
+            "messageId" in parsed && typeof parsed.messageId === "string"
+              ? parsed.messageId
+              : undefined;
+          const subject =
+            "subject" in parsed && typeof parsed.subject === "string"
+              ? parsed.subject
+              : undefined;
+          return { messageId, subject };
+        }
+      }
+    } catch {
+      // Fall through to the in-memory copy.
+    } finally {
+      if (client.isOpen) {
+        await client.quit().catch(() => undefined);
+      }
+    }
+  }
+  return threadReplies.get(threadId) ?? null;
 }
 
 export function reconstructRequest(request: Request, body: string): Request {

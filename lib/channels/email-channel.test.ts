@@ -9,6 +9,7 @@ import {
 } from "@/lib/channels/email-config";
 import {
   approvalShortCode,
+  emailFromResendThreadId,
   emailPlainBody,
   ignoreInboundEmail,
   normalizeEmailAddress,
@@ -20,7 +21,9 @@ import {
 import {
   emailReceivedEvent,
   emailWebhookAlreadyProcessed,
+  readEmailThreadReply,
   reconstructRequest,
+  rememberEmailThreadReply,
   rememberEmailWebhook,
   resendWebhookHeaders,
   verifyResendWebhook,
@@ -190,6 +193,28 @@ describe("email threading", () => {
     const headers = await resolver.getReplyHeaders(first);
     assert.equal(headers?.["In-Reply-To"], "<reply@mail.example>");
     assert.match(headers?.References ?? "", /<root@mail.example>/);
+  });
+
+  it("reads the sender address out of a Resend thread id", () => {
+    assert.equal(
+      emailFromResendThreadId("resend:ada@example.com:abcd1234"),
+      "ada@example.com"
+    );
+    assert.equal(emailFromResendThreadId("telegram:1:2"), null);
+  });
+
+  it("remembers the last inbound Message-ID for a later file reply", async () => {
+    await rememberEmailThreadReply("resend:ada@example.com:abcd1234", {
+      messageId: "<root@mail.example>",
+      subject: "Quarterly note",
+    });
+    assert.deepEqual(
+      await readEmailThreadReply("resend:ada@example.com:abcd1234"),
+      {
+        messageId: "<root@mail.example>",
+        subject: "Quarterly note",
+      }
+    );
   });
 });
 

@@ -246,6 +246,15 @@ export async function planCycle({
     try {
       output = await runAction(action, name, input, run);
     } catch (error) {
+      const { isUnknownExternalOutcome } = await import(
+        "@/lib/http/external-timeout"
+      );
+      if (isUnknownExternalOutcome(error)) {
+        // Leave the row "started" so a retry reports unknown instead of sending again.
+        return {
+          error: `${name} may already have run and its result was not recorded, so it was not run again. Check the result before retrying.`,
+        };
+      }
       const message = error instanceof Error ? error.message : "Unknown error";
       await failAction(key, message);
       throw error;

@@ -37,6 +37,7 @@ When a feature changes, update the matching page in the same pull request. See [
 | [Security](security.md) | Headers, rate limits, webhook verification, secrets |
 | [Bot protection](bot-protection.md) | Lazy guests, BotID, rate limits, stale-guest cleanup |
 | [Deployment](deployment.md) | Build, env groups, one-time QStash schedules |
+| [Hosting map](hosting.md) | Which host runs UI, webhooks, Vercel Workflow, QStash, and missions |
 
 ## Operator runbooks
 

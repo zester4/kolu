@@ -78,6 +78,10 @@ import {
   recipientForEmailThread,
   sendEmailChannelFiles,
 } from "@/lib/channels/email-send";
+import {
+  readEmailThreadReply,
+  rememberEmailThreadReply,
+} from "@/lib/channels/email-webhook";
 import { ACK_EMOJI, feedbackForReaction } from "@/lib/channels/feedback";
 import { channelHistoryMessages } from "@/lib/channels/history";
 import { parseChannelLinkCommand } from "@/lib/channels/link-code";
@@ -218,6 +222,7 @@ type EmailRaw = {
   headers?: Record<string, string>;
   html?: string;
   id?: string;
+  messageId?: string;
   subject?: string;
   text?: string;
 };
@@ -270,6 +275,10 @@ async function prepareEmailInbound(
     emailPlainBody({ html: raw.html, text: incoming.text ?? raw.text })
   );
   const attachments = await hydrateEmailAttachments(incoming.raw);
+  await rememberEmailThreadReply(thread.id, {
+    messageId: raw.messageId,
+    subject: raw.subject,
+  });
   return {
     ...incoming,
     attachments: attachments.length > 0 ? attachments : incoming.attachments,
@@ -546,6 +555,7 @@ async function handleChannelMessage(
       chatId,
       instructions,
       messages: prompt,
+      threadId: thread.id,
       turnId,
       userId: existing.userId,
     };
@@ -564,13 +574,18 @@ async function handleChannelMessage(
     }
     stopTyping();
     const { reply } = turn;
+    // Durable turns deliver from the workflow's final step, exactly once.
     // Markdown, so each platform renders bold, lists and links. Slack gets its
     // own mrkdwn and Telegram its own formatting from the adapter.
     // iMessage and Telegram show **bold** as raw asterisks; see text-emphasis.
-    const sent = await thread.post({
-      markdown: markdownForChannel(provider ?? undefined, reply),
-    });
-    await deliverFiles(thread, turn.files, inbound);
+    const sent = turn.deliveredByWorkflow
+      ? { id: `workflow:${assistantMessageId}` }
+      : await thread.post({
+          markdown: markdownForChannel(provider ?? undefined, reply),
+        });
+    if (!turn.deliveredByWorkflow) {
+      await deliverFiles(thread, turn.files, inbound);
+    }
     if (provider) {
       await linkChannelMessage({
         externalMessageId: sent.id,
@@ -719,7 +734,7 @@ async function runLegacyChannelTurn(
       },
     ],
   });
-  return { files: producedFiles, reply };
+  return { deliveredByWorkflow: false, files: producedFiles, reply };
 }
 
 // Posts each file the agent created. A platform that cannot carry a file (for
@@ -734,18 +749,19 @@ async function deliverFiles(
     return;
   }
   if (providerForThreadId(thread.id) === "email") {
-    const raw = (inbound?.raw ?? {}) as EmailRaw & { messageId?: string };
+    const raw = (inbound?.raw ?? {}) as EmailRaw;
+    const stored = inbound ? null : await readEmailThreadReply(thread.id);
+    const messageId = raw.messageId ?? stored?.messageId;
+    const subject = raw.subject ?? stored?.subject;
     const to =
       recipientForEmailThread(thread.id) ??
       normalizeEmailAddress(inbound?.author?.userId);
     if (to) {
       const sent = await sendEmailChannelFiles({
         files,
-        inReplyTo: raw.messageId,
-        references: raw.messageId,
-        subject: raw.subject
-          ? `Re: ${raw.subject.replace(/^re:\s*/i, "")}`
-          : undefined,
+        inReplyTo: messageId,
+        references: messageId,
+        subject: subject ? `Re: ${subject.replace(/^re:\s*/i, "")}` : undefined,
         threadId: thread.id,
         to,
       });
@@ -993,6 +1009,19 @@ for (const command of ["/link", "/start"]) {
     );
     return handleInbound(inbound.thread, inbound.incoming, inbound.channel);
   });
+}
+
+export async function deliverSavedChannelTurn(input: {
+  files: DeliverableFile[];
+  reply: string;
+  threadId: string;
+}): Promise<void> {
+  const thread = channelBot.thread(input.threadId);
+  const provider = providerForThreadId(input.threadId);
+  await thread.post({
+    markdown: markdownForChannel(provider ?? undefined, input.reply),
+  });
+  await deliverFiles(thread, input.files);
 }
 
 export async function postChannelUpdate({

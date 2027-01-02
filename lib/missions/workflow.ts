@@ -45,6 +45,10 @@ import {
 // startCycle is set when a long mission continues in a new run.
 export type MissionPayload = { missionId: string; startCycle?: number };
 
+// Approval waits remind the owner this many times, then keep waiting without
+// another ping. The expiry deadline still ends the wait.
+export const MAX_APPROVAL_REMINDER_ROUNDS = 8;
+
 // Upstash allows 1,000 steps per run. A run is continued in a new run before it reaches
 // this count, checked between cycles so the cut is always at a clean point.
 // MISSION_STEP_BUDGET lowers it for a staging test of the continuation. It is clamped
@@ -104,11 +108,17 @@ export async function runMission(context: WorkflowContext<MissionPayload>) {
   );
 
   let cycle = startCycle ?? 1;
+  const continueIfNeeded = async () => {
+    if (seq < STEP_BUDGET) {
+      return false;
+    }
+    await flow.run("continue", () => continueMissionStep(missionId, cycle), {
+      retries: 0,
+    });
+    return true;
+  };
   while (true) {
-    if (seq >= STEP_BUDGET) {
-      await flow.run("continue", () => continueMissionStep(missionId, cycle), {
-        retries: 0,
-      });
+    if (await continueIfNeeded()) {
       return { missionId, status: "continued" as const };
     }
 
@@ -143,7 +153,11 @@ export async function runMission(context: WorkflowContext<MissionPayload>) {
     }
 
     // A pause or quiet hours hold the mission before it plans anything.
-    await waitUntilClear(flow, missionId);
+    if (
+      (await waitUntilClear(flow, missionId, continueIfNeeded)) === "continued"
+    ) {
+      return { missionId, status: "continued" as const };
+    }
     const reloaded = await flow.run("reload", () => loadMissionStep(missionId));
     if (!reloaded) {
       continue;
@@ -185,12 +199,13 @@ export async function runMission(context: WorkflowContext<MissionPayload>) {
       continue;
     }
 
-    // A planning cycle is slow and costly, so it is not retried more than once.
-    // Its own errors are already recorded and the next cycle carries on.
+    // Mutating tools are recorded under a retry-stable key, and the watchdog
+    // restarts a cycle whose run died. A QStash retry of the cycle step would
+    // only replay that ledger, so the step itself is not retried.
     const result = await flow.run(
       `cycle-${cycle}`,
       () => runCycleStep(missionId, cycle),
-      { retries: 1 }
+      { retries: 0 }
     );
 
     // The planner has already marked the mission failed and told the owner. Ending here
@@ -252,7 +267,15 @@ export async function runMission(context: WorkflowContext<MissionPayload>) {
     // deployment keeps its place and does not send an action twice.
     let declinedOrExpired = false;
     for (const approvalId of result.approvalIds) {
-      const decision = await handleApproval(flow, missionId, approvalId);
+      const decision = await handleApproval(
+        flow,
+        missionId,
+        approvalId,
+        continueIfNeeded
+      );
+      if (decision === "continued") {
+        return { missionId, status: "continued" as const };
+      }
       if (!shouldExecuteApproval(decision)) {
         declinedOrExpired = true;
       }
@@ -278,6 +301,9 @@ export async function runMission(context: WorkflowContext<MissionPayload>) {
     // wait, so the next cycle begins.
     let signal: MissionSignal = { type: "rules" };
     while (signal.type === "rules") {
+      if (await continueIfNeeded()) {
+        return { missionId, status: "continued" as const };
+      }
       const latest = await flow.run("rules", () => loadMissionStep(missionId));
       const interval = parseMissionRules(
         latest?.rules ?? reloaded.rules
@@ -312,9 +338,16 @@ async function finishStopped(flow: Flow, missionId: string, reason?: string) {
 
 // Holds the run while it is paused or in quiet hours. Returns when it may run
 // again, or when the mission has ended.
-async function waitUntilClear(flow: Flow, missionId: string) {
+async function waitUntilClear(
+  flow: Flow,
+  missionId: string,
+  continueIfNeeded: () => Promise<boolean>
+): Promise<"clear" | "continued"> {
   let clearance = await flow.run("clearance", () => clearanceStep(missionId));
   while (!clearance.clear) {
+    if (await continueIfNeeded()) {
+      return "continued";
+    }
     if (clearance.paused) {
       await waitForSignal(flow, missionId, null);
     } else {
@@ -322,6 +355,7 @@ async function waitUntilClear(flow: Flow, missionId: string) {
     }
     clearance = await flow.run("clearance", () => clearanceStep(missionId));
   }
+  return "clear";
 }
 
 // One wait: for the next cycle (minutes), or for a resume (null, no timer).
@@ -363,9 +397,13 @@ export function shouldExecuteApproval(decision: { decision: string }): boolean {
 async function handleApproval(
   flow: Flow,
   missionId: string,
-  approvalId: string
-): Promise<ApprovalDecision> {
-  const decision = await waitForApproval(flow, approvalId);
+  approvalId: string,
+  continueIfNeeded: () => Promise<boolean>
+): Promise<ApprovalDecision | "continued"> {
+  const decision = await waitForApproval(flow, approvalId, continueIfNeeded);
+  if (decision === "continued") {
+    return "continued";
+  }
   await flow.run("approval-recorded", () =>
     recordApprovalDecisionStep(missionId, approvalId, decision)
   );
@@ -381,7 +419,11 @@ async function handleApproval(
     { retries: 0 }
   );
   while (outcome.status === "held") {
-    await waitUntilClear(flow, missionId);
+    if (
+      (await waitUntilClear(flow, missionId, continueIfNeeded)) === "continued"
+    ) {
+      return "continued";
+    }
     outcome = await flow.run(
       "execute",
       () => executeApprovedActionStep(approvalId),
@@ -395,8 +437,9 @@ async function handleApproval(
 // reminder interval. A decision already stored, or made while waiting, is used as is.
 async function waitForApproval(
   flow: Flow,
-  approvalId: string
-): Promise<ApprovalDecision> {
+  approvalId: string,
+  continueIfNeeded: () => Promise<boolean>
+): Promise<ApprovalDecision | "continued"> {
   const decided = (status: {
     decisionNote: string | null;
     status: string;
@@ -413,6 +456,9 @@ async function waitForApproval(
   }
 
   for (let round = 0; ; round += 1) {
+    if (await continueIfNeeded()) {
+      return "continued";
+    }
     const plan = await flow.run(`approval-plan-${round}`, () =>
       approvalWaitStep(approvalId)
     );
@@ -443,8 +489,10 @@ async function waitForApproval(
     if (after.status !== "pending") {
       return decided(after);
     }
-    await flow.run(`approval-remind-${round}`, () =>
-      remindApprovalStep(approvalId)
-    );
+    if (round < MAX_APPROVAL_REMINDER_ROUNDS) {
+      await flow.run(`approval-remind-${round}`, () =>
+        remindApprovalStep(approvalId)
+      );
+    }
   }
 }

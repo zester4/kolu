@@ -23,7 +23,7 @@ Yed can be reached by email. A person links their address once, then emails the 
 - Mail from the channel from-address, auto-replies (`Auto-Submitted`, `X-Autoreply`), `Precedence: bulk` or `list`, bounces, and no-reply senders is ignored. Each sender is rate-limited.
 - When Resend includes SPF, DKIM, and DMARC results on the received email, a DMARC fail (or SPF and DKIM both fail) is ignored. If those results are missing, the webhook signature still proves Resend accepted the message, but a forged `From` is possible. Treat that as a residual risk.
 - Replies go out through Resend from `RESEND_CHANNEL_FROM_ADDRESS` as HTML. Email has no edits, reactions or typing indicators, so those adapter operations are not used.
-- Agent files (PDF, DOCX, XLSX, and the rest) are sent with the Resend SDK as attachments on the same thread, with `In-Reply-To` and `References`. The chat adapter itself cannot attach files.
+- Agent files (PDF, DOCX, XLSX, and the rest) are sent with the Resend SDK as attachments on the same thread, with `In-Reply-To` and `References`. The chat adapter itself cannot attach files. Durable turns deliver from the workflow step, which looks up the last inbound Message-ID stored for that thread.
 - Inbound attachments are listed on `message.raw.attachments`, downloaded through Resend's receiving attachments API, and stored through the existing channel attachment pipeline.
 - Approvals have no buttons in email. The card includes a link to Missions and the reply codes `APPROVE XXXX` / `REJECT XXXX`, parsed before the agent runs.
 - Proactive updates use the stored thread, and `openDM` if that post fails, so Email can be the preferred update channel for missions, reminders, follow-ups, and the daily check.
