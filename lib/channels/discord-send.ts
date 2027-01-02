@@ -6,6 +6,39 @@ import { noticeParts } from "@/lib/owner/notice-rules";
 export const DISCORD_TEXT_PART_CHARS = 1900;
 // Default bot upload limit as of 3 September 2026. Boosted servers may allow more.
 export const DISCORD_MAX_ATTACHMENT_BYTES = 20 * 1024 * 1024;
+export const DISCORD_PPTX_MIME =
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+export const DISCORD_HTML_MIME = "text/html";
+
+// Discord accepts these as ordinary file attachments. HTML stays a download,
+// never message content that Discord would try to render.
+export function discordOutboundAttachment(input: {
+  filename: string;
+  mimeType: string;
+}): { filename: string; mimeType: string } {
+  const mime = input.mimeType.toLowerCase().split(";")[0]?.trim() ?? "";
+  const name = input.filename.trim() || "file";
+  if (mime === DISCORD_HTML_MIME || name.toLowerCase().endsWith(".html")) {
+    return {
+      filename: name.toLowerCase().endsWith(".html") ? name : `${name}.html`,
+      mimeType: DISCORD_HTML_MIME,
+    };
+  }
+  if (
+    mime === DISCORD_PPTX_MIME ||
+    mime.includes("presentationml") ||
+    name.toLowerCase().endsWith(".pptx")
+  ) {
+    return {
+      filename: name.toLowerCase().endsWith(".pptx") ? name : `${name}.pptx`,
+      mimeType: DISCORD_PPTX_MIME,
+    };
+  }
+  return {
+    filename: name,
+    mimeType: mime || "application/octet-stream",
+  };
+}
 
 const FENCE_LINE = /^```/;
 

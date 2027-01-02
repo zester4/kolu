@@ -58,6 +58,7 @@ import {
 } from "@/lib/channels/discord-rate-limit";
 import {
   DISCORD_MAX_ATTACHMENT_BYTES,
+  discordOutboundAttachment,
   discordTextFromPostable,
   splitDiscordText,
 } from "@/lib/channels/discord-send";
@@ -665,10 +666,16 @@ async function deliverFiles(
         ) {
           throw new Error("file exceeds Discord attachment limit");
         }
+        const attachment = thread.id.startsWith("discord:")
+          ? discordOutboundAttachment({
+              filename: file.name,
+              mimeType: file.mediaType,
+            })
+          : { filename: file.name, mimeType: file.mediaType };
         return {
           data: stored.data,
-          filename: file.name,
-          mimeType: file.mediaType,
+          filename: attachment.filename,
+          mimeType: attachment.mimeType,
         };
       } catch (error) {
         console.error("[channels] file fetch failed", {

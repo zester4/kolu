@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  DISCORD_HTML_MIME,
+  DISCORD_PPTX_MIME,
   DISCORD_TEXT_PART_CHARS,
+  discordOutboundAttachment,
   discordTextFromPostable,
   splitDiscordText,
 } from "@/lib/channels/discord-send";
@@ -55,6 +58,25 @@ describe("splitDiscordText", () => {
     }
     assert.match(parts.join("\n"), /line0/);
     assert.match(parts.join("\n"), /line399/);
+  });
+});
+
+describe("discordOutboundAttachment", () => {
+  it("sends PowerPoint and HTML as Discord file attachments", () => {
+    assert.deepEqual(
+      discordOutboundAttachment({
+        filename: "q4-deck.pptx",
+        mimeType: DISCORD_PPTX_MIME,
+      }),
+      { filename: "q4-deck.pptx", mimeType: DISCORD_PPTX_MIME }
+    );
+    assert.deepEqual(
+      discordOutboundAttachment({
+        filename: "landing",
+        mimeType: "text/html;charset=utf-8",
+      }),
+      { filename: "landing.html", mimeType: DISCORD_HTML_MIME }
+    );
   });
 });
 

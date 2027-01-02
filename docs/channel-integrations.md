@@ -79,7 +79,7 @@ Requirements and checks:
 - Confirm Railway logs show `[discord-gateway] listener started` with `"mode":"persistent"`. On SIGTERM the process releases the Redis leader lock so another replica can take over.
 - The persistent loop starts only on Railway. It stays off on Vercel, during `next build`, on the edge runtime, and in tests. A non-Vercel Node host that is not Railway can opt in with `DISCORD_GATEWAY_PERSISTENT=1`.
 
-Then, in Yed, open **Settings → Channels**, generate a code for Discord, and send `link CODE` or `/link CODE` in a direct message with the bot. Linking happens only in a DM. In a server channel, the bot answers when it is mentioned, and only for people who are already linked. Approval cards with private details stay in the DM. Messages over 2,000 characters are sent as several Discord messages, in order, and fenced code stays intact. Files up to Discord's 20 MiB default upload limit go as attachments.
+Then, in Yed, open **Settings → Channels**, generate a code for Discord, and send `link CODE` or `/link CODE` in a direct message with the bot. Linking happens only in a DM. In a server channel, the bot answers when it is mentioned, and only for people who are already linked. Approval cards with private details stay in the DM. Messages over 2,000 characters are sent as several Discord messages, in order, and fenced code stays intact. Files up to Discord's 20 MiB default upload limit go as attachments, including PDF, Word, Excel, PowerPoint, and HTML. HTML is attached as a `.html` file, not rendered in the message.
 
 ## Expected behavior
 
