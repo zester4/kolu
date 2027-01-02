@@ -9,6 +9,8 @@ pnpm build
 
 `pnpm build` applies migrations, then runs `next build`. CI uses Node 22 and pnpm 12.17.0. Production and Vercel builds fail if `POSTGRES_URL` is missing, so migrations cannot be skipped silently.
 
+Cache Components is on in `next.config.ts`. Route files must not export `runtime`, `dynamic`, `revalidate`, `fetchCache`, or `dynamicParams`. `maxDuration` is allowed. CI runs `pnpm test:next` to scan `app/` for those exports, then `pnpm exec next build` with dummy env and no extra migration step.
+
 `vercel.json` sets the framework to Next.js. `next.config.ts` wraps the app with BotID and Vercel Workflow. Enable BotID Deep Analysis in the Vercel Firewall rules if the plan includes it. See [bot-protection.md](bot-protection.md).
 
 ## Required production env

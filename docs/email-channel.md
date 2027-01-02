@@ -16,7 +16,7 @@ Yed can be reached by email. A person links their address once, then emails the 
 ## What was built
 
 - A fifth linkable channel, `email`. The database column is a 16-character varchar, so no migration was needed.
-- A webhook at `/api/webhooks/resend` on the Node.js runtime. Resend signs each inbound email (Svix). The route checks the signature, then the adapter passes the message to the shared channel handler. The agent turn uses the same durable path as the other channels, including the 45-second delivery wait.
+- A webhook at `/api/webhooks/resend`. Cache Components requires the default Node.js runtime, so the route does not export `runtime`. It keeps `maxDuration = 300`. Resend signs each inbound email (Svix). The route checks the signature, then the adapter passes the message to the shared channel handler. The agent turn uses the same durable path as the other channels, including the 45-second delivery wait.
 - Linking uses the same one-time code as the other channels. The person emails `/link CODE`. The parser accepts a signature, a quoted reply, an HTML-only body, and a code in the subject. The sender address is matched case-insensitively.
 - Replies from an address that is not linked get a short instruction to link. They do not reach the agent.
 - Follow-ups stay on the same Chat SDK thread through `In-Reply-To` and `References`. The first message is subscribed. Quoted history is stripped before the agent sees the text.
@@ -71,6 +71,7 @@ The Settings page shows Email as ready when the key, the webhook secret, and a v
 ## Checks
 
 - `pnpm test:channels` covers the provider list, the configured check, the thread mapping, the sender parser, webhook signatures, linking, loop guards, quoted history, and approval reply codes.
+- `pnpm test:next` fails if any `app/` page, layout, or route exports a Cache Components-incompatible segment config (`runtime`, `dynamic`, `revalidate`, `fetchCache`, `dynamicParams`).
 - Typecheck and lint pass.
 
 ## Not verified
@@ -82,3 +83,5 @@ The Settings page shows Email as ready when the key, the webhook secret, and a v
 ## Root causes
 
 CI `validate` failed at `.github/workflows/ci.yml` (`pnpm audit --audit-level=high`) because `@resend/chat-sdk-adapter` pulled `@react-email/render` → `html-to-text` → `htmlparser2` → `domutils@3.2.2`, which has two high advisories (`GHSA-42h4-gpjh-8xhf`, `GHSA-67qx-9g9r-35qr`). The override `domutils: ">=4.1.0"` in `pnpm-workspace.yaml` is the fix.
+
+The Vercel production build then failed because `app/api/webhooks/resend/route.ts` exported `runtime = "nodejs"`. Cache Components rejects that export even when the value is the default Node.js runtime. The route now relies on the default runtime and keeps `maxDuration`. CI scans `app/` for the same class of export and runs `next build` without migrations.
